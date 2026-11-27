@@ -1,0 +1,2913 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "EdgeTier API Document",
+        "version": "0.2",
+        "description": "## Servers\n\n**REST API — https://api.edgetier.com**\n\nThe EdgeTier REST API. Use this to programmatically access and manage your EdgeTier data using standard HTTP requests. Authentication is required via OAuth2 — see the Authentication section for details.\n\n**MCP Server — https://mcp.edgetier.com/mcp**\n\nThe EdgeTier MCP (Model Context Protocol) server. Connect AI assistants directly to all of your EdgeTier data without using the REST API endpoints — no API calls or authentication headers required. Provides read access to all EdgeTier data including interactions, agents, events, and models.\n\n> **Note:** Uploading interactions, events, or agents is not supported via the MCP server.\n\n## Sending data to EdgeTier\n\nThere are two ways to send us data. They use different endpoints, so check which one your integration is set up for.\n\n**Push API**: send finished interactions in EdgeTier's format using the *Interactions*, *Interaction Variables* and *Agents* endpoints (see under \"Resources\"). Your team builds and runs the integration.\n\n**Event Feed**: send events in your own format to `POST /events` and EdgeTier maps them for you. The Event Feed must be enabled for your account before use; contact EdgeTier to set it up."
+    },
+    "servers": [
+        {
+            "url": "https://api.edgetier.com",
+            "description": "REST API"
+        },
+        {
+            "url": "https://mcp.edgetier.com/mcp",
+            "description": "MCP Server"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Authentication",
+            "description": "Exchange your credentials for a token. Used by both the Push API and the Event Feed."
+        },
+        {
+            "name": "Interactions",
+            "description": "Store, update and retrieve interactions in EdgeTier's format."
+        },
+        {
+            "name": "Interaction Variables",
+            "description": "Store and list interaction variables."
+        },
+        {
+            "name": "Agents",
+            "description": "Store, update and list agents."
+        },
+        {
+            "name": "Event Feed",
+            "description": "Send events in your own format; EdgeTier maps them to interactions. Must be enabled for your account."
+        },
+        {
+            "name": "Contacts",
+            "description": "Retrieve the contacts referenced by interactions."
+        },
+        {
+            "name": "Tags",
+            "description": "Retrieve the tags referenced by interactions and agents."
+        },
+        {
+            "name": "Tag Groups",
+            "description": "Retrieve the groups that tags belong to."
+        },
+        {
+            "name": "Event Webhooks",
+            "description": "Register for events from our API.\n\n### Topic Format\n\nTopics are defined in the format `{resource}.{action}` or `{resource}.{subresource}.{action}` to any level of nesting. Examples are `interaction.created` and `interaction.message.deleted`.\n\n### Wildcards\n\nSubscriptions can contain wildcards. You can subscribe to `interaction.*` and receive events such as `interaction.created`, `interaction.updated` as well as sub-resources like `interaction.message.created` etc. Subscribe to all events with `*`.\n\n**Note:** wildcards must contain an entire resource name. You cannot subscribe to `inter*` for example.\n\n### Topics List\n\nMore topics will be added in future.\n\nNote that in the table here, and throughout our system, an “interaction” is the collective name for a chat, email thread, call, messaging session (WhatsApp, Facebook Messenger) etc.\n\n| Topic | Description |\n|---|---|\n| `contact.created` | New contact (customer) has been added. |\n| `contact.updated` | An existing contact (customer) has been modified. |\n| `interaction.created` | A new interaction has been stored. |\n| `interaction.updated` | An existing interaction has been modified. |\n| `interaction.deleted` | An existing interaction has been deleted. |\n| `interaction.metrics.updated` | Various numeric or boolean values have been updated for an interaction. Examples include handling time, queue time etc. |\n| `interaction.message.created` | A new message has been added to an interaction (a message in a chat, an email to a thread, spoken section to a call etc.) |\n| `interaction.message.tag.created` | A new tag has been added to a message. |\n| `interaction.message.updated` | An existing message has been modified. |\n| `interaction.tag.created` | A tag has been added to an interaction. |"
+        },
+        {
+            "name": "Webhook Secrets",
+            "description": "Manage the signing secrets used to sign outbound webhook requests."
+        }
+    ],
+    "x-tagGroups": [
+        {
+            "name": "Authentication",
+            "tags": [
+                "Authentication"
+            ]
+        },
+        {
+            "name": "Resources",
+            "tags": [
+                "Interactions",
+                "Interaction Variables",
+                "Agents",
+                "Contacts",
+                "Tags",
+                "Tag Groups"
+            ]
+        },
+        {
+            "name": "Event Feed",
+            "tags": [
+                "Event Feed"
+            ]
+        },
+        {
+            "name": "Webhooks",
+            "tags": [
+                "Event Webhooks",
+                "Webhook Secrets"
+            ]
+        }
+    ],
+    "paths": {
+        "/oauth2/token": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Obtain a token.",
+                "description": "Authenticate to exchange credentials for a token.",
+                "operationId": "postOauth2Token",
+                "parameters": [],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenRequestSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Token"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/interactions": {
+            "post": {
+                "tags": [
+                    "Interactions"
+                ],
+                "summary": "Store an interaction.",
+                "description": "Store an interaction.",
+                "operationId": "postInteraction",
+                "parameters": [],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostInteractionSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Interaction"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/interactions/{interaction_id}": {
+            "patch": {
+                "tags": [
+                    "Interactions"
+                ],
+                "summary": "Update an interaction.",
+                "description": "Update an interaction.",
+                "operationId": "patchInteraction",
+                "parameters": [
+                    {
+                        "name": "interaction_id",
+                        "in": "path",
+                        "description": "ID for the interaction to update.",
+                        "required": true,
+                        "style": "simple",
+                        "explode": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchInteractionSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Interaction"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Interactions"
+                ],
+                "summary": "Retrieve a single interaction",
+                "description": "Retrieve a single interaction",
+                "operationId": "getInteraction",
+                "parameters": [
+                    {
+                        "name": "interaction_id",
+                        "in": "path",
+                        "description": "ID of the interaction to retrieve.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Interaction"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/interactions/{interaction_id}/recordings/urls": {
+            "post": {
+                "tags": [
+                    "Interactions"
+                ],
+                "summary": "Get presigned POST URL for uploading interaction recordings.",
+                "description": "POST to get an S3 pre-signed URL to upload interaction recordings.",
+                "operationId": "postInteractionRecordingUrls",
+                "parameters": [
+                    {
+                        "name": "interaction_id",
+                        "in": "path",
+                        "description": "ID of the interaction to add a recording to. Returned from POST /interactions.",
+                        "required": true,
+                        "style": "simple",
+                        "explode": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostInteractionRecordingUrlSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreSignedUrl"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/interactions/{interaction_id}/recordings": {
+            "post": {
+                "tags": [
+                    "Interactions"
+                ],
+                "summary": "Create an interaction <-> recording association",
+                "description": "Create an interaction to recording association. This will create a recording and transcription for an interaction.",
+                "operationId": "postInteractionRecording",
+                "parameters": [
+                    {
+                        "name": "interaction_id",
+                        "in": "path",
+                        "description": "The ID of the interaction to add a recording to.",
+                        "required": true,
+                        "style": "simple",
+                        "explode": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostInteractionRecordingSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Recording"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A recording for this interaction already exists"
+                    }
+                }
+            }
+        },
+        "/interactions/variables": {
+            "get": {
+                "tags": [
+                    "Interaction Variables"
+                ],
+                "summary": "List variable interactions.",
+                "description": "Get a detailed response of variable interactions.",
+                "operationId": "getInteractionVariables",
+                "parameters": [
+                    {
+                        "name": "interaction_variable",
+                        "in": "query",
+                        "description": "Interaction variable to search.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GetInteractionVariables"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Interaction Variables"
+                ],
+                "summary": "Store an interaction variable.",
+                "description": "Store an interaction variable.",
+                "operationId": "postInteractionVariables",
+                "parameters": [],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostInteractionVariableSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InteractionVariable"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/agents": {
+            "get": {
+                "tags": [
+                    "Agents"
+                ],
+                "summary": "List agents.",
+                "description": "Get a list of agents, paginated response.",
+                "operationId": "getAgents",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of results to return in each page.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "Pagination cursor.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "external_reference",
+                        "in": "query",
+                        "description": "External reference.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "description": "Agent email.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "order_by",
+                        "in": "query",
+                        "description": "How to order the results.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "email.asc"
+                        }
+                    },
+                    {
+                        "name": "interaction_start_date_time",
+                        "in": "query",
+                        "description": "Filter agents that have been active after this date.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "interaction_end_date_time",
+                        "in": "query",
+                        "description": "Filter agents that have been active before this date.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GetAgents"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Agents"
+                ],
+                "summary": "Store an agent.",
+                "description": "Store an agent.",
+                "operationId": "postAgents",
+                "parameters": [],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostAgentSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Agent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/agents/{agent_id}": {
+            "get": {
+                "tags": [
+                    "Agents"
+                ],
+                "summary": "Retrieve a single agent.",
+                "description": "Retrieve a single agent by ID.",
+                "operationId": "getAgent",
+                "parameters": [
+                    {
+                        "name": "agent_id",
+                        "in": "path",
+                        "description": "ID of the agent to retrieve.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Agent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Agent Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Agents"
+                ],
+                "summary": "Update an agent.",
+                "description": "Update an agent.",
+                "operationId": "patchAgent",
+                "parameters": [
+                    {
+                        "name": "agent_id",
+                        "in": "path",
+                        "description": "ID for the agent to update.",
+                        "required": true,
+                        "style": "simple",
+                        "explode": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchAgentSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Agent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events": {
+            "post": {
+                "tags": [
+                    "Event Feed"
+                ],
+                "summary": "Send an event to your Event Feed.",
+                "description": "Send an event from your own system, in your own format. EdgeTier maps each event to an interaction for you.\n\nWhere possible, include the **full current state** of the interaction in each event rather than only what changed. This keeps the integration simpler and quicker to set up.\n\nThe Event Feed must be enabled for your account before use. Please contact EdgeTier to set it up.",
+                "operationId": "postEvents",
+                "x-internal-comment": "This endpoint is redirected at the router level to Gateway and SQS. It doesn't go to the normal WatchTower API.",
+                "parameters": [],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Your event, in your own format",
+                                "example": {
+                                    "eventType": "custom_event_type",
+                                    "customProperties": "custom properties here..."
+                                }
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Confirmation message"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/contacts/{contact_id}": {
+            "get": {
+                "tags": [
+                    "Contacts"
+                ],
+                "summary": "Retrieve a single contact.",
+                "description": "Retrieve a single contact by ID. A \"contact\" usually represents a customer but could also be a partner or supplier depending on the nature of your business.",
+                "operationId": "getContact",
+                "parameters": [
+                    {
+                        "name": "contact_id",
+                        "in": "path",
+                        "description": "ID of the contact to retrieve.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Contact"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Contact Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tags": {
+            "get": {
+                "tags": [
+                    "Tags"
+                ],
+                "summary": "List tags.",
+                "description": "Get a list of tags, paginated response. Tags in hidden tag groups are not returned.",
+                "operationId": "getTags",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of results to return in each page, at most 1,000.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "minimum": 1,
+                            "maximum": 1000
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "Pagination cursor.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "tag_group_id",
+                        "in": "query",
+                        "description": "Only include tags in this tag group.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "tag_id",
+                        "in": "query",
+                        "description": "Only include these tags. May be repeated to include several tags.",
+                        "required": false,
+                        "style": "form",
+                        "explode": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "format": "uuid"
+                            }
+                        }
+                    },
+                    {
+                        "name": "tag_group_type",
+                        "in": "query",
+                        "description": "Only include tag groups of this type. May be repeated to include several types.",
+                        "required": false,
+                        "style": "form",
+                        "explode": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "EXTERNAL",
+                                    "PHRASE_SEARCH",
+                                    "AGENT",
+                                    "AUTOMATIC_TAG",
+                                    "AI_TAG"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GetTags"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid query parameters.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tags/{tag_id}": {
+            "get": {
+                "tags": [
+                    "Tags"
+                ],
+                "summary": "Retrieve a single tag.",
+                "description": "Retrieve a single tag by ID. Tags in hidden tag groups return 404.",
+                "operationId": "getTag",
+                "parameters": [
+                    {
+                        "name": "tag_id",
+                        "in": "path",
+                        "description": "ID of the tag to retrieve.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Tag"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Tag Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tag-groups": {
+            "get": {
+                "tags": [
+                    "Tag Groups"
+                ],
+                "summary": "List tag groups.",
+                "description": "Get a list of tag groups, paginated response. Hidden tag groups are not included. Unknown query parameters return 400.",
+                "operationId": "getTagGroups",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of results to return in each page, at most 1,000.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "minimum": 1,
+                            "maximum": 1000
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "Pagination cursor.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "tag_group_type",
+                        "in": "query",
+                        "description": "Only include tag groups of this type. May be repeated to include several types.",
+                        "required": false,
+                        "style": "form",
+                        "explode": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "EXTERNAL",
+                                    "PHRASE_SEARCH",
+                                    "AGENT",
+                                    "AUTOMATIC_TAG",
+                                    "AI_TAG"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GetTagGroups"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid query parameters.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tag-groups/{tag_group_id}": {
+            "get": {
+                "tags": [
+                    "Tag Groups"
+                ],
+                "summary": "Retrieve a single tag group.",
+                "description": "Retrieve a single tag group by ID. Hidden tag groups return 404.",
+                "operationId": "getTagGroup",
+                "parameters": [
+                    {
+                        "name": "tag_group_id",
+                        "in": "path",
+                        "description": "ID of the tag group to retrieve.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TagGroup"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Tag Group Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/event-webhooks": {
+            "get": {
+                "tags": [
+                    "Event Webhooks"
+                ],
+                "summary": "List webhooks.",
+                "description": "List your registered webhooks.",
+                "operationId": "getEventWebhooks",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of results to return in each page.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "Pagination cursor.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GetEventWebhooks"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Event Webhooks"
+                ],
+                "summary": "Create a webhook.",
+                "description": "Register an HTTPS endpoint to receive events. You may have at most 5 webhooks; creating a sixth returns 409.",
+                "operationId": "postEventWebhook",
+                "parameters": [],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostEventWebhookSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventWebhook"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "You already have the maximum of 5 webhooks.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/event-webhooks/{event_webhook_id}": {
+            "patch": {
+                "tags": [
+                    "Event Webhooks"
+                ],
+                "summary": "Update a webhook.",
+                "description": "Update a webhook. Supply at least one field; omitted fields are left unchanged.",
+                "operationId": "patchEventWebhook",
+                "parameters": [
+                    {
+                        "name": "event_webhook_id",
+                        "in": "path",
+                        "description": "ID of the webhook to update.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchEventWebhookSchema"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventWebhook"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Webhook not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Event Webhooks"
+                ],
+                "summary": "Delete a webhook.",
+                "description": "Delete a webhook. Its secrets are deleted with it.",
+                "operationId": "deleteEventWebhook",
+                "parameters": [
+                    {
+                        "name": "event_webhook_id",
+                        "in": "path",
+                        "description": "ID of the webhook to delete.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted. The response has no body."
+                    },
+                    "404": {
+                        "description": "Webhook not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/event-webhooks/{event_webhook_id}/secrets": {
+            "get": {
+                "tags": [
+                    "Webhook Secrets"
+                ],
+                "summary": "List a webhook's secrets.",
+                "description": "List the signing secrets on a webhook. Only the masked preview is returned. The secret itself is shown only once when it is created.",
+                "operationId": "getEventWebhookSecrets",
+                "parameters": [
+                    {
+                        "name": "event_webhook_id",
+                        "in": "path",
+                        "description": "ID of the webhook whose secrets to list.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EventWebhookSecret"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Webhook not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Webhook Secrets"
+                ],
+                "summary": "Create a webhook secret.",
+                "description": "Generate a new signing secret for a webhook. The secret is returned in this response and never again — store it when you receive it. A webhook may have at most 2 secrets, so that you can add another while the original stays live. Creating a third returns 409. This endpoint takes no request body.",
+                "operationId": "postEventWebhookSecret",
+                "parameters": [
+                    {
+                        "name": "event_webhook_id",
+                        "in": "path",
+                        "description": "ID of the webhook to create a secret for.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventWebhookSecretCreated"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Webhook not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The webhook already has the maximum of 2 secrets.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/event-webhooks/{event_webhook_id}/secrets/{event_webhook_secret_id}": {
+            "delete": {
+                "tags": [
+                    "Webhook Secrets"
+                ],
+                "summary": "Delete a webhook secret.",
+                "description": "Delete a signing secret. Requests are no longer signed with it, so remove it only once you have stopped verifying against it.",
+                "operationId": "deleteEventWebhookSecret",
+                "parameters": [
+                    {
+                        "name": "event_webhook_id",
+                        "in": "path",
+                        "description": "ID of the webhook the secret belongs to.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "event_webhook_secret_id",
+                        "in": "path",
+                        "description": "ID of the secret to delete.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted. The response has no body."
+                    },
+                    "404": {
+                        "description": "Secret not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "TokenRequestSchema": {
+                "title": "TokenRequestSchema",
+                "required": [
+                    "client_id",
+                    "client_secret",
+                    "grant_type"
+                ],
+                "type": "object",
+                "properties": {
+                    "client_id": {
+                        "title": "Client ID",
+                        "type": "string",
+                        "description": "The client identifier."
+                    },
+                    "client_secret": {
+                        "title": "Client Secret",
+                        "type": "string",
+                        "description": "The client secret."
+                    },
+                    "grant_type": {
+                        "title": "Grant Type",
+                        "type": "string",
+                        "enum": [
+                            "client_credentials"
+                        ],
+                        "description": "The grant type used for authentication."
+                    }
+                }
+            },
+            "Token": {
+                "title": "TokenSchema",
+                "required": [
+                    "access_token",
+                    "expires_in",
+                    "token_type"
+                ],
+                "type": "object",
+                "properties": {
+                    "access_token": {
+                        "title": "Access Token",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Access token."
+                    },
+                    "expires_in": {
+                        "title": "Expires In",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Expiration date time."
+                    },
+                    "token_type": {
+                        "title": "Token Type",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Token type."
+                    }
+                }
+            },
+            "PostInteractionSchema": {
+                "title": "PostInteractionSchema",
+                "required": [
+                    "externalReference",
+                    "interactionType",
+                    "startDateTime",
+                    "subject",
+                    "url"
+                ],
+                "type": "object",
+                "properties": {
+                    "interactionType": {
+                        "title": "Interactiontype",
+                        "type": "string",
+                        "description": "Whether the interaction is a call, chat email...",
+                        "enum": [
+                            "chat",
+                            "email",
+                            "call",
+                            "survey",
+                            "messaging",
+                            "social_media"
+                        ]
+                    },
+                    "subject": {
+                        "title": "Subject",
+                        "type": "string",
+                        "description": "Email subject line or chat context."
+                    },
+                    "externalReference": {
+                        "title": "Externalreference",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "JSON object containing enough information to match the interaction with the external system it is coming from."
+                    },
+                    "url": {
+                        "title": "Url",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "URL from the external source."
+                    },
+                    "startDateTime": {
+                        "title": "Startdatetime",
+                        "type": "string",
+                        "description": "Time at which the interaction started.",
+                        "format": "date-time"
+                    },
+                    "endDateTime": {
+                        "title": "Enddatetime",
+                        "type": "string",
+                        "description": "Time at which the interaction ended.",
+                        "format": "date-time"
+                    },
+                    "enterQueueDateTime": {
+                        "title": "Enterqueuedatetime",
+                        "type": "string",
+                        "description": "Time at which the interaction entered the queue.",
+                        "format": "date-time"
+                    },
+                    "exitQueueDateTime": {
+                        "title": "Exitqueuedatetime",
+                        "type": "string",
+                        "description": "Time at which the interaction exited the queue, and was routed to an agent or abandoned.",
+                        "format": "date-time"
+                    },
+                    "blockedDateTime": {
+                        "title": "Blockeddatetime",
+                        "type": "string",
+                        "description": "Time at which an interaction entered a blocked or snoozed state.",
+                        "format": "date-time"
+                    },
+                    "handleDateTime": {
+                        "title": "Handledatetime",
+                        "type": "string",
+                        "description": "Time at which the agent/bot finished handling the interaction.",
+                        "format": "date-time"
+                    },
+                    "senderReference": {
+                        "title": "Senderreference",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Identifier of the customer that submitted the interaction."
+                    },
+                    "senderEmail": {
+                        "title": "Senderemail",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Email address of the customer that submitted the interaction."
+                    },
+                    "senderName": {
+                        "title": "Sendername",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Name of the customer that submitted the interaction."
+                    },
+                    "languageIsoCode": {
+                        "title": "Languageisocode",
+                        "type": "string",
+                        "description": "Language ISO code of the interaction."
+                    },
+                    "interactionMetrics": {
+                        "title": "Interactionmetrics",
+                        "description": "Metrics associated to an interaction.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/InteractionMetricSchema"
+                            }
+                        ],
+                        "default": {}
+                    },
+                    "tags": {
+                        "title": "Tags",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Tags associated to an interaction.",
+                        "example": {
+                            "tag_group_name_1": [
+                                "tag_1",
+                                "tag_2"
+                            ],
+                            "tag_group_name_2": [
+                                "tag_3",
+                                "tag_4"
+                            ]
+                        },
+                        "default": {}
+                    },
+                    "interactionMessages": {
+                        "title": "Interactionmessages",
+                        "type": "array",
+                        "description": "Messages sent on an interaction.",
+                        "items": {
+                            "$ref": "#/components/schemas/MessageSchema"
+                        },
+                        "default": []
+                    },
+                    "agentId": {
+                        "title": "Agentid",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Agent that handled the interaction.",
+                        "format": "uuid"
+                    },
+                    "surveyedInteractionId": {
+                        "title": "Surveyedinteractionid",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "For Survey interactions, parent interaction that started this survey.",
+                        "format": "uuid"
+                    },
+                    "interactionVariableValues": {
+                        "title": "Interactionvariablevalues",
+                        "type": "array",
+                        "description": "Values for interaction variables.",
+                        "items": {
+                            "$ref": "#/components/schemas/VariableValuesSchema"
+                        },
+                        "default": []
+                    },
+                    "senderPhoneNumber": {
+                        "title": "Senderphonenumber",
+                        "type": "string",
+                        "description": "Customer phone number"
+                    }
+                }
+            },
+            "PatchInteractionSchema": {
+                "title": "PatchInteractionSchema",
+                "type": "object",
+                "properties": {
+                    "interactionType": {
+                        "title": "Interactiontype",
+                        "type": "string",
+                        "description": "Whether the interaction is a call, chat, email...",
+                        "enum": [
+                            "chat",
+                            "email",
+                            "call",
+                            "survey",
+                            "messaging",
+                            "social_media"
+                        ]
+                    },
+                    "subject": {
+                        "title": "Subject",
+                        "type": "string",
+                        "description": "Email subject line or chat context."
+                    },
+                    "externalReference": {
+                        "title": "Externalreference",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "JSON object containing enough information to match the interaction with the external system it is coming from."
+                    },
+                    "url": {
+                        "title": "Url",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "URL from the external source."
+                    },
+                    "startDateTime": {
+                        "title": "Startdatetime",
+                        "type": "string",
+                        "description": "Time at which the interaction started.",
+                        "format": "date-time"
+                    },
+                    "endDateTime": {
+                        "title": "Enddatetime",
+                        "type": "string",
+                        "description": "Time at which the interaction ended.",
+                        "format": "date-time"
+                    },
+                    "enterQueueDateTime": {
+                        "title": "Enterqueuedatetime",
+                        "type": "string",
+                        "description": "Time at which the interaction entered the queue.",
+                        "format": "date-time"
+                    },
+                    "exitQueueDateTime": {
+                        "title": "Exitqueuedatetime",
+                        "type": "string",
+                        "description": "Time at which the interaction exited the queue, and was routed to an agent or abandoned.",
+                        "format": "date-time"
+                    },
+                    "blockedDateTime": {
+                        "title": "Blockeddatetime",
+                        "type": "string",
+                        "description": "Time at which an interaction entered a blocked or snoozed state.",
+                        "format": "date-time"
+                    },
+                    "handleDateTime": {
+                        "title": "Handledatetime",
+                        "type": "string",
+                        "description": "Time at which the agent/bot finished handling the interaction.",
+                        "format": "date-time"
+                    },
+                    "senderReference": {
+                        "title": "Senderreference",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Identifier of the customer that submitted the interaction."
+                    },
+                    "senderEmail": {
+                        "title": "Senderemail",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Email address of the customer that submitted the interaction."
+                    },
+                    "senderName": {
+                        "title": "Sendername",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Name of the customer that submitted the interaction."
+                    },
+                    "languageIsoCode": {
+                        "title": "Languageisocode",
+                        "type": "string",
+                        "description": "Language ISO code of the interaction."
+                    },
+                    "interactionMetrics": {
+                        "title": "Interactionmetrics",
+                        "description": "Metrics associated to an interaction.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/InteractionMetricSchema"
+                            }
+                        ],
+                        "default": {}
+                    },
+                    "tags": {
+                        "title": "Tags",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Tags associated to an interaction.",
+                        "example": {
+                            "tag_group_name_1": [
+                                "tag_1",
+                                "tag_2"
+                            ],
+                            "tag_group_name_2": [
+                                "tag_3",
+                                "tag_4"
+                            ]
+                        },
+                        "default": {}
+                    },
+                    "interactionMessages": {
+                        "title": "Interactionmessages",
+                        "type": "array",
+                        "description": "Messages sent on an interaction.",
+                        "items": {
+                            "$ref": "#/components/schemas/MessageSchema"
+                        },
+                        "default": []
+                    },
+                    "agentId": {
+                        "title": "Agentid",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Agent that handled the interaction.",
+                        "format": "uuid"
+                    },
+                    "surveyedInteractionId": {
+                        "title": "Surveyedinteractionid",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "For Survey interactions, parent interaction that started this survey.",
+                        "format": "uuid"
+                    },
+                    "interactionVariableValues": {
+                        "title": "Interactionvariablevalues",
+                        "type": "array",
+                        "description": "Values for interaction variables.",
+                        "items": {
+                            "$ref": "#/components/schemas/VariableValuesSchema"
+                        },
+                        "default": []
+                    },
+                    "senderPhoneNumber": {
+                        "title": "Senderphonenumber",
+                        "type": "string",
+                        "description": "Customer phone number"
+                    }
+                }
+            },
+            "InteractionMetricSchema": {
+                "title": "InteractionMetricSchema",
+                "type": "object",
+                "properties": {
+                    "customerSatisfaction": {
+                        "title": "Customersatisfaction",
+                        "minimum": 0,
+                        "type": "number"
+                    },
+                    "queueTimeSeconds": {
+                        "title": "Queuetimeseconds",
+                        "minimum": 0,
+                        "type": "number"
+                    },
+                    "handlingTimeSeconds": {
+                        "title": "Handlingtimeseconds",
+                        "minimum": 0,
+                        "type": "number"
+                    },
+                    "netPromoterScore": {
+                        "title": "Netpromoterscore",
+                        "minimum": 0,
+                        "type": "number"
+                    },
+                    "firstResponseTimeSeconds": {
+                        "title": "Firstresponsetimeseconds",
+                        "minimum": 0,
+                        "type": "number"
+                    },
+                    "meanResponseSeconds": {
+                        "title": "Meanresponseseconds",
+                        "minimum": 0,
+                        "type": "number"
+                    },
+                    "isQueryResolved": {
+                        "title": "Isqueryresolved",
+                        "type": "boolean"
+                    },
+                    "messagesCount": {
+                        "title": "Messagescount",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "agentMessagesCount": {
+                        "title": "Agentmessagescount",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "botMessagesCount": {
+                        "title": "Botmessagescount",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "customerMessagesCount": {
+                        "title": "Customermessagescount",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "agentSatisfaction": {
+                        "title": "Agentsatisfaction",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "agentFirstResponseTimeSeconds": {
+                        "title": "Agentfirstresponsetimeseconds",
+                        "minimum": 0,
+                        "type": "number"
+                    },
+                    "agentScore": {
+                        "title": "Agentscore",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "meanCustomerResponseTimeSeconds": {
+                        "title": "Meancustomerresponsetimeseconds",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "maximumAgentResponseTimeSeconds": {
+                        "title": "Maximumagentresponsetimeseconds",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "isWithinServiceLevelAgreement": {
+                        "title": "Iswithinservicelevelagreement",
+                        "type": "boolean"
+                    },
+                    "netPromoterScorePrediction": {
+                        "title": "Netpromoterscoreprediction",
+                        "minimum": 0,
+                        "type": "number"
+                    }
+                }
+            },
+            "MessageSchema": {
+                "title": "MessageSchema",
+                "required": [
+                    "direction",
+                    "message",
+                    "sendDateTime"
+                ],
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "title": "Message",
+                        "type": "string",
+                        "description": "Content of the message."
+                    },
+                    "direction": {
+                        "title": "Direction",
+                        "type": "string",
+                        "description": "Direction of the message (Inbound/Outbound)."
+                    },
+                    "sendDateTime": {
+                        "title": "Senddatetime",
+                        "type": "string",
+                        "description": "Time at which the message was send.",
+                        "format": "date-time"
+                    },
+                    "isBot": {
+                        "title": "Isbot",
+                        "type": "boolean",
+                        "description": "Flag that indicates if the message was produced by a BOT.",
+                        "default": false
+                    },
+                    "order": {
+                        "title": "Order",
+                        "type": "integer",
+                        "description": "Order of the message, used in case multiple messages are sent at the same time"
+                    },
+                    "agentId": {
+                        "title": "Agentid",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Agent that sent the message.",
+                        "format": "uuid"
+                    },
+                    "tags": {
+                        "title": "Tags",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Tags associated with an interaction message.",
+                        "example": {
+                            "tag_group_name_1": [
+                                "tag_1",
+                                "tag_2"
+                            ],
+                            "tag_group_name_2": [
+                                "tag_3",
+                                "tag_4"
+                            ]
+                        },
+                        "default": {}
+                    },
+                    "messageType": {
+                        "title": "Messagetype",
+                        "type": "string",
+                        "description": "Type of message (Status/Standard).",
+                        "default": "2"
+                    },
+                    "externalReference": {
+                        "title": "Externalreference",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "External reference of the integration message."
+                    }
+                }
+            },
+            "VariableValuesSchema": {
+                "title": "VariableValuesSchema",
+                "required": [
+                    "interactionVariableId",
+                    "value"
+                ],
+                "type": "object",
+                "properties": {
+                    "interactionVariableId": {
+                        "title": "Interactionvariableid",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "The interaction variable owner of the interaction variable value.",
+                        "format": "uuid"
+                    },
+                    "value": {
+                        "title": "Value",
+                        "minLength": 1,
+                        "type": "string",
+                        "description": "Value to save"
+                    }
+                }
+            },
+            "Interaction": {
+                "title": "Interaction",
+                "type": "object",
+                "properties": {
+                    "interactionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "interactionType": {
+                        "type": "string",
+                        "enum": [
+                            "chat",
+                            "email",
+                            "call",
+                            "survey",
+                            "messaging",
+                            "social_media"
+                        ]
+                    },
+                    "interactionState": {
+                        "type": "string"
+                    },
+                    "contentCleaned": {
+                        "type": "string"
+                    },
+                    "contentPlain": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "type": "string"
+                    },
+                    "externalReference": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "startDateTime": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "endDateTime": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "enterQueueDateTime": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "exitQueueDateTime": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "handleDateTime": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "blockedDateTime": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "senderReference": {
+                        "type": "string"
+                    },
+                    "senderEmail": {
+                        "type": "string"
+                    },
+                    "senderName": {
+                        "type": "string"
+                    },
+                    "languageIsoCode": {
+                        "type": "string"
+                    },
+                    "agentId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "surveyedInteractionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "contactId": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                "description": "JSON representation of an interaction."
+            },
+            "PostInteractionRecordingUrlSchema": {
+                "title": "PostInteractionRecordingUrlSchema",
+                "type": "object",
+                "required": [
+                    "fileExtension"
+                ],
+                "properties": {
+                    "fileExtension": {
+                        "title": "FileExtension",
+                        "type": "string",
+                        "description": "File extension of the file to be uploaded (e.g., 'mp3', 'wav')."
+                    }
+                },
+                "additionalProperties": false
+            },
+            "PreSignedUrl": {
+                "title": "PreSignedUrl",
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "title": "Url",
+                        "type": "string",
+                        "description": "Presigned POST URL for uploading the file to S3.",
+                        "example": "https://s3.eu-west-1.amazonaws.com/example_bucket"
+                    },
+                    "fields": {
+                        "title": "Fields",
+                        "type": "object",
+                        "description": "Contains AWS S3 presigned POST fields including Content-Type, key, policy, and AWS signature fields.",
+                        "properties": {
+                            "Content-Type": {
+                                "type": "string",
+                                "description": "MIME type of the file being uploaded.",
+                                "example": "audio/mpeg"
+                            },
+                            "key": {
+                                "type": "string",
+                                "description": "S3 object key where the file will be stored (format: {client_id}/{interaction_id}.{file_extension}).",
+                                "example": "4769ed3b-8ce7-42ee-9a65-5391310a6a65/0cce4dd7-444b-4d45-a167-049519974a9a.mp3"
+                            },
+                            "policy": {
+                                "type": "string",
+                                "description": "Base64-encoded policy document that specifies the conditions for the POST request.",
+                                "example": "eyJleHBpcmF0aW9uIjogIjIwMjUtMTEtMjFUMTk6MjE6MTlaIiwgImNvbmRpdGlvbnMiOiBbeyJDb250ZW50LVR5cGUiOiAiYXVkaW8vbXBlZyJ9LCBbImNvbnRlbnQtbGVuZ3RoLXJhbmdlIiwgMSwgMjY4NDM1NDU2XSwgeyJidWNrZXQiOiAiZXhhbXBsZV9idWNrZXQifSwgeyJrZXkiOiAiNDc2OWVkM2ItOGNlNy00MmVlLTlhNjUtNTM5MTMxMGE2YTY1LzBjY2U0ZGQ3LTQ0NGItNGQ0NS1hMTY3LTA0OTUxOTk3NGE5YS5tcDMifSwgeyJ4LWFtei1hbGdvcml0aG0iOiAiQVdTNC1ITUFDLVNIQTI1NiJ9LCB7IngtYW16LWNyZWRlbnRpYWwiOiAiczNjcjN0X2szeS8yMDI1MTEyMS9ldS13ZXN0LTEvczMvYXdzNF9yZXF1ZXN0In0sIHsieC1hbXotZGF0ZSI6ICIyMDI1MTEyMVQxNjIxMTlaIn1dfQ=="
+                            },
+                            "x-amz-algorithm": {
+                                "type": "string",
+                                "description": "AWS signature algorithm used.",
+                                "example": "AWS4-HMAC-SHA256"
+                            },
+                            "x-amz-credential": {
+                                "type": "string",
+                                "description": "AWS credential scope.",
+                                "example": "s3cr3t_k3y/20251121/eu-west-1/s3/aws4_request"
+                            },
+                            "x-amz-date": {
+                                "type": "string",
+                                "description": "Date in ISO 8601 format used for signing.",
+                                "example": "20251121T162119Z"
+                            },
+                            "x-amz-signature": {
+                                "type": "string",
+                                "description": "AWS signature for the presigned POST request.",
+                                "example": "738cf01d2aa92e9b9061b82402c9a10aa45091964e9cc745a91eab93e2d39950"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "expiryDateTime": {
+                        "title": "ExpiryDateTime",
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "ISO 8601 datetime when the presigned URL expires.",
+                        "example": "2025-11-21T19:21:19+00:00"
+                    },
+                    "fileName": {
+                        "title": "FileName",
+                        "type": "string",
+                        "description": "The file name to use when uploading (format: {interaction_id}.{file_extension}).",
+                        "example": "0cce4dd7-444b-4d45-a167-049519974a9a.mp3"
+                    }
+                }
+            },
+            "PostInteractionRecordingSchema": {
+                "title": "PostInteractionRecordingSchema",
+                "type": "object",
+                "required": [
+                    "fileName",
+                    "preferDualChannel"
+                ],
+                "properties": {
+                    "fileName": {
+                        "title": "FileName",
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Name of file on S3. Returned from POST /interactions/{interaction_id}/recordings/urls"
+                    },
+                    "languageLocale": {
+                        "title": "LanguageLocale",
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Optional language/locale. If not provided, the language of the interaction will be used. This can be used for more accurate language e.g. 'en-GB' rather than just 'en'."
+                    },
+                    "region": {
+                        "title": "Region",
+                        "type": "string",
+                        "description": "Region for transcription processing, e.g. \"eu\", \"us\"."
+                    },
+                    "preferDualChannel": {
+                        "title": "PreferDualChannel",
+                        "type": "boolean",
+                        "description": "Try to transcribe as a dual channel call, if supported for the given language."
+                    },
+                    "agentChannel": {
+                        "title": "AgentChannel",
+                        "type": "integer",
+                        "description": "Channel number for agent audio in dual channel recordings."
+                    },
+                    "postTranscriptionSpeakerCorrection": {
+                        "title": "PostTranscriptionSpeakerCorrection",
+                        "type": "boolean",
+                        "description": "Whether to apply post-transcription speaker correction, i.e. detect who is speaking using an LLM."
+                    }
+                },
+                "additionalProperties": false
+            },
+            "Recording": {
+                "title": "Recording",
+                "type": "object",
+                "properties": {
+                    "recordingId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Unique identifier for the recording.",
+                        "example": "91a141fe-3216-5b7f-83f0-2042b6669923"
+                    },
+                    "interactionId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "ID of the interaction this recording belongs to.",
+                        "example": "0cce4dd7-444b-4d45-a167-049519974a9a"
+                    },
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "4769ed3b-8ce7-42ee-9a65-5391310a6a65"
+                    },
+                    "fileName": {
+                        "type": "string",
+                        "description": "Name of the recording file on S3.",
+                        "example": "0cce4dd7-444b-4d45-a167-049519974a9a.mp3"
+                    },
+                    "interactionStartDateTime": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Start date and time of the interaction.",
+                        "example": "2025-11-21T19:21:19+00:00"
+                    }
+                },
+                "description": "JSON representation of a recording."
+            },
+            "PostInteractionVariableSchema": {
+                "title": "PostInteractionVariableSchema",
+                "type": "object",
+                "properties": {
+                    "interactionVariable": {
+                        "title": "Interactionvariable",
+                        "description": "Name of the interaction variable to save.",
+                        "minLength": 1,
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "interactionVariable"
+                ],
+                "additionalProperties": false
+            },
+            "PostAgentSchema": {
+                "title": "PostAgentSchema",
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "title": "Name",
+                        "description": "Name of the agent.",
+                        "type": "string"
+                    },
+                    "email": {
+                        "title": "Email",
+                        "description": "Email of the agent.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "externalReference": {
+                        "title": "Externalreference",
+                        "description": "Agent information coming from the external integration.",
+                        "type": "object"
+                    },
+                    "tags": {
+                        "title": "Tags",
+                        "description": "Tags associated to an agent.",
+                        "default": {},
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "externalReference"
+                ],
+                "additionalProperties": false
+            },
+            "PatchAgentSchema": {
+                "title": "PatchAgentSchema",
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "title": "Name",
+                        "description": "Name of the agent.",
+                        "type": "string"
+                    },
+                    "email": {
+                        "title": "Email",
+                        "description": "Email of the agent.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "externalReference": {
+                        "title": "Externalreference",
+                        "description": "Agent information coming from the external integration.",
+                        "type": "object"
+                    },
+                    "tags": {
+                        "title": "Tags",
+                        "description": "Tags associated to an agent.",
+                        "default": {},
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "additionalProperties": false
+            },
+            "GetAgents": {
+                "type": "object",
+                "required": [
+                    "items",
+                    "pagination"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "agentId",
+                                "clientId",
+                                "email",
+                                "externalReference"
+                            ],
+                            "properties": {
+                                "agentId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "agentState": {
+                                    "type": "string",
+                                    "nullable": true
+                                },
+                                "agentStateId": {
+                                    "type": "string",
+                                    "nullable": true
+                                },
+                                "agentStateUpdateDateTime": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "nullable": true
+                                },
+                                "clientId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "email": {
+                                    "type": "string",
+                                    "format": "email"
+                                },
+                                "externalReference": {
+                                    "type": "object",
+                                    "required": [
+                                        "agentId",
+                                        "system"
+                                    ],
+                                    "properties": {
+                                        "agentId": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "system": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "lastLoginDateTime": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "nullable": true
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "nullable": true
+                                },
+                                "tags": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "userId": {
+                                    "type": "string",
+                                    "nullable": true
+                                }
+                            }
+                        }
+                    },
+                    "pagination": {
+                        "type": "object",
+                        "required": [
+                            "page",
+                            "nextPage",
+                            "previousPage"
+                        ],
+                        "properties": {
+                            "nextPage": {
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "page": {
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "previousPage": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        }
+                    }
+                }
+            },
+            "GetInteractionVariables": {
+                "type": "object",
+                "required": [
+                    "items"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InteractionVariable"
+                        }
+                    }
+                }
+            },
+            "Agent": {
+                "type": "object",
+                "properties": {
+                    "agentId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "externalReference": {
+                        "title": "Externalreference",
+                        "description": "Agent information coming from the external integration.",
+                        "type": "object",
+                        "properties": {
+                            "system": {
+                                "type": "string"
+                            },
+                            "agentId": {
+                                "type": "string",
+                                "format": "uuid"
+                            }
+                        },
+                        "required": [
+                            "system",
+                            "agentId"
+                        ]
+                    },
+                    "email": {
+                        "title": "Email",
+                        "description": "Email of the agent.",
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "name": {
+                        "title": "Name",
+                        "description": "Name of the agent.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "agentStateId": {
+                        "title": "Agentstateid",
+                        "description": "ID of the newly assigned agent state.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "agentState": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "agentStateUpdateDateTime": {
+                        "title": "Agentstateupdatedatetime",
+                        "description": "Time of the latest agent state change.",
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "tags": {
+                        "title": "Tags",
+                        "description": "Tags associated to an agent. Only tags belonging to a visible tag group are returned.",
+                        "type": "array",
+                        "default": [],
+                        "items": {
+                            "$ref": "#/components/schemas/Tag"
+                        }
+                    },
+                    "lastLoginDateTime": {
+                        "description": "Last time the agent logged in.",
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "userId": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "isBot": {
+                        "title": "Isbot",
+                        "description": "Whether the agent is a bot.",
+                        "type": "boolean"
+                    }
+                }
+            },
+            "Contact": {
+                "title": "Contact",
+                "description": "JSON representation of a contact. At least one of externalReference, emailAddress or phoneNumber is always set.",
+                "type": "object",
+                "properties": {
+                    "contactId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "externalReference": {
+                        "title": "Externalreference",
+                        "description": "Reference for the contact in your own system.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "emailAddress": {
+                        "title": "Emailaddress",
+                        "description": "Email address of the contact.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "contactName": {
+                        "title": "Contactname",
+                        "description": "Name of the contact.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "phoneNumber": {
+                        "title": "Phonenumber",
+                        "description": "Phone number of the contact.",
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "Tag": {
+                "title": "Tag",
+                "description": "JSON representation of a tag.",
+                "type": "object",
+                "properties": {
+                    "tagId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Unique identifier for the tag."
+                    },
+                    "tag": {
+                        "title": "Tag",
+                        "description": "Name of the tag.",
+                        "type": "string"
+                    },
+                    "tagGroupId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "ID of the group the tag belongs to."
+                    },
+                    "tagGroup": {
+                        "title": "Taggroup",
+                        "description": "Name of the group the tag belongs to.",
+                        "type": "string"
+                    }
+                }
+            },
+            "GetTags": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "description": "The tags on this page, ordered by name.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Tag"
+                        }
+                    },
+                    "pagination": {
+                        "description": "Pagination details.",
+                        "type": "object",
+                        "properties": {
+                            "page": {
+                                "description": "Number of the current page, starting at 1.",
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "nextPage": {
+                                "description": "The full URL of the next page of items. It will be `null` if you are on the last page.",
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "previousPage": {
+                                "description": "The full URL of the previous page of items. It will be `null` if you are on the first page.",
+                                "type": "string",
+                                "nullable": true
+                            }
+                        }
+                    }
+                }
+            },
+            "TagGroup": {
+                "title": "TagGroup",
+                "description": "JSON representation of a tag group.",
+                "type": "object",
+                "properties": {
+                    "tagGroupId": {
+                        "description": "Unique identifier for the tag group.",
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tagGroup": {
+                        "description": "Name of the tag group.",
+                        "type": "string"
+                    },
+                    "tagGroupType": {
+                        "description": "How tags in the group are applied.\n\n- `EXTERNAL`: sent from your own systems, e.g. through the API.\n- `PHRASE_SEARCH`: applied by EdgeTier when an interaction matches one of the group's phrases.\n- `AGENT`: applied to agents rather than interactions.\n- `AUTOMATIC_TAG`: contact reasons applied by EdgeTier's AI.\n- `AI_TAG`: applied by EdgeTier's AI.",
+                        "type": "string",
+                        "enum": [
+                            "EXTERNAL",
+                            "PHRASE_SEARCH",
+                            "AGENT",
+                            "AUTOMATIC_TAG",
+                            "AI_TAG"
+                        ]
+                    },
+                    "defaultExternalTagValue": {
+                        "description": "Value sent back to the interaction's source system for this tag group when the interaction has no tag from the group. `null` if there is no default.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "isCommonFilter": {
+                        "description": "Whether the tag group is shown in EdgeTier's filters by default.",
+                        "type": "boolean"
+                    },
+                    "isUnaryForInteractions": {
+                        "description": "Whether an interaction can have at most one tag from this group.",
+                        "type": "boolean"
+                    },
+                    "isUnaryForAgents": {
+                        "description": "Whether an agent can have at most one tag from this group.",
+                        "type": "boolean"
+                    },
+                    "isExternalEnabled": {
+                        "description": "Whether tags from this group are sent back to the interaction's source system. Only `AGENT` and `PHRASE_SEARCH` tag groups can enable this.",
+                        "type": "boolean"
+                    },
+                    "isTagGroupExternalForMessagesEnabled": {
+                        "description": "Whether tags from this group are sent back to individual messages in the source system.",
+                        "type": "boolean"
+                    },
+                    "tagFilters": {
+                        "description": "For `PHRASE_SEARCH` tag groups, the group only tags interactions that already have at least one of these tags. Empty if the group applies to all interactions.",
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "tagId": {
+                                    "description": "ID of a tag the interaction must have.",
+                                    "type": "string",
+                                    "format": "uuid"
+                                }
+                            }
+                        }
+                    },
+                    "filtersLastUpdateDateTime": {
+                        "description": "When `tagFilters` was last updated. `null` if it has never been updated.",
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                }
+            },
+            "GetTagGroups": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "description": "The tag groups on this page, ordered by name.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagGroup"
+                        }
+                    },
+                    "pagination": {
+                        "description": "Pagination details.",
+                        "type": "object",
+                        "properties": {
+                            "page": {
+                                "description": "Number of the current page, starting at 1.",
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "nextPage": {
+                                "description": "The full URL of the next page of items. It will be `null` if you are on the last page.",
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "previousPage": {
+                                "description": "The full URL of the previous page of items. It will be `null` if you are on the first page.",
+                                "type": "string",
+                                "nullable": true
+                            }
+                        }
+                    }
+                }
+            },
+            "Error": {
+                "title": "Error",
+                "description": "JSON representation of an error.",
+                "type": "object",
+                "properties": {
+                    "description": {
+                        "title": "Description",
+                        "description": "Human readable error message.",
+                        "type": "string"
+                    },
+                    "error": {
+                        "title": "Error",
+                        "description": "More detailed error message.",
+                        "type": "string"
+                    }
+                }
+            },
+            "InteractionVariable": {
+                "type": "object",
+                "properties": {
+                    "interactionVariableId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Unique identifier for the interaction variable"
+                    },
+                    "interactionVariable": {
+                        "type": "string",
+                        "description": "Name of the interaction variable"
+                    }
+                },
+                "required": [
+                    "interactionVariableId",
+                    "interactionVariable"
+                ]
+            },
+            "PostEventWebhookSchema": {
+                "title": "PostEventWebhookSchema",
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "title": "Url",
+                        "description": "HTTPS endpoint that will receive broadcast events. Must not point to a private or otherwise internal address.",
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 2048
+                    },
+                    "isEnabled": {
+                        "title": "Isenabled",
+                        "description": "Whether EdgeTier should publish to this webhook. Set `false` to pause delivery without deleting the webhook.",
+                        "type": "boolean",
+                        "default": true
+                    },
+                    "contactEmailAddress": {
+                        "title": "Contactemailaddress",
+                        "description": "Developer contact address for webhook degradations.",
+                        "type": "string",
+                        "format": "email",
+                        "nullable": true,
+                        "default": null
+                    },
+                    "topics": {
+                        "title": "Topics",
+                        "description": "Which events are in the subscription. Use `\"*\"` to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics.",
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z_.*]+$"
+                        },
+                        "default": [
+                            "*"
+                        ],
+                        "example": [
+                            "contact.*",
+                            "interaction.created",
+                            "interaction.updated"
+                        ]
+                    }
+                },
+                "required": [
+                    "url"
+                ],
+                "additionalProperties": false
+            },
+            "PatchEventWebhookSchema": {
+                "title": "PatchEventWebhookSchema",
+                "description": "Supply at least one field. Omitted fields are left unchanged.",
+                "type": "object",
+                "minProperties": 1,
+                "properties": {
+                    "url": {
+                        "title": "Url",
+                        "description": "HTTPS endpoint that will receive broadcast events. Must not point to a private or otherwise internal address.",
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 2048
+                    },
+                    "isEnabled": {
+                        "title": "Isenabled",
+                        "description": "Whether EdgeTier should publish to this webhook. Set `false` to pause delivery without deleting the webhook.",
+                        "type": "boolean"
+                    },
+                    "contactEmailAddress": {
+                        "title": "Contactemailaddress",
+                        "description": "Developer contact address for webhook degradations.",
+                        "type": "string",
+                        "format": "email",
+                        "nullable": true
+                    },
+                    "topics": {
+                        "title": "Topics",
+                        "description": "Which events are in the subscription. Use `\"*\"` to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics.",
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z_.*]+$"
+                        },
+                        "example": [
+                            "contact.*",
+                            "interaction.created",
+                            "interaction.updated"
+                        ]
+                    }
+                },
+                "additionalProperties": false
+            },
+            "EventWebhook": {
+                "title": "EventWebhook",
+                "description": "JSON representation of a webhook.",
+                "type": "object",
+                "properties": {
+                    "eventWebhookId": {
+                        "description": "Unique identifier for the webhook.",
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "url": {
+                        "title": "Url",
+                        "description": "HTTPS endpoint that will receive broadcast events. Must not point to a private or otherwise internal address.",
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "isEnabled": {
+                        "title": "Isenabled",
+                        "description": "Whether EdgeTier should publish to this webhook. Set `false` to pause delivery without deleting the webhook.",
+                        "type": "boolean"
+                    },
+                    "contactEmailAddress": {
+                        "title": "Contactemailaddress",
+                        "description": "Developer contact address for webhook degradations.",
+                        "type": "string",
+                        "format": "email",
+                        "nullable": true
+                    },
+                    "topics": {
+                        "title": "Topics",
+                        "description": "Which events are in the subscription. Use `\"*\"` to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics.",
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z_.*]+$"
+                        },
+                        "example": [
+                            "contact.*",
+                            "interaction.created",
+                            "interaction.updated"
+                        ]
+                    },
+                    "createDateTime": {
+                        "description": "When the webhook registration was created.",
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updateDateTime": {
+                        "description": "When the webhook registration was last updated.",
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "GetEventWebhooks": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "description": "The webhooks on this page, newest first.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventWebhook"
+                        }
+                    },
+                    "pagination": {
+                        "description": "Pagination details.",
+                        "type": "object",
+                        "properties": {
+                            "page": {
+                                "description": "Number of the current page, starting at 1.",
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "nextPage": {
+                                "description": "The full URL of the next page of items. It will be `null` if you are on the last page.",
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "previousPage": {
+                                "description": "The full URL of the previous page of items. It will be `null` if you are on the first page.",
+                                "type": "string",
+                                "nullable": true
+                            }
+                        }
+                    }
+                }
+            },
+            "EventWebhookSecret": {
+                "title": "EventWebhookSecret",
+                "description": "JSON representation of a webhook signing secret. The secret itself is never returned here.",
+                "type": "object",
+                "properties": {
+                    "eventWebhookSecretId": {
+                        "description": "Unique identifier for the secret.",
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "eventWebhookId": {
+                        "description": "Identifier of the webhook the secret belongs to.",
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "secretPreview": {
+                        "title": "Secretpreview",
+                        "description": "Masked identifier for the secret: asterisks followed by its last six characters. Use it to tell a webhook's secrets apart.",
+                        "type": "string"
+                    },
+                    "createDateTime": {
+                        "description": "When the secret was created.",
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updateDateTime": {
+                        "description": "When the secret was last updated.",
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "EventWebhookSecretCreated": {
+                "title": "EventWebhookSecretCreated",
+                "description": "A newly created webhook signing secret. This is the only response that contains the secret itself; it cannot be retrieved again afterwards.",
+                "type": "object",
+                "properties": {
+                    "eventWebhookSecretId": {
+                        "description": "Unique identifier for the secret.",
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "eventWebhookId": {
+                        "description": "Identifier of the webhook the secret belongs to.",
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "secretPreview": {
+                        "title": "Secretpreview",
+                        "description": "Masked identifier for the secret: asterisks followed by its last six characters. Use it to tell a webhook's secrets apart.",
+                        "type": "string"
+                    },
+                    "createDateTime": {
+                        "description": "When the secret was created.",
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updateDateTime": {
+                        "description": "When the secret was last updated.",
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "secret": {
+                        "title": "Secret",
+                        "description": "The signing secret, in plain text. Returned only once, when the secret is created. Store it securely, it cannot be shown again.",
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    }
+}
