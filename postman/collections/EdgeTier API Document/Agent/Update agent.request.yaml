@@ -1,0 +1,25 @@
+$kind: http-request
+id: "353171d3-6a70-512f-a7c3-8af90de3b9d3"
+description: |-
+  The `update` operation of **agent**.
+
+  SDK: `client.Agent().update({ id: "example", email: "example" })`
+url: "{{base}}/agents/:agent_id"
+method: PATCH
+headers:
+  Accept: application/json
+  Content-Type: application/json
+pathVariables:
+  - key: agent_id
+    value: "{{agent_id}}"
+    description: The agent this request addresses.
+body:
+  type: json
+  content: |-
+    {
+      "name": "example",
+      "email": "example",
+      "externalReference": {},
+      "tags": {}
+    }
+order: 4000

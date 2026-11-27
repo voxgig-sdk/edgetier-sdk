@@ -1,0 +1,5 @@
+name: edgetier
+values:
+  - key: base
+    value: https://api.edgetier.com
+    enabled: true

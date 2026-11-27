@@ -1,0 +1,114 @@
+# README wording — YOURS. The scaffold creates this file once and never
+# overwrites it.
+#
+# A slot set here words the generated README files over the same slot of
+# main.kit.info, where apidef puts the spec's metadata. A slot left out keeps
+# the spec's wording. Text edited into a generated README is lost on the next
+# generate; text here is not.
+#
+#   main: kit: text: {
+#     tagline: 'Payments, invoices and refunds from TypeScript, Go and Python.'
+#     summary: 'Acme Pay is a payments API for marketplaces.'
+#     entity_desc: { invoice: 'A bill sent to a customer.' }
+#   }
+#
+# The slots are title, summary, website, tagline, about_md, homepage,
+# docs_url, meta_source and entity_desc. Any other key fails the model build.
+
+# Written in our own words: the summary, the about text and the entity
+# descriptions do not quote EdgeTier's documentation.
+main: kit: text: {
+  title: 'EdgeTier API'
+  summary: "EdgeTier analyses contact-centre conversations with AI: it tags chats, calls and emails, spots emerging issues as customers report them, and scores agent performance. Its API takes in interactions, agents, call recordings and events from a client's own systems, reads contacts and tags, and manages the webhooks EdgeTier posts its events to."
+  website: 'https://www.edgetier.com'
+  docs_url: 'https://edgetier.github.io/watchtower-api-docs/'
+  about_md: `**Credentials.** EdgeTier issues an API client ID and secret through its Customer Success team.
+\`Token\` create exchanges them for a bearer token, and is the one call that needs no token. Pass
+the token as the \`apikey\` option; the SDK sends it as \`Authorization: Bearer ...\`. EdgeTier's
+definition declares no security scheme, so this SDK declares the bearer header in its own model
+(\`.sdk/model/project.aontu\`). The base URL is \`https://api.edgetier.com\`.
+
+\`\`\`ts
+import { EdgetierSDK } from '@voxgig-sdk/edgetier-sdk'
+
+// Exchange the client ID and secret for a bearer token.
+const token = await new EdgetierSDK().Token().create({
+  client_id: process.env.EDGETIER_CLIENT_ID ?? '',
+  client_secret: process.env.EDGETIER_CLIENT_SECRET ?? '',
+  grant_type: 'client_credentials',
+})
+
+const client = new EdgetierSDK({ apikey: token.data().access_token ?? '' })
+
+// The agent who handled the chat, found by email.
+const agents = await client.Agent().list({ email: 'jane.doe@example.com' })
+
+// Store a finished chat, with its messages, tags and agent.
+const chat = await client.Interaction().create({
+  interactionType: 'chat',
+  subject: 'Change of booking dates',
+  externalReference: '{"chat_id": "12345"}',
+  url: 'https://support.example.com/chats/12345',
+  startDateTime: '2026-11-20T14:00:00Z',
+  endDateTime: '2026-11-20T14:21:00Z',
+  agentId: agents[0]?.data().agentId,
+  tags: { Market: ['EU'], Brand: ['Example Travel'] },
+  interactionMessages: [
+    { message: 'Can I change the dates of my booking?', direction: 'inbound', sendDateTime: '2026-11-20T14:00:00Z' },
+    { message: 'Yes, which dates would suit you?', direction: 'outbound', sendDateTime: '2026-11-20T14:02:00Z' },
+  ],
+})
+console.log(chat.data().interactionId)
+\`\`\`
+
+Registering a webhook and making its signing secret, in Python:
+
+\`\`\`python
+import os
+from edgetier_sdk import EdgetierSDK
+
+client = EdgetierSDK({"apikey": os.environ.get("EDGETIER_TOKEN", "")})
+
+# Ask EdgeTier to post new and changed interactions to your endpoint.
+hook = client.EventWebhook().create(
+    {"url": "https://hooks.example.com/edgetier", "topics": ["interaction.created", "interaction.updated"]}
+)
+hook_id = hook.data_get().get("eventWebhookId")
+
+# The secret's value is in this answer only; later lists show a preview.
+secret = client.EventWebhookSecret().create({"event_webhook_id": hook_id})
+print(secret.data_get().get("secretPreview"))
+\`\`\`
+
+**Call recordings** go up in three steps. \`RecordingUrl\` create answers a pre-signed upload: a
+\`url\`, the form \`fields\` to send with the file, and the \`fileName\` it will have. Upload the
+audio there with any HTTP client (it is a storage upload, not an EdgeTier call). Then
+\`Recording\` create, with that \`fileName\`, attaches it to the interaction and starts its
+transcription.
+
+**Event Feed.** \`Event\` create sends one event from your own system in your own format, and
+EdgeTier maps it to an interaction. EdgeTier enables the Event Feed per account.
+
+**Scope.** All 25 operations in EdgeTier's published definition (version 0.2, marked beta) are
+here, as 12 entities. Two corrections to the generator's reading of it are in
+\`.sdk/model/guide/guide.aontu\`: webhook secrets are one entity, and recordings and their upload
+URLs are entities of their own rather than actions on an interaction.
+
+**Not yet run with a key.** Every request was checked against the definition, not against
+EdgeTier.`
+
+  entity_desc: {
+    agent: 'A contact-centre agent: list agents by email or external reference, add one, read one, or change one.'
+    contact: 'The customer an interaction was with: read one by its id.'
+    event: 'One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.'
+    event_webhook: 'An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).'
+    event_webhook_secret: "A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one."
+    interaction: 'One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.'
+    interaction_variable: 'A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.'
+    recording: 'A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.'
+    recording_url: 'A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.'
+    tag: 'A label in a tag group, applied to interactions and agents: list them by group or type, or read one.'
+    tag_group: 'A group of tags, such as Market or Brand: list them by type, or read one.'
+    token: 'Exchanges an API client ID and secret for a bearer token.'
+  }
+}

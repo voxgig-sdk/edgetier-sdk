@@ -1,0 +1,222 @@
+# Entity: tag_group
+
+main: kit: entity: tag_group: {
+
+  alias: field: {}
+
+  fields: {
+    defaultExternalTagValue: {
+      h: "Default External Tag Value"
+      n: "defaultExternalTagValue"
+      r: false
+      sh: "Value sent back to the interaction's source system for this tag group when the interaction has no tag from the group."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    filtersLastUpdateDateTime: {
+      fo: "date-time"
+      h: "Filters Last Update Date Time"
+      n: "filtersLastUpdateDateTime"
+      r: false
+      sh: "When `tagFilters` was last updated."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    isCommonFilter: {
+      h: "Is Common Filter"
+      n: "isCommonFilter"
+      r: false
+      sh: "Whether the tag group is shown in EdgeTier's filters by default."
+      t: "`$BOOLEAN`"
+    }
+    isExternalEnabled: {
+      h: "Is External Enabled"
+      n: "isExternalEnabled"
+      r: false
+      sh: "Whether tags from this group are sent back to the interaction's source system."
+      t: "`$BOOLEAN`"
+    }
+    isTagGroupExternalForMessagesEnabled: {
+      h: "Is Tag Group External For Messages Enabled"
+      n: "isTagGroupExternalForMessagesEnabled"
+      r: false
+      sh: "Whether tags from this group are sent back to individual messages in the source system."
+      t: "`$BOOLEAN`"
+    }
+    isUnaryForAgents: {
+      h: "Is Unary For Agents"
+      n: "isUnaryForAgents"
+      r: false
+      sh: "Whether an agent can have at most one tag from this group."
+      t: "`$BOOLEAN`"
+    }
+    isUnaryForInteractions: {
+      h: "Is Unary For Interactions"
+      n: "isUnaryForInteractions"
+      r: false
+      sh: "Whether an interaction can have at most one tag from this group."
+      t: "`$BOOLEAN`"
+    }
+    tagFilters: {
+      h: "Tag Filters"
+      n: "tagFilters"
+      r: false
+      sh: "For `PHRASE_SEARCH` tag groups, the group only tags interactions that already have at least one of these tags."
+      t: "`$ARRAY`"
+    }
+    tagGroup: {
+      h: "Tag Group"
+      n: "tagGroup"
+      r: false
+      sh: "Name of the tag group."
+      t: "`$STRING`"
+    }
+    tagGroupId: {
+      fo: "uuid"
+      h: "Tag Group Id"
+      n: "tagGroupId"
+      r: false
+      sh: "Unique identifier for the tag group."
+      t: "`$STRING`"
+    }
+    tagGroupType: {
+      h: "Tag Group Type"
+      n: "tagGroupType"
+      r: false
+      sh: "How tags in the group are applied."
+      t: "`$STRING`"
+    }
+  }
+
+  id: {
+    field: "tagGroupId"
+    name: "id"
+  }
+
+  name: "tag_group"
+  op: {
+    list: {
+      name: "list"
+      points: [
+        {
+          co: {
+            id: "GET /tag-groups"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            query: [
+              {
+                explode: true
+                k: "query"
+                n: "cursor"
+                or: "cursor"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                ex: 10
+                explode: true
+                k: "query"
+                n: "limit"
+                or: "limit"
+                r: false
+                style: "form"
+                t: "`$INTEGER`"
+              }
+              {
+                explode: true
+                k: "query"
+                n: "tag_group_type"
+                or: "tag_group_type"
+                r: false
+                style: "form"
+                t: "`$ARRAY`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/tag-groups"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "tag-groups"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body.items`"
+          }
+        }
+      ]
+    }
+    load: {
+      name: "load"
+      points: [
+        {
+          co: {
+            id: "GET /tag-groups/{tag_group_id}"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "id"
+                or: "tag_group_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/tag-groups/{tag_group_id}"
+          q: {
+            exist: [
+              "id"
+            ]
+          }
+          r: {
+            param: {
+              tag_group_id: "id"
+            }
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "tag-groups"
+            }
+            {
+              var: "id"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}

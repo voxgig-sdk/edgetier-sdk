@@ -1,0 +1,29 @@
+$kind: http-request
+id: "3b8048d5-15f8-57e1-a2a0-ff359b5840bf"
+description: |-
+  The `update` operation of **event_webhook**.
+
+  SDK: `client.EventWebhook().update({ id: "example", contactEmailAddress: "example" })`
+url: "{{base}}/event-webhooks/:event_webhook_id"
+method: PATCH
+headers:
+  Accept: application/json
+  Content-Type: application/json
+pathVariables:
+  - key: event_webhook_id
+    value: "{{event_webhook_id}}"
+    description: The event_webhook this request addresses.
+body:
+  type: json
+  content: |-
+    {
+      "url": "https://example.com",
+      "isEnabled": true,
+      "contactEmailAddress": "user@example.com",
+      "topics": [
+        "contact.*",
+        "interaction.created",
+        "interaction.updated"
+      ]
+    }
+order: 3000

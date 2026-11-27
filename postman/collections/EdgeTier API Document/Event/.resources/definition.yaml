@@ -1,0 +1,8 @@
+$kind: collection
+id: ff68bbc6-8926-598d-b18c-d6e9baf7c68f
+description: |-
+  The **event** entity. Its requests address one record by `{{event_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+order: 3000

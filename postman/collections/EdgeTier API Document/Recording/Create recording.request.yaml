@@ -1,0 +1,37 @@
+$kind: http-request
+id: b4559608-f1b6-586a-98b4-ccaea1d2db5e
+description: |-
+  The `create` operation of **recording**.
+
+  SDK: `client.Recording().create({ interaction_id: "example", fileName: "example", preferDualChannel: true })`
+url: "{{base}}/interactions/:interaction_id/recordings"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+pathVariables:
+  - key: interaction_id
+    value: "{{interaction_id}}"
+    description: The interaction this recording belongs to.
+body:
+  type: json
+  content: |-
+    {
+      "fileName": "example",
+      "languageLocale": "example",
+      "region": "example",
+      "preferDualChannel": true,
+      "agentChannel": 1,
+      "postTranscriptionSpeakerCorrection": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("recording_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

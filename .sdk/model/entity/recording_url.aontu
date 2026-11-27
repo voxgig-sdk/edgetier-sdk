@@ -1,0 +1,112 @@
+# Entity: recording_url
+
+main: kit: entity: recording_url: {
+
+  alias: field: {}
+
+  fields: {
+    expiryDateTime: {
+      fo: "date-time"
+      h: "Expiry Date Time"
+      n: "expiryDateTime"
+      r: false
+      sh: "ISO 8601 datetime when the presigned URL expires."
+      t: "`$STRING`"
+    }
+    fields: {
+      h: "Fields"
+      n: "fields"
+      r: false
+      sh: "Contains AWS S3 presigned POST fields including Content-Type, key, policy, and AWS signature fields."
+      t: "`$OBJECT`"
+    }
+    fileExtension: {
+      h: "File Extension"
+      n: "fileExtension"
+      r: true
+      sh: "File extension of the file to be uploaded (e.g., 'mp3', 'wav')."
+      t: "`$STRING`"
+    }
+    fileName: {
+      h: "File Name"
+      n: "fileName"
+      r: false
+      sh: "The file name to use when uploading (format: {interaction_id}.{file_extension})."
+      t: "`$STRING`"
+    }
+    url: {
+      h: "Url"
+      n: "url"
+      r: false
+      sh: "Presigned POST URL for uploading the file to S3."
+      t: "`$STRING`"
+    }
+  }
+
+  name: "recording_url"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "fileExtension"
+          ]
+          co: {
+            id: "POST /interactions/{interaction_id}/recordings/urls"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "interaction_id"
+                or: "interaction_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "POST"
+          o: "/interactions/{interaction_id}/recordings/urls"
+          q: {
+            exist: [
+              "interaction_id"
+            ]
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "interactions"
+            }
+            {
+              var: "interaction_id"
+            }
+            {
+              lit: "recordings"
+            }
+            {
+              lit: "urls"
+            }
+          ]
+          t: {
+            req: {
+              fileExtension: "`reqdata.file_extension`"
+            }
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+  relations: ancestors: [
+    [path("$.main.kit.entity.interaction")]
+  ]
+
+}

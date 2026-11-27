@@ -1,0 +1,22 @@
+$kind: http-request
+id: "6cd17a73-4740-5abd-8610-eb16c84047a1"
+description: |-
+  The `remove` operation of **event_webhook**.
+
+  SDK: `client.EventWebhook().remove({ id: "example" })`
+url: "{{base}}/event-webhooks/:event_webhook_id"
+method: DELETE
+headers:
+  Accept: application/json
+pathVariables:
+  - key: event_webhook_id
+    value: "{{event_webhook_id}}"
+    description: The event_webhook this request addresses.
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code < 300) {
+        pm.collectionVariables.unset("event_webhook_id")
+      }
+    language: text/javascript
+order: 4000

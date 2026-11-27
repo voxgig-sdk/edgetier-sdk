@@ -1,0 +1,22 @@
+# BasicRecordingUrlFlow
+
+main: kit: flow: BasicRecordingUrlFlow:
+{
+  entity: "recording_url",
+  kind: "basic",
+  name: "BasicRecordingUrlFlow",
+  step: [
+    {
+      i: {
+        ref: "recording_url_ref01"
+      }
+
+      m: {
+        interaction_id: "interaction01"
+      }
+
+      o: "create"
+    }
+  ],
+  "key$": "BasicRecordingUrlFlow"
+}

@@ -1,0 +1,15 @@
+$kind: http-request
+id: "6249dfe0-90e4-57df-91b5-cbf9661853fa"
+description: |-
+  The `load` operation of **agent**.
+
+  SDK: `client.Agent().load({ id: "example_id" })`
+url: "{{base}}/agents/:agent_id"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: agent_id
+    value: "{{agent_id}}"
+    description: The agent this request addresses.
+order: 2000

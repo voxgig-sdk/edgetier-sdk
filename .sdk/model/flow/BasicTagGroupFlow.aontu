@@ -1,0 +1,44 @@
+# BasicTagGroupFlow
+
+main: kit: flow: BasicTagGroupFlow:
+{
+  entity: "tag_group",
+  kind: "basic",
+  name: "BasicTagGroupFlow",
+  step: [
+    {
+      o: "list",
+      v: [
+        {
+          apply: "ItemExists",
+          def: {
+            ref: "tag_group_ref01"
+          }
+        }
+      ]
+    }
+
+    {
+      i: {
+        ref: "tag_group_ref01",
+        srcdatavar: "tag_group_ref01_data",
+        suffix: "_dt0"
+      }
+
+      m: {
+        id: "tag_group01"
+      }
+
+      o: "load",
+      v: [
+        {
+          apply: "TextFieldMark",
+          def: {
+            mark: "Mark01-tag_group_ref01"
+          }
+        }
+      ]
+    }
+  ],
+  "key$": "BasicTagGroupFlow"
+}

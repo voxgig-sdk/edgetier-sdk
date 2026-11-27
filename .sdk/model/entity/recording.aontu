@@ -1,0 +1,125 @@
+# Entity: recording
+
+main: kit: entity: recording: {
+
+  alias: field: {}
+
+  fields: {
+    agentChannel: {
+      h: "Agent Channel"
+      n: "agentChannel"
+      r: false
+      sh: "Channel number for agent audio in dual channel recordings."
+      t: "`$INTEGER`"
+    }
+    fileName: {
+      h: "File Name"
+      n: "fileName"
+      r: true
+      sh: "Name of file on S3."
+      t: "`$STRING`"
+    }
+    languageLocale: {
+      h: "Language Locale"
+      n: "languageLocale"
+      r: false
+      sh: "Optional language/locale."
+      t: "`$STRING`"
+    }
+    postTranscriptionSpeakerCorrection: {
+      h: "Post Transcription Speaker Correction"
+      n: "postTranscriptionSpeakerCorrection"
+      r: false
+      sh: "Whether to apply post-transcription speaker correction, i.e."
+      t: "`$BOOLEAN`"
+    }
+    preferDualChannel: {
+      h: "Prefer Dual Channel"
+      n: "preferDualChannel"
+      r: true
+      sh: "Try to transcribe as a dual channel call, if supported for the given language."
+      t: "`$BOOLEAN`"
+    }
+    region: {
+      h: "Region"
+      n: "region"
+      r: false
+      sh: "Region for transcription processing, e.g."
+      t: "`$STRING`"
+    }
+  }
+
+  name: "recording"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "agentChannel"
+            "fileName"
+            "languageLocale"
+            "postTranscriptionSpeakerCorrection"
+            "preferDualChannel"
+            "region"
+          ]
+          co: {
+            id: "POST /interactions/{interaction_id}/recordings"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "interaction_id"
+                or: "interaction_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "POST"
+          o: "/interactions/{interaction_id}/recordings"
+          q: {
+            exist: [
+              "interaction_id"
+            ]
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "interactions"
+            }
+            {
+              var: "interaction_id"
+            }
+            {
+              lit: "recordings"
+            }
+          ]
+          t: {
+            req: {
+              agentChannel: "`reqdata.agent_channel`"
+              fileName: "`reqdata.file_name`"
+              languageLocale: "`reqdata.language_locale`"
+              postTranscriptionSpeakerCorrection: "`reqdata.post_transcription_speaker_correction`"
+              preferDualChannel: "`reqdata.prefer_dual_channel`"
+              region: "`reqdata.region`"
+            }
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+  relations: ancestors: [
+    [path("$.main.kit.entity.interaction")]
+  ]
+
+}

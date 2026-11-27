@@ -1,0 +1,15 @@
+$kind: http-request
+id: "3139697d-1c4e-5676-a9be-ab0c2aafe846"
+description: |-
+  The `load` operation of **contact**.
+
+  SDK: `client.Contact().load({ id: "example_id" })`
+url: "{{base}}/contacts/:contact_id"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: contact_id
+    value: "{{contact_id}}"
+    description: The contact this request addresses.
+order: 1000

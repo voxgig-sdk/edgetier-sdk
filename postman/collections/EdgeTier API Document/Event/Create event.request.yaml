@@ -1,0 +1,29 @@
+$kind: http-request
+id: "66eb4d88-0c47-54df-b297-f7352c9cdcf1"
+description: |-
+  The `create` operation of **event**.
+
+  SDK: `client.Event().create({  })`
+url: "{{base}}/events"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "eventType": "custom_event_type",
+      "customProperties": "custom properties here..."
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("event_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

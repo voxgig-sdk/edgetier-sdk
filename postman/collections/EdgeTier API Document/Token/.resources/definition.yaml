@@ -1,0 +1,14 @@
+$kind: collection
+id: "326aad7d-6459-56e7-8da0-af7423d38c5f"
+description: |-
+  The **token** entity. Its requests address one record by `{{token_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `access_token` | string | yes |  |
+  | `client_id` | string | yes |  |
+  | `client_secret` | string | yes |  |
+  | `expires_in` | string | yes |  |
+  | `grant_type` | string | yes |  |
+  | `token_type` | string | yes |  |
+order: 12000

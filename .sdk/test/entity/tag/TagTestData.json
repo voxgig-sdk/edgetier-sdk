@@ -1,0 +1,49 @@
+{
+  "existing": {
+    "tag": {
+      "TAG00": {
+        "tag": "s28",
+        "tagGroup": "s29",
+        "tagGroupId": "s2a",
+        "tagId": "s2b",
+        "id": "TAG00"
+      },
+      "TAG01": {
+        "tag": "s50",
+        "tagGroup": "s51",
+        "tagGroupId": "s52",
+        "tagId": "s53",
+        "id": "TAG01"
+      },
+      "TAG02": {
+        "tag": "s78",
+        "tagGroup": "s79",
+        "tagGroupId": "s7a",
+        "tagId": "s7b",
+        "id": "TAG02"
+      }
+    }
+  },
+  "new": {
+    "tag": {
+      "tag_ref01": {
+        "tag": "sa0",
+        "tagGroup": "sa1",
+        "tagGroupId": "sa2",
+        "tagId": "sa3"
+      }
+    }
+  },
+  "requests": {
+    "GET /tags": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /tags/{tag_id}": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

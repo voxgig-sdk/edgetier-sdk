@@ -1,0 +1,51 @@
+$kind: http-request
+id: "3a6afeb5-a76e-5575-9023-af6d511f168a"
+description: |-
+  The `update` operation of **interaction**.
+
+  SDK: `client.Interaction().update({ id: "example", agentId: "example" })`
+url: "{{base}}/interactions/:interaction_id"
+method: PATCH
+headers:
+  Accept: application/json
+  Content-Type: application/json
+pathVariables:
+  - key: interaction_id
+    value: "{{interaction_id}}"
+    description: The interaction this request addresses.
+body:
+  type: json
+  content: |-
+    {
+      "interactionType": "chat",
+      "subject": "example",
+      "externalReference": "example",
+      "url": "example",
+      "startDateTime": "2026-01-01T00:00:00Z",
+      "endDateTime": "2026-01-01T00:00:00Z",
+      "enterQueueDateTime": "2026-01-01T00:00:00Z",
+      "exitQueueDateTime": "2026-01-01T00:00:00Z",
+      "blockedDateTime": "2026-01-01T00:00:00Z",
+      "handleDateTime": "2026-01-01T00:00:00Z",
+      "senderReference": "example",
+      "senderEmail": "example",
+      "senderName": "example",
+      "languageIsoCode": "example",
+      "interactionMetrics": {},
+      "tags": {
+        "tag_group_name_1": [
+          "tag_1",
+          "tag_2"
+        ],
+        "tag_group_name_2": [
+          "tag_3",
+          "tag_4"
+        ]
+      },
+      "interactionMessages": [],
+      "agentId": "00000000-0000-4000-8000-000000000000",
+      "surveyedInteractionId": "00000000-0000-4000-8000-000000000000",
+      "interactionVariableValues": [],
+      "senderPhoneNumber": "example"
+    }
+order: 3000

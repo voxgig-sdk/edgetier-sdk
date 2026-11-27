@@ -1,0 +1,1370 @@
+# Edgetier Ruby SDK Reference
+
+Complete API reference for the Edgetier Ruby SDK.
+
+
+## EdgetierSDK
+
+### Constructor
+
+```ruby
+require_relative 'Edgetier_sdk'
+
+client = EdgetierSDK.new(options)
+```
+
+Create a new SDK client instance.
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `options` | `Hash` | SDK configuration options. |
+| `options["base"]` | `String` | Base URL of the API server. |
+| `options["prefix"]` | `String` | URL path prefix prepended to all requests. |
+| `options["suffix"]` | `String` | URL path suffix appended to all requests. |
+| `options["headers"]` | `Hash` | Headers sent with every request. |
+| `options["feature"]` | `Hash` | Feature activation flags. |
+| `options["extend"]` | `Array` | Additional feature instances to load. |
+| `options["system"]` | `Hash` | System overrides, such as a custom fetch function. |
+
+
+### Static Methods
+
+#### `EdgetierSDK.test(testopts = nil, sdkopts = nil)`
+
+Create a test client with mock features active. Both arguments may be `nil`.
+
+```ruby
+client = EdgetierSDK.test
+```
+
+
+### Instance Methods
+
+#### `Agent(data = nil)`
+
+Create a new `Agent` entity instance. Pass `nil` for no initial data.
+
+#### `Contact(data = nil)`
+
+Create a new `Contact` entity instance. Pass `nil` for no initial data.
+
+#### `Event(data = nil)`
+
+Create a new `Event` entity instance. Pass `nil` for no initial data.
+
+#### `EventWebhook(data = nil)`
+
+Create a new `EventWebhook` entity instance. Pass `nil` for no initial data.
+
+#### `EventWebhookSecret(data = nil)`
+
+Create a new `EventWebhookSecret` entity instance. Pass `nil` for no initial data.
+
+#### `Interaction(data = nil)`
+
+Create a new `Interaction` entity instance. Pass `nil` for no initial data.
+
+#### `InteractionVariable(data = nil)`
+
+Create a new `InteractionVariable` entity instance. Pass `nil` for no initial data.
+
+#### `Recording(data = nil)`
+
+Create a new `Recording` entity instance. Pass `nil` for no initial data.
+
+#### `RecordingUrl(data = nil)`
+
+Create a new `RecordingUrl` entity instance. Pass `nil` for no initial data.
+
+#### `Tag(data = nil)`
+
+Create a new `Tag` entity instance. Pass `nil` for no initial data.
+
+#### `TagGroup(data = nil)`
+
+Create a new `TagGroup` entity instance. Pass `nil` for no initial data.
+
+#### `Token(data = nil)`
+
+Create a new `Token` entity instance. Pass `nil` for no initial data.
+
+#### `options_map -> Hash`
+
+Return a deep copy of the current SDK options.
+
+#### `get_utility -> Utility`
+
+Return a copy of the SDK utility object.
+
+#### `direct(fetchargs = {}) -> Hash`
+
+Make a direct HTTP request to any API endpoint. Returns a result hash
+(`{ "ok" => ..., "status" => ..., "data" => ..., "err" => ... }`); it
+does not raise — inspect `result["ok"]`.
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `fetchargs["path"]` | `String` | URL path with optional `{param}` placeholders. |
+| `fetchargs["method"]` | `String` | HTTP method (default: `"GET"`). |
+| `fetchargs["params"]` | `Hash` | Path parameter values for `{param}` substitution. |
+| `fetchargs["query"]` | `Hash` | Query string parameters. |
+| `fetchargs["headers"]` | `Hash` | Request headers (merged with defaults). |
+| `fetchargs["body"]` | `any` | Request body (hashes are JSON-serialized). |
+| `fetchargs["ctrl"]` | `Hash` | Control options (e.g. `{ "explain" => true }`). |
+
+**Returns:** `Hash`
+
+#### `prepare(fetchargs = {}) -> Hash`
+
+Prepare a fetch definition without sending the request. Accepts the
+same parameters as `direct()`. Raises on error.
+
+**Returns:** `Hash` (the fetch definition; raises on error)
+
+
+---
+
+## AgentEntity
+
+```ruby
+agent = client.Agent
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agentId` | `String` | No |  |
+| `agentState` | `Object` | No |  |
+| `agentStateId` | `Object` | No | ID of the newly assigned agent state. |
+| `agentStateUpdateDateTime` | `Object` | No | Time of the latest agent state change. |
+| `clientId` | `String` | No |  |
+| `email` | `String` | No | Email of the agent. |
+| `externalReference` | `Hash` | No | Agent information coming from the external integration. |
+| `isBot` | `Boolean` | No | Whether the agent is a bot. |
+| `lastLoginDateTime` | `Object` | No | Last time the agent logged in. |
+| `name` | `Object` | No | Name of the agent. |
+| `tags` | `Array` | No | Tags associated to an agent. |
+| `userId` | `Object` | No |  |
+
+### Field Usage by Operation
+
+| Field | load | list | create | update |
+| --- | --- | --- | --- | --- |
+| `agentId` | - | Yes | - | - |
+| `agentState` | - | - | - | - |
+| `agentStateId` | - | - | - | - |
+| `agentStateUpdateDateTime` | - | - | - | - |
+| `clientId` | - | Yes | - | - |
+| `email` | - | Yes | - | - |
+| `externalReference` | - | Yes | Yes | - |
+| `isBot` | - | - | - | - |
+| `lastLoginDateTime` | - | - | - | - |
+| `name` | - | - | - | - |
+| `tags` | - | - | - | - |
+| `userId` | - | - | - | - |
+
+### Operations
+
+#### `list(reqmatch = nil, ctrl = nil) -> Array`
+
+List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record; `data_get` reads each record. Raises on error.
+
+```ruby
+results = client.Agent.list
+results.each { |item| puts item.data_get }
+```
+
+#### `load(reqmatch, ctrl = nil) -> result`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get` reads, and raises on error.
+
+```ruby
+result = client.Agent.load({ "id" => "agent_id" })
+```
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.Agent.create({
+  "externalReference" => {}, # Hash
+})
+```
+
+#### `update(reqdata, ctrl = nil) -> result`
+
+Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+
+```ruby
+result = client.Agent.update({
+  "id" => "agent_id",
+  # Fields to update
+})
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `AgentEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## ContactEntity
+
+```ruby
+contact = client.Contact
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `clientId` | `String` | No |  |
+| `contactId` | `String` | No |  |
+| `contactName` | `Object` | No | Name of the contact. |
+| `emailAddress` | `Object` | No | Email address of the contact. |
+| `externalReference` | `Object` | No | Reference for the contact in your own system. |
+| `phoneNumber` | `Object` | No | Phone number of the contact. |
+
+### Operations
+
+#### `load(reqmatch, ctrl = nil) -> result`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get` reads, and raises on error.
+
+```ruby
+result = client.Contact.load({ "id" => "contact_id" })
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `ContactEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## EventEntity
+
+```ruby
+event = client.Event
+```
+
+### Operations
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.Event.create({
+})
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `EventEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## EventWebhookEntity
+
+```ruby
+event_webhook = client.EventWebhook
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contactEmailAddress` | `Object` | No | Developer contact address for webhook degradations. |
+| `createDateTime` | `String` | No | When the webhook registration was created. |
+| `eventWebhookId` | `String` | No | Unique identifier for the webhook. |
+| `isEnabled` | `Boolean` | No | Whether EdgeTier should publish to this webhook. |
+| `topics` | `Array` | No | Which events are in the subscription. |
+| `updateDateTime` | `String` | No | When the webhook registration was last updated. |
+| `url` | `String` | Yes | HTTPS endpoint that will receive broadcast events. |
+
+### Field Usage by Operation
+
+| Field | list | create | update | remove |
+| --- | --- | --- | --- | --- |
+| `contactEmailAddress` | - | - | - | - |
+| `createDateTime` | - | - | - | - |
+| `eventWebhookId` | - | - | - | - |
+| `isEnabled` | - | - | - | - |
+| `topics` | - | - | - | - |
+| `updateDateTime` | - | - | - | - |
+| `url` | Yes | - | Yes | - |
+
+### Operations
+
+#### `list(reqmatch = nil, ctrl = nil) -> Array`
+
+List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record; `data_get` reads each record. Raises on error.
+
+```ruby
+results = client.EventWebhook.list
+results.each { |item| puts item.data_get }
+```
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.EventWebhook.create({
+  "url" => "example_url", # String
+})
+```
+
+#### `update(reqdata, ctrl = nil) -> result`
+
+Update an existing entity. Returns the updated entity and raises on error.
+
+```ruby
+result = client.EventWebhook.update({
+  "id" => "id",
+  # Fields to update
+})
+```
+
+#### `remove(reqmatch, ctrl = nil) -> result`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
+
+```ruby
+result = client.EventWebhook.remove({ "id" => "id" })
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `EventWebhookEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## EventWebhookSecretEntity
+
+```ruby
+event_webhook_secret = client.EventWebhookSecret
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `clientId` | `String` | No |  |
+| `createDateTime` | `String` | No | When the secret was created. |
+| `eventWebhookId` | `String` | No | Identifier of the webhook the secret belongs to. |
+| `eventWebhookSecretId` | `String` | No | Unique identifier for the secret. |
+| `id` | `String` | No |  |
+| `secretPreview` | `String` | No | Masked identifier for the secret: asterisks followed by its last six characters. |
+| `updateDateTime` | `String` | No | When the secret was last updated. |
+
+### Operations
+
+#### `list(reqmatch = nil, ctrl = nil) -> Array`
+
+List entities matching the given criteria. The match must include `event_webhook_id`. Returns an array of entities, one per record; `data_get` reads each record. Raises on error.
+
+```ruby
+results = client.EventWebhookSecret.list({ "event_webhook_id" => "example" })
+results.each { |item| puts item.data_get }
+```
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.EventWebhookSecret.create({
+  "event_webhook_id" => "example_event_webhook_id", # String
+})
+```
+
+#### `remove(reqmatch, ctrl = nil) -> result`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, and raises on error.
+
+```ruby
+result = client.EventWebhookSecret.remove({ "id" => "event_webhook_secret_id", "event_webhook_id" => "event_webhook_id" })
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `EventWebhookSecretEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## InteractionEntity
+
+```ruby
+interaction = client.Interaction
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agentId` | `String` | No | Agent that handled the interaction. |
+| `blockedDateTime` | `String` | No | Time at which an interaction entered a blocked or snoozed state. |
+| `clientId` | `String` | No |  |
+| `contactId` | `String` | No |  |
+| `contentCleaned` | `String` | No |  |
+| `contentPlain` | `String` | No |  |
+| `endDateTime` | `String` | No | Time at which the interaction ended. |
+| `enterQueueDateTime` | `String` | No | Time at which the interaction entered the queue. |
+| `exitQueueDateTime` | `String` | No | Time at which the interaction exited the queue, and was routed to an agent or abandoned. |
+| `externalReference` | `String` | No | JSON object containing enough information to match the interaction with the external system it is coming from. |
+| `handleDateTime` | `String` | No | Time at which the agent/bot finished handling the interaction. |
+| `interactionId` | `String` | No |  |
+| `interactionMessages` | `Array` | No | Messages sent on an interaction. |
+| `interactionMetrics` | `Object` | No | Metrics associated to an interaction. |
+| `interactionState` | `String` | No |  |
+| `interactionType` | `String` | No | Whether the interaction is a call, chat email... |
+| `interactionVariableValues` | `Array` | No | Values for interaction variables. |
+| `languageIsoCode` | `String` | No | Language ISO code of the interaction. |
+| `senderEmail` | `String` | No | Email address of the customer that submitted the interaction. |
+| `senderName` | `String` | No | Name of the customer that submitted the interaction. |
+| `senderPhoneNumber` | `String` | No | Customer phone number |
+| `senderReference` | `String` | No | Identifier of the customer that submitted the interaction. |
+| `startDateTime` | `String` | No | Time at which the interaction started. |
+| `subject` | `String` | No | Email subject line or chat context. |
+| `surveyedInteractionId` | `String` | No | For Survey interactions, parent interaction that started this survey. |
+| `tags` | `Hash` | No | Tags associated to an interaction. |
+| `url` | `String` | No | URL from the external source. |
+
+### Field Usage by Operation
+
+| Field | load | create | update |
+| --- | --- | --- | --- |
+| `agentId` | - | - | - |
+| `blockedDateTime` | - | - | - |
+| `clientId` | - | - | - |
+| `contactId` | - | - | - |
+| `contentCleaned` | - | - | - |
+| `contentPlain` | - | - | - |
+| `endDateTime` | - | - | - |
+| `enterQueueDateTime` | - | - | - |
+| `exitQueueDateTime` | - | - | - |
+| `externalReference` | - | Yes | - |
+| `handleDateTime` | - | - | - |
+| `interactionId` | - | - | - |
+| `interactionMessages` | - | - | - |
+| `interactionMetrics` | - | - | - |
+| `interactionState` | - | - | - |
+| `interactionType` | - | Yes | - |
+| `interactionVariableValues` | - | - | - |
+| `languageIsoCode` | - | - | - |
+| `senderEmail` | - | - | - |
+| `senderName` | - | - | - |
+| `senderPhoneNumber` | - | - | - |
+| `senderReference` | - | - | - |
+| `startDateTime` | - | Yes | - |
+| `subject` | - | Yes | - |
+| `surveyedInteractionId` | - | - | - |
+| `tags` | - | - | - |
+| `url` | - | Yes | - |
+
+### Operations
+
+#### `load(reqmatch, ctrl = nil) -> result`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get` reads, and raises on error.
+
+```ruby
+result = client.Interaction.load({ "id" => "interaction_id" })
+```
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.Interaction.create({
+  "externalReference" => "example_externalReference", # String
+  "interactionType" => "example_interactionType", # String
+  "startDateTime" => "example_startDateTime", # String
+  "subject" => "example_subject", # String
+  "url" => "example_url", # String
+})
+```
+
+#### `update(reqdata, ctrl = nil) -> result`
+
+Update an existing entity. The data must include the entity `id`. Returns the updated entity and raises on error.
+
+```ruby
+result = client.Interaction.update({
+  "id" => "interaction_id",
+  # Fields to update
+})
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `InteractionEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## InteractionVariableEntity
+
+```ruby
+interaction_variable = client.InteractionVariable
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `interactionVariable` | `String` | Yes | Name of the interaction variable to save. |
+| `interactionVariableId` | `String` | Yes | Unique identifier for the interaction variable |
+
+### Operations
+
+#### `list(reqmatch = nil, ctrl = nil) -> Array`
+
+List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record; `data_get` reads each record. Raises on error.
+
+```ruby
+results = client.InteractionVariable.list
+results.each { |item| puts item.data_get }
+```
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.InteractionVariable.create({
+  "interactionVariable" => "example_interactionVariable", # String
+})
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `InteractionVariableEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## RecordingEntity
+
+```ruby
+recording = client.Recording
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agentChannel` | `Integer` | No | Channel number for agent audio in dual channel recordings. |
+| `fileName` | `String` | Yes | Name of file on S3. |
+| `languageLocale` | `String` | No | Optional language/locale. |
+| `postTranscriptionSpeakerCorrection` | `Boolean` | No | Whether to apply post-transcription speaker correction, i.e. |
+| `preferDualChannel` | `Boolean` | Yes | Try to transcribe as a dual channel call, if supported for the given language. |
+| `region` | `String` | No | Region for transcription processing, e.g. |
+
+### Operations
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.Recording.create({
+  "interaction_id" => "example_interaction_id", # String
+  "fileName" => "example_fileName", # String
+  "preferDualChannel" => true, # Boolean
+})
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `RecordingEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## RecordingUrlEntity
+
+```ruby
+recording_url = client.RecordingUrl
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `expiryDateTime` | `String` | No | ISO 8601 datetime when the presigned URL expires. |
+| `fields` | `Hash` | No | Contains AWS S3 presigned POST fields including Content-Type, key, policy, and AWS signature fields. |
+| `fileExtension` | `String` | Yes | File extension of the file to be uploaded (e.g., 'mp3', 'wav'). |
+| `fileName` | `String` | No | The file name to use when uploading (format: {interaction_id}.{file_extension}). |
+| `url` | `String` | No | Presigned POST URL for uploading the file to S3. |
+
+### Operations
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.RecordingUrl.create({
+  "interaction_id" => "example_interaction_id", # String
+  "fileExtension" => "example_fileExtension", # String
+})
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `RecordingUrlEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## TagEntity
+
+```ruby
+tag = client.Tag
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `tag` | `String` | No | Name of the tag. |
+| `tagGroup` | `String` | No | Name of the group the tag belongs to. |
+| `tagGroupId` | `String` | No | ID of the group the tag belongs to. |
+| `tagId` | `String` | No | Unique identifier for the tag. |
+
+### Operations
+
+#### `list(reqmatch = nil, ctrl = nil) -> Array`
+
+List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record; `data_get` reads each record. Raises on error.
+
+```ruby
+results = client.Tag.list
+results.each { |item| puts item.data_get }
+```
+
+#### `load(reqmatch, ctrl = nil) -> result`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get` reads, and raises on error.
+
+```ruby
+result = client.Tag.load({ "id" => "tag_id" })
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `TagEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## TagGroupEntity
+
+```ruby
+tag_group = client.TagGroup
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `defaultExternalTagValue` | `Object` | No | Value sent back to the interaction's source system for this tag group when the interaction has no tag from the group. |
+| `filtersLastUpdateDateTime` | `Object` | No | When `tagFilters` was last updated. |
+| `isCommonFilter` | `Boolean` | No | Whether the tag group is shown in EdgeTier's filters by default. |
+| `isExternalEnabled` | `Boolean` | No | Whether tags from this group are sent back to the interaction's source system. |
+| `isTagGroupExternalForMessagesEnabled` | `Boolean` | No | Whether tags from this group are sent back to individual messages in the source system. |
+| `isUnaryForAgents` | `Boolean` | No | Whether an agent can have at most one tag from this group. |
+| `isUnaryForInteractions` | `Boolean` | No | Whether an interaction can have at most one tag from this group. |
+| `tagFilters` | `Array` | No | For `PHRASE_SEARCH` tag groups, the group only tags interactions that already have at least one of these tags. |
+| `tagGroup` | `String` | No | Name of the tag group. |
+| `tagGroupId` | `String` | No | Unique identifier for the tag group. |
+| `tagGroupType` | `String` | No | How tags in the group are applied. |
+
+### Operations
+
+#### `list(reqmatch = nil, ctrl = nil) -> Array`
+
+List entities matching the given criteria (call with no argument to list all). Returns an array of entities, one per record; `data_get` reads each record. Raises on error.
+
+```ruby
+results = client.TagGroup.list
+results.each { |item| puts item.data_get }
+```
+
+#### `load(reqmatch, ctrl = nil) -> result`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get` reads, and raises on error.
+
+```ruby
+result = client.TagGroup.load({ "id" => "tag_group_id" })
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `TagGroupEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## TokenEntity
+
+```ruby
+token = client.Token
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `access_token` | `String` | Yes | Access token. |
+| `client_id` | `String` | Yes | The client identifier. |
+| `client_secret` | `String` | Yes | The client secret. |
+| `expires_in` | `String` | Yes | Expiration date time. |
+| `grant_type` | `String` | Yes | The grant type used for authentication. |
+| `token_type` | `String` | Yes | Token type. |
+
+### Operations
+
+#### `create(reqdata, ctrl = nil) -> result`
+
+Create a new entity with the given data. Returns the created entity and raises on error.
+
+```ruby
+result = client.Token.create({
+  "client_id" => "example_client_id", # String
+  "client_secret" => "example_client_secret", # String
+  "grant_type" => "example_grant_type", # String
+})
+```
+
+### Common Methods
+
+#### `data_get -> Hash`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get -> Hash`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make -> Entity`
+
+Create a new `TokenEntity` instance with the same client and
+options.
+
+#### `get_name -> String`
+
+Return the entity name.
+
+
+---
+
+## Features
+
+| Feature | Version | Description |
+| --- | --- | --- |
+| `debug` | 0.0.1 | Debug capture |
+| `idempotency` | 0.0.1 | Idempotency |
+| `metrics` | 0.0.1 | Metrics |
+| `paging` | 0.0.1 | Paging |
+| `ratelimit` | 0.0.1 | Rate limiting |
+| `retry` | 0.0.1 | Retry |
+| `secrets` | 0.1.0 | Secrets |
+| `test` | 0.0.1 | Test transport |
+| `timeout` | 0.0.1 | Timeout |
+
+
+Features are activated via the `feature` option:
+
+```ruby
+client = EdgetierSDK.new({
+  "feature" => {
+    "debug" => { "active" => true },
+    "idempotency" => { "active" => true },
+    "metrics" => { "active" => true },
+    "paging" => { "active" => true },
+    "ratelimit" => { "active" => true },
+    "retry" => { "active" => true },
+    "secrets" => { "active" => true },
+    "test" => { "active" => true },
+    "timeout" => { "active" => true },
+  },
+})
+```
+
+
+### Configuring features
+
+Each feature is inactive until switched on, and an SDK with no feature
+configured does no feature work at all.
+Every option below keeps its default unless you name it.
+
+The array form of `feature` is significant: several features wrap the
+transport, and the order you list them in is the order they nest.
+
+#### Ordering
+
+`ratelimit`, `retry`, `secrets`, `timeout` wrap the transport. Each
+wraps whatever is already installed, so **activation order is nesting order**:
+a feature activated later sits OUTSIDE one activated earlier, and sees the call
+first.
+
+That decides behaviour, not just sequence: a feature that short-circuits the
+call stops every feature nested inside it from
+ever seeing that call.
+
+`debug`, `idempotency`, `metrics`, `paging` attach to pipeline hooks
+rather than the transport, so their order does not affect what they observe.
+
+#### `debug`
+
+Debug capture.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `max` | `100` |
+| `redact` | `['authorization', 'cookie', 'set-cookie', 'api-key', 'apikey', 'x-api-key', 'idempotency-key']` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+| `onEntry` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.debug.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Attaches to pipeline hooks, not the transport, so activation order does
+  not change what it observes.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `idempotency`
+
+Idempotency.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `header` | `'Idempotency-Key'` |
+| `methods` | `['POST', 'PUT', 'PATCH', 'DELETE']` |
+| `ops` | `['create', 'update', 'remove']` |
+
+| Option | Type |
+|---|---|
+| `keygen` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.idempotency.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Attaches to pipeline hooks, not the transport, so activation order does
+  not change what it observes.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `metrics`
+
+Metrics.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.metrics.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Attaches to pipeline hooks, not the transport, so activation order does
+  not change what it observes.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `paging`
+
+Paging.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `afterVar` | `'after'` |
+| `cursorParam` | `'cursor'` |
+| `firstVar` | `'first'` |
+| `limitParam` | `'limit'` |
+| `pageParam` | `'page'` |
+| `startPage` | `1` |
+
+| Option | Type |
+|---|---|
+| `limit` | number |
+| `ops` | list |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.paging.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Attaches to pipeline hooks, not the transport, so activation order does
+  not change what it observes.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `ratelimit`
+
+Rate limiting.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `burst` | `5` |
+| `rate` | `5` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+| `sleep` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.ratelimit.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `retry`
+
+Retry.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `factor` | `2` |
+| `maxDelay` | `2000` |
+| `minDelay` | `50` |
+| `retries` | `2` |
+| `statuses` | `[408, 425, 429, 500, 502, 503, 504]` |
+
+| Option | Type |
+|---|---|
+| `jitter` | boolean |
+| `sleep` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.retry.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `secrets`
+
+Secrets.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+**Usage**
+
+Set `feature.secrets.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Also attaches to pipeline hooks.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `test`
+
+Test transport.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+
+| Option | Type |
+|---|---|
+| `entity` | map |
+| `net` | map |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.test.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Installs the BASE transport that the wrapping features wrap, so it must be
+  activated before them.
+- Also attaches to pipeline hooks.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `timeout`
+
+Timeout.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `ms` | `30000` |
+
+| Option | Type |
+|---|---|
+| `clearTimer` | function |
+| `now` | function |
+| `setTimer` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.timeout.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Inactive by default: leaving it out costs nothing at runtime.
+

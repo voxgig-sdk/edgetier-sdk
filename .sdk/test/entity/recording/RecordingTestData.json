@@ -1,0 +1,55 @@
+{
+  "existing": {
+    "recording": {
+      "RECORDING00": {
+        "agentChannel": 60,
+        "fileName": "s3d",
+        "languageLocale": "s3e",
+        "postTranscriptionSpeakerCorrection": false,
+        "preferDualChannel": true,
+        "region": "s41",
+        "interaction_id": "INTERACTION01",
+        "id": "RECORDING00"
+      },
+      "RECORDING01": {
+        "agentChannel": 120,
+        "fileName": "s79",
+        "languageLocale": "s7a",
+        "postTranscriptionSpeakerCorrection": false,
+        "preferDualChannel": true,
+        "region": "s7d",
+        "interaction_id": "INTERACTION01",
+        "id": "RECORDING01"
+      },
+      "RECORDING02": {
+        "agentChannel": 180,
+        "fileName": "sb5",
+        "languageLocale": "sb6",
+        "postTranscriptionSpeakerCorrection": false,
+        "preferDualChannel": true,
+        "region": "sb9",
+        "interaction_id": "INTERACTION01",
+        "id": "RECORDING02"
+      }
+    }
+  },
+  "new": {
+    "recording": {
+      "recording_ref01": {
+        "agentChannel": 240,
+        "fileName": "sf1",
+        "languageLocale": "sf2",
+        "postTranscriptionSpeakerCorrection": false,
+        "preferDualChannel": true,
+        "region": "sf5"
+      }
+    }
+  },
+  "requests": {
+    "POST /interactions/{interaction_id}/recordings": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

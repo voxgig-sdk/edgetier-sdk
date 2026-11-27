@@ -1,0 +1,71 @@
+{
+  "existing": {
+    "event_webhook": {
+      "EVENT_WEBHOOK00": {
+        "contactEmailAddress": "s46",
+        "createDateTime": "s47",
+        "eventWebhookId": "s48",
+        "isEnabled": false,
+        "topics": [],
+        "updateDateTime": "s4b",
+        "url": "s4c",
+        "id": "EVENT_WEBHOOK00"
+      },
+      "EVENT_WEBHOOK01": {
+        "contactEmailAddress": "s8c",
+        "createDateTime": "s8d",
+        "eventWebhookId": "s8e",
+        "isEnabled": false,
+        "topics": [],
+        "updateDateTime": "s91",
+        "url": "s92",
+        "id": "EVENT_WEBHOOK01"
+      },
+      "EVENT_WEBHOOK02": {
+        "contactEmailAddress": "sd2",
+        "createDateTime": "sd3",
+        "eventWebhookId": "sd4",
+        "isEnabled": false,
+        "topics": [],
+        "updateDateTime": "sd7",
+        "url": "sd8",
+        "id": "EVENT_WEBHOOK02"
+      }
+    }
+  },
+  "new": {
+    "event_webhook": {
+      "event_webhook_ref01": {
+        "contactEmailAddress": "s118",
+        "createDateTime": "s119",
+        "eventWebhookId": "s11a",
+        "isEnabled": false,
+        "topics": [],
+        "updateDateTime": "s11d",
+        "url": "s11e"
+      }
+    }
+  },
+  "requests": {
+    "POST /event-webhooks": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /event-webhooks": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "DELETE /event-webhooks/{event_webhook_id}": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "PATCH /event-webhooks/{event_webhook_id}": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

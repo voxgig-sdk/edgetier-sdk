@@ -1,0 +1,1361 @@
+# Edgetier Lua SDK Reference
+
+Complete API reference for the Edgetier Lua SDK.
+
+
+## EdgetierSDK
+
+### Constructor
+
+```lua
+local sdk = require("edgetier_sdk")
+local client = sdk.new(options)
+```
+
+Create a new SDK client instance.
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `options` | `table` | SDK configuration options. |
+| `options.base` | `string` | Base URL of the API server. |
+| `options.prefix` | `string` | URL path prefix prepended to all requests. |
+| `options.suffix` | `string` | URL path suffix appended to all requests. |
+| `options.headers` | `table` | Headers sent with every request. |
+| `options.feature` | `table` | Feature activation flags. |
+| `options.extend` | `table` | Additional feature instances to load. |
+| `options.system` | `table` | System overrides, such as a custom fetch function. |
+
+
+### Static Methods
+
+#### `sdk.test(testopts?, sdkopts?)`
+
+Create a test client with mock features active. Both arguments are optional.
+
+```lua
+local client = sdk.test()
+```
+
+
+### Instance Methods
+
+#### `Agent(data)`
+
+Create a new `Agent` entity instance. Pass `nil` for no initial data.
+
+#### `Contact(data)`
+
+Create a new `Contact` entity instance. Pass `nil` for no initial data.
+
+#### `Event(data)`
+
+Create a new `Event` entity instance. Pass `nil` for no initial data.
+
+#### `EventWebhook(data)`
+
+Create a new `EventWebhook` entity instance. Pass `nil` for no initial data.
+
+#### `EventWebhookSecret(data)`
+
+Create a new `EventWebhookSecret` entity instance. Pass `nil` for no initial data.
+
+#### `Interaction(data)`
+
+Create a new `Interaction` entity instance. Pass `nil` for no initial data.
+
+#### `InteractionVariable(data)`
+
+Create a new `InteractionVariable` entity instance. Pass `nil` for no initial data.
+
+#### `Recording(data)`
+
+Create a new `Recording` entity instance. Pass `nil` for no initial data.
+
+#### `RecordingUrl(data)`
+
+Create a new `RecordingUrl` entity instance. Pass `nil` for no initial data.
+
+#### `Tag(data)`
+
+Create a new `Tag` entity instance. Pass `nil` for no initial data.
+
+#### `TagGroup(data)`
+
+Create a new `TagGroup` entity instance. Pass `nil` for no initial data.
+
+#### `Token(data)`
+
+Create a new `Token` entity instance. Pass `nil` for no initial data.
+
+#### `options_map() -> table`
+
+Return a deep copy of the current SDK options.
+
+#### `get_utility() -> Utility`
+
+Return a copy of the SDK utility object.
+
+#### `direct(fetchargs) -> table, err`
+
+Make a direct HTTP request to any API endpoint.
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `fetchargs.path` | `string` | URL path with optional `{param}` placeholders. |
+| `fetchargs.method` | `string` | HTTP method (default: `"GET"`). |
+| `fetchargs.params` | `table` | Path parameter values for `{param}` substitution. |
+| `fetchargs.query` | `table` | Query string parameters. |
+| `fetchargs.headers` | `table` | Request headers (merged with defaults). |
+| `fetchargs.body` | `any` | Request body (tables are JSON-serialized). |
+| `fetchargs.ctrl` | `table` | Control options (e.g. `{ explain = true }`). |
+
+**Returns:** `table, err`
+
+#### `prepare(fetchargs) -> table, err`
+
+Prepare a fetch definition without sending the request. Accepts the
+same parameters as `direct()`.
+
+**Returns:** `table, err`
+
+
+---
+
+## AgentEntity
+
+```lua
+local agent = client:Agent(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agentId` | `string` | No |  |
+| `agentState` | `string\|nil` | No |  |
+| `agentStateId` | `string\|nil` | No | ID of the newly assigned agent state. |
+| `agentStateUpdateDateTime` | `string\|nil` | No | Time of the latest agent state change. |
+| `clientId` | `string` | No |  |
+| `email` | `string` | No | Email of the agent. |
+| `externalReference` | `table` | No | Agent information coming from the external integration. |
+| `isBot` | `boolean` | No | Whether the agent is a bot. |
+| `lastLoginDateTime` | `string\|nil` | No | Last time the agent logged in. |
+| `name` | `string\|nil` | No | Name of the agent. |
+| `tags` | `table` | No | Tags associated to an agent. |
+| `userId` | `string\|nil` | No |  |
+
+### Field Usage by Operation
+
+| Field | load | list | create | update |
+| --- | --- | --- | --- | --- |
+| `agentId` | - | Yes | - | - |
+| `agentState` | - | - | - | - |
+| `agentStateId` | - | - | - | - |
+| `agentStateUpdateDateTime` | - | - | - | - |
+| `clientId` | - | Yes | - | - |
+| `email` | - | Yes | - | - |
+| `externalReference` | - | Yes | Yes | - |
+| `isBot` | - | - | - | - |
+| `lastLoginDateTime` | - | - | - | - |
+| `name` | - | - | - | - |
+| `tags` | - | - | - | - |
+| `userId` | - | - | - | - |
+
+### Operations
+
+#### `list(reqmatch, ctrl) -> any, err`
+
+List entities matching the given criteria. Returns an array of entities, one per record, or `nil` and an error on failure.
+
+```lua
+local results, err = client:Agent():list()
+```
+
+#### `load(reqmatch, ctrl) -> any, err`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Agent():load({ id = "agent_id" })
+```
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Agent():create({
+  externalReference = --[[ table ]],
+})
+```
+
+#### `update(reqdata, ctrl) -> any, err`
+
+Update an existing entity. The data must include the entity `id`. Returns the updated entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Agent():update({
+  id = "agent_id",
+  -- Fields to update
+})
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `AgentEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## ContactEntity
+
+```lua
+local contact = client:Contact(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `clientId` | `string` | No |  |
+| `contactId` | `string` | No |  |
+| `contactName` | `string\|nil` | No | Name of the contact. |
+| `emailAddress` | `string\|nil` | No | Email address of the contact. |
+| `externalReference` | `string\|nil` | No | Reference for the contact in your own system. |
+| `phoneNumber` | `string\|nil` | No | Phone number of the contact. |
+
+### Operations
+
+#### `load(reqmatch, ctrl) -> any, err`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Contact():load({ id = "contact_id" })
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `ContactEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## EventEntity
+
+```lua
+local event = client:Event(nil)
+```
+
+### Operations
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Event():create({
+})
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `EventEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## EventWebhookEntity
+
+```lua
+local event_webhook = client:EventWebhook(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contactEmailAddress` | `string\|nil` | No | Developer contact address for webhook degradations. |
+| `createDateTime` | `string` | No | When the webhook registration was created. |
+| `eventWebhookId` | `string` | No | Unique identifier for the webhook. |
+| `isEnabled` | `boolean` | No | Whether EdgeTier should publish to this webhook. |
+| `topics` | `table` | No | Which events are in the subscription. |
+| `updateDateTime` | `string` | No | When the webhook registration was last updated. |
+| `url` | `string` | Yes | HTTPS endpoint that will receive broadcast events. |
+
+### Field Usage by Operation
+
+| Field | list | create | update | remove |
+| --- | --- | --- | --- | --- |
+| `contactEmailAddress` | - | - | - | - |
+| `createDateTime` | - | - | - | - |
+| `eventWebhookId` | - | - | - | - |
+| `isEnabled` | - | - | - | - |
+| `topics` | - | - | - | - |
+| `updateDateTime` | - | - | - | - |
+| `url` | Yes | - | Yes | - |
+
+### Operations
+
+#### `list(reqmatch, ctrl) -> any, err`
+
+List entities matching the given criteria. Returns an array of entities, one per record, or `nil` and an error on failure.
+
+```lua
+local results, err = client:EventWebhook():list()
+```
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:EventWebhook():create({
+  url = --[[ string ]],
+})
+```
+
+#### `update(reqdata, ctrl) -> any, err`
+
+Update an existing entity. Returns the updated entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:EventWebhook():update({
+  id = "id",
+  -- Fields to update
+})
+```
+
+#### `remove(reqmatch, ctrl) -> any, err`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, or `nil` and an error on failure.
+
+```lua
+local result, err = client:EventWebhook():remove({ id = "id" })
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `EventWebhookEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## EventWebhookSecretEntity
+
+```lua
+local event_webhook_secret = client:EventWebhookSecret(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `clientId` | `string` | No |  |
+| `createDateTime` | `string` | No | When the secret was created. |
+| `eventWebhookId` | `string` | No | Identifier of the webhook the secret belongs to. |
+| `eventWebhookSecretId` | `string` | No | Unique identifier for the secret. |
+| `id` | `string` | No |  |
+| `secretPreview` | `string` | No | Masked identifier for the secret: asterisks followed by its last six characters. |
+| `updateDateTime` | `string` | No | When the secret was last updated. |
+
+### Operations
+
+#### `list(reqmatch, ctrl) -> any, err`
+
+List entities matching the given criteria. Returns an array of entities, one per record, or `nil` and an error on failure.
+
+```lua
+local results, err = client:EventWebhookSecret():list({ event_webhook_id = "example" })
+```
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:EventWebhookSecret():create({
+  event_webhook_id = --[[ string ]],
+})
+```
+
+#### `remove(reqmatch, ctrl) -> any, err`
+
+Remove the entity matching the given criteria. Returns the entity, marked as deleted, or `nil` and an error on failure.
+
+```lua
+local result, err = client:EventWebhookSecret():remove({ id = "event_webhook_secret_id", event_webhook_id = "event_webhook_id" })
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `EventWebhookSecretEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## InteractionEntity
+
+```lua
+local interaction = client:Interaction(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agentId` | `string` | No | Agent that handled the interaction. |
+| `blockedDateTime` | `string` | No | Time at which an interaction entered a blocked or snoozed state. |
+| `clientId` | `string` | No |  |
+| `contactId` | `string` | No |  |
+| `contentCleaned` | `string` | No |  |
+| `contentPlain` | `string` | No |  |
+| `endDateTime` | `string` | No | Time at which the interaction ended. |
+| `enterQueueDateTime` | `string` | No | Time at which the interaction entered the queue. |
+| `exitQueueDateTime` | `string` | No | Time at which the interaction exited the queue, and was routed to an agent or abandoned. |
+| `externalReference` | `string` | No | JSON object containing enough information to match the interaction with the external system it is coming from. |
+| `handleDateTime` | `string` | No | Time at which the agent/bot finished handling the interaction. |
+| `interactionId` | `string` | No |  |
+| `interactionMessages` | `table` | No | Messages sent on an interaction. |
+| `interactionMetrics` | `any` | No | Metrics associated to an interaction. |
+| `interactionState` | `string` | No |  |
+| `interactionType` | `string` | No | Whether the interaction is a call, chat email... |
+| `interactionVariableValues` | `table` | No | Values for interaction variables. |
+| `languageIsoCode` | `string` | No | Language ISO code of the interaction. |
+| `senderEmail` | `string` | No | Email address of the customer that submitted the interaction. |
+| `senderName` | `string` | No | Name of the customer that submitted the interaction. |
+| `senderPhoneNumber` | `string` | No | Customer phone number |
+| `senderReference` | `string` | No | Identifier of the customer that submitted the interaction. |
+| `startDateTime` | `string` | No | Time at which the interaction started. |
+| `subject` | `string` | No | Email subject line or chat context. |
+| `surveyedInteractionId` | `string` | No | For Survey interactions, parent interaction that started this survey. |
+| `tags` | `table` | No | Tags associated to an interaction. |
+| `url` | `string` | No | URL from the external source. |
+
+### Field Usage by Operation
+
+| Field | load | create | update |
+| --- | --- | --- | --- |
+| `agentId` | - | - | - |
+| `blockedDateTime` | - | - | - |
+| `clientId` | - | - | - |
+| `contactId` | - | - | - |
+| `contentCleaned` | - | - | - |
+| `contentPlain` | - | - | - |
+| `endDateTime` | - | - | - |
+| `enterQueueDateTime` | - | - | - |
+| `exitQueueDateTime` | - | - | - |
+| `externalReference` | - | Yes | - |
+| `handleDateTime` | - | - | - |
+| `interactionId` | - | - | - |
+| `interactionMessages` | - | - | - |
+| `interactionMetrics` | - | - | - |
+| `interactionState` | - | - | - |
+| `interactionType` | - | Yes | - |
+| `interactionVariableValues` | - | - | - |
+| `languageIsoCode` | - | - | - |
+| `senderEmail` | - | - | - |
+| `senderName` | - | - | - |
+| `senderPhoneNumber` | - | - | - |
+| `senderReference` | - | - | - |
+| `startDateTime` | - | Yes | - |
+| `subject` | - | Yes | - |
+| `surveyedInteractionId` | - | - | - |
+| `tags` | - | - | - |
+| `url` | - | Yes | - |
+
+### Operations
+
+#### `load(reqmatch, ctrl) -> any, err`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Interaction():load({ id = "interaction_id" })
+```
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Interaction():create({
+  externalReference = --[[ string ]],
+  interactionType = --[[ string ]],
+  startDateTime = --[[ string ]],
+  subject = --[[ string ]],
+  url = --[[ string ]],
+})
+```
+
+#### `update(reqdata, ctrl) -> any, err`
+
+Update an existing entity. The data must include the entity `id`. Returns the updated entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Interaction():update({
+  id = "interaction_id",
+  -- Fields to update
+})
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `InteractionEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## InteractionVariableEntity
+
+```lua
+local interaction_variable = client:InteractionVariable(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `interactionVariable` | `string` | Yes | Name of the interaction variable to save. |
+| `interactionVariableId` | `string` | Yes | Unique identifier for the interaction variable |
+
+### Operations
+
+#### `list(reqmatch, ctrl) -> any, err`
+
+List entities matching the given criteria. Returns an array of entities, one per record, or `nil` and an error on failure.
+
+```lua
+local results, err = client:InteractionVariable():list()
+```
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:InteractionVariable():create({
+  interactionVariable = --[[ string ]],
+})
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `InteractionVariableEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## RecordingEntity
+
+```lua
+local recording = client:Recording(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agentChannel` | `number` | No | Channel number for agent audio in dual channel recordings. |
+| `fileName` | `string` | Yes | Name of file on S3. |
+| `languageLocale` | `string` | No | Optional language/locale. |
+| `postTranscriptionSpeakerCorrection` | `boolean` | No | Whether to apply post-transcription speaker correction, i.e. |
+| `preferDualChannel` | `boolean` | Yes | Try to transcribe as a dual channel call, if supported for the given language. |
+| `region` | `string` | No | Region for transcription processing, e.g. |
+
+### Operations
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Recording():create({
+  interaction_id = --[[ string ]],
+  fileName = --[[ string ]],
+  preferDualChannel = --[[ boolean ]],
+})
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `RecordingEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## RecordingUrlEntity
+
+```lua
+local recording_url = client:RecordingUrl(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `expiryDateTime` | `string` | No | ISO 8601 datetime when the presigned URL expires. |
+| `fields` | `table` | No | Contains AWS S3 presigned POST fields including Content-Type, key, policy, and AWS signature fields. |
+| `fileExtension` | `string` | Yes | File extension of the file to be uploaded (e.g., 'mp3', 'wav'). |
+| `fileName` | `string` | No | The file name to use when uploading (format: {interaction_id}.{file_extension}). |
+| `url` | `string` | No | Presigned POST URL for uploading the file to S3. |
+
+### Operations
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:RecordingUrl():create({
+  interaction_id = --[[ string ]],
+  fileExtension = --[[ string ]],
+})
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `RecordingUrlEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## TagEntity
+
+```lua
+local tag = client:Tag(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `tag` | `string` | No | Name of the tag. |
+| `tagGroup` | `string` | No | Name of the group the tag belongs to. |
+| `tagGroupId` | `string` | No | ID of the group the tag belongs to. |
+| `tagId` | `string` | No | Unique identifier for the tag. |
+
+### Operations
+
+#### `list(reqmatch, ctrl) -> any, err`
+
+List entities matching the given criteria. Returns an array of entities, one per record, or `nil` and an error on failure.
+
+```lua
+local results, err = client:Tag():list()
+```
+
+#### `load(reqmatch, ctrl) -> any, err`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Tag():load({ id = "tag_id" })
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `TagEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## TagGroupEntity
+
+```lua
+local tag_group = client:TagGroup(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `defaultExternalTagValue` | `string\|nil` | No | Value sent back to the interaction's source system for this tag group when the interaction has no tag from the group. |
+| `filtersLastUpdateDateTime` | `string\|nil` | No | When `tagFilters` was last updated. |
+| `isCommonFilter` | `boolean` | No | Whether the tag group is shown in EdgeTier's filters by default. |
+| `isExternalEnabled` | `boolean` | No | Whether tags from this group are sent back to the interaction's source system. |
+| `isTagGroupExternalForMessagesEnabled` | `boolean` | No | Whether tags from this group are sent back to individual messages in the source system. |
+| `isUnaryForAgents` | `boolean` | No | Whether an agent can have at most one tag from this group. |
+| `isUnaryForInteractions` | `boolean` | No | Whether an interaction can have at most one tag from this group. |
+| `tagFilters` | `table` | No | For `PHRASE_SEARCH` tag groups, the group only tags interactions that already have at least one of these tags. |
+| `tagGroup` | `string` | No | Name of the tag group. |
+| `tagGroupId` | `string` | No | Unique identifier for the tag group. |
+| `tagGroupType` | `string` | No | How tags in the group are applied. |
+
+### Operations
+
+#### `list(reqmatch, ctrl) -> any, err`
+
+List entities matching the given criteria. Returns an array of entities, one per record, or `nil` and an error on failure.
+
+```lua
+local results, err = client:TagGroup():list()
+```
+
+#### `load(reqmatch, ctrl) -> any, err`
+
+Load a single entity matching the given criteria. Returns the entity, whose record `data_get()` reads, or `nil` and an error on failure.
+
+```lua
+local result, err = client:TagGroup():load({ id = "tag_group_id" })
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `TagGroupEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## TokenEntity
+
+```lua
+local token = client:Token(nil)
+```
+
+### Fields
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `access_token` | `string` | Yes | Access token. |
+| `client_id` | `string` | Yes | The client identifier. |
+| `client_secret` | `string` | Yes | The client secret. |
+| `expires_in` | `string` | Yes | Expiration date time. |
+| `grant_type` | `string` | Yes | The grant type used for authentication. |
+| `token_type` | `string` | Yes | Token type. |
+
+### Operations
+
+#### `create(reqdata, ctrl) -> any, err`
+
+Create a new entity with the given data. Returns the created entity, or `nil` and an error on failure.
+
+```lua
+local result, err = client:Token():create({
+  client_id = --[[ string ]],
+  client_secret = --[[ string ]],
+  grant_type = --[[ string ]],
+})
+```
+
+### Common Methods
+
+#### `data_get() -> table`
+
+Get the entity data. Returns a copy of the current data.
+
+#### `data_set(data)`
+
+Set the entity data.
+
+#### `match_get() -> table`
+
+Get the entity match criteria.
+
+#### `match_set(match)`
+
+Set the entity match criteria.
+
+#### `make() -> Entity`
+
+Create a new `TokenEntity` instance with the same client and
+options.
+
+#### `get_name() -> string`
+
+Return the entity name.
+
+
+---
+
+## Features
+
+| Feature | Version | Description |
+| --- | --- | --- |
+| `debug` | 0.0.1 | Debug capture |
+| `idempotency` | 0.0.1 | Idempotency |
+| `metrics` | 0.0.1 | Metrics |
+| `paging` | 0.0.1 | Paging |
+| `ratelimit` | 0.0.1 | Rate limiting |
+| `retry` | 0.0.1 | Retry |
+| `secrets` | 0.1.0 | Secrets |
+| `test` | 0.0.1 | Test transport |
+| `timeout` | 0.0.1 | Timeout |
+
+
+Features are activated via the `feature` option:
+
+```lua
+local client = sdk.new({
+  feature = {
+    debug = { active = true },
+    idempotency = { active = true },
+    metrics = { active = true },
+    paging = { active = true },
+    ratelimit = { active = true },
+    retry = { active = true },
+    secrets = { active = true },
+    test = { active = true },
+    timeout = { active = true },
+  },
+})
+```
+
+
+### Configuring features
+
+Each feature is inactive until switched on, and an SDK with no feature
+configured does no feature work at all.
+Every option below keeps its default unless you name it.
+
+The array form of `feature` is significant: several features wrap the
+transport, and the order you list them in is the order they nest.
+
+#### Ordering
+
+`ratelimit`, `retry`, `secrets`, `timeout` wrap the transport. Each
+wraps whatever is already installed, so **activation order is nesting order**:
+a feature activated later sits OUTSIDE one activated earlier, and sees the call
+first.
+
+That decides behaviour, not just sequence: a feature that short-circuits the
+call stops every feature nested inside it from
+ever seeing that call.
+
+`debug`, `idempotency`, `metrics`, `paging` attach to pipeline hooks
+rather than the transport, so their order does not affect what they observe.
+
+#### `debug`
+
+Debug capture.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `max` | `100` |
+| `redact` | `['authorization', 'cookie', 'set-cookie', 'api-key', 'apikey', 'x-api-key', 'idempotency-key']` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+| `onEntry` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.debug.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Attaches to pipeline hooks, not the transport, so activation order does
+  not change what it observes.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `idempotency`
+
+Idempotency.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `header` | `'Idempotency-Key'` |
+| `methods` | `['POST', 'PUT', 'PATCH', 'DELETE']` |
+| `ops` | `['create', 'update', 'remove']` |
+
+| Option | Type |
+|---|---|
+| `keygen` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.idempotency.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Attaches to pipeline hooks, not the transport, so activation order does
+  not change what it observes.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `metrics`
+
+Metrics.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.metrics.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Attaches to pipeline hooks, not the transport, so activation order does
+  not change what it observes.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `paging`
+
+Paging.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `afterVar` | `'after'` |
+| `cursorParam` | `'cursor'` |
+| `firstVar` | `'first'` |
+| `limitParam` | `'limit'` |
+| `pageParam` | `'page'` |
+| `startPage` | `1` |
+
+| Option | Type |
+|---|---|
+| `limit` | number |
+| `ops` | list |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.paging.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Attaches to pipeline hooks, not the transport, so activation order does
+  not change what it observes.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `ratelimit`
+
+Rate limiting.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `burst` | `5` |
+| `rate` | `5` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+| `sleep` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.ratelimit.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `retry`
+
+Retry.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `factor` | `2` |
+| `maxDelay` | `2000` |
+| `minDelay` | `50` |
+| `retries` | `2` |
+| `statuses` | `[408, 425, 429, 500, 502, 503, 504]` |
+
+| Option | Type |
+|---|---|
+| `jitter` | boolean |
+| `sleep` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.retry.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `secrets`
+
+Secrets.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `cache` | `true` |
+| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `name` | `'apikey'` |
+| `providers` | `[]` |
+
+**Usage**
+
+Set `feature.secrets.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Also attaches to pipeline hooks.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `test`
+
+Test transport.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+
+| Option | Type |
+|---|---|
+| `entity` | map |
+| `net` | map |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.test.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Installs the BASE transport that the wrapping features wrap, so it must be
+  activated before them.
+- Also attaches to pipeline hooks.
+- Inactive by default: leaving it out costs nothing at runtime.
+
+#### `timeout`
+
+Timeout.
+
+**Configuration**
+
+| Option | Default |
+|---|---|
+| `active` | `false` |
+| `ms` | `30000` |
+
+| Option | Type |
+|---|---|
+| `clearTimer` | function |
+| `now` | function |
+| `setTimer` | function |
+
+These take no default: the feature behaves one way when you supply them and
+another when you do not.
+
+**Usage**
+
+Set `feature.timeout.active` to true in the client options, and override any option above in the same entry. Every option keeps
+its default unless you name it.
+
+**Considerations**
+
+- Wraps the transport: its place in the activation order decides what it
+  sees. See [Ordering](#ordering) above.
+- Inactive by default: leaving it out costs nothing at runtime.
+

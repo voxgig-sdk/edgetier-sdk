@@ -1,0 +1,93 @@
+# Entity: token
+
+main: kit: entity: token: {
+
+  alias: field: {}
+
+  fields: {
+    access_token: {
+      h: "Access Token"
+      n: "access_token"
+      r: true
+      sh: "Access token."
+      t: "`$STRING`"
+    }
+    client_id: {
+      h: "Client Id"
+      n: "client_id"
+      r: true
+      sh: "The client identifier."
+      t: "`$STRING`"
+    }
+    client_secret: {
+      h: "Client Secret"
+      n: "client_secret"
+      r: true
+      sh: "The client secret."
+      t: "`$STRING`"
+    }
+    expires_in: {
+      h: "Expires In"
+      n: "expires_in"
+      r: true
+      sh: "Expiration date time."
+      t: "`$STRING`"
+    }
+    grant_type: {
+      h: "Grant Type"
+      n: "grant_type"
+      r: true
+      sh: "The grant type used for authentication."
+      t: "`$STRING`"
+    }
+    token_type: {
+      h: "Token Type"
+      n: "token_type"
+      r: true
+      sh: "Token type."
+      t: "`$STRING`"
+    }
+  }
+
+  name: "token"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "client_id"
+            "client_secret"
+            "grant_type"
+          ]
+          co: {
+            id: "POST /oauth2/token"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/oauth2/token"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "oauth2"
+            }
+            {
+              lit: "token"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}

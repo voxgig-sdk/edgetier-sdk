@@ -1,0 +1,822 @@
+# Behavioural tests for the secrets feature (vendored voxgig_sekreto).
+#
+# The contract under test: the `apikey` OPTION keeps its exact old meaning
+# and always wins, because the secrets feature places it FIRST in the
+# provider chain (a `memory` store named 'options') - explicit-beats-lookup
+# falls out of sekreto's first-hit rule rather than from special-case
+# logic. With the feature inactive nothing changes at all. With it active
+# and the option unset, the chain (env, dotenv, a custom provider, a
+# vault) supplies the credential instead.
+#
+# Every wire assertion here reads the header A MOCKED TRANSPORT RECEIVES,
+# not the options map: the options map cannot tell a suppressed credential
+# from a missing one, and the auth-null defect this suite pins was
+# invisible to it.
+#
+# The feature instance is CONSTRUCTED HERE when this SDK was generated
+# without the secrets class (the active-path proof cannot depend on the
+# project having switched the feature on): `extend` carries it into the
+# constructor, where feature_init runs it against the model options like
+# any generated feature.
+#
+# This file lives in the test/feature/ container on purpose: `target add`
+# trims it, along with the feature source and the vendored library, for a
+# project whose model does not select `secrets`.
+
+import base64
+import contextlib
+import json
+import os
+import http.server
+import threading
+import unittest
+
+import pytest
+
+from projectname_sdk import EdgetierSDK
+from projectname_sdk.config import shared_config
+from projectname_sdk.features import _has_feature
+from projectname_sdk.feature.secrets_feature import EdgetierSecretsFeature
+
+
+ENVPREFIX = "PROJECTENV_TEST_SECRETS_"
+
+
+# Read from the config, never from a probe: an SDK whose config declares no
+# auth places no credential, and these tests assert on the one it places.
+NOAUTH = "auth" not in shared_config().get("options", {})
+placing = pytest.mark.skipif(
+    NOAUTH, reason="this SDK's config declares no auth, so it places no credential")
+
+
+def cred_header():
+    """The header the credential travels in: the DEFAULT client's
+    auth.name, lower-cased as prepare_auth sends it. Read from a default
+    client because a test's `auth: None` leaves no name to read."""
+    sdk = EdgetierSDK({"base": "http://localhost:8080"})
+    name = (sdk.options_map().get("auth") or {}).get("name")
+    if isinstance(name, str) and "" != name:
+        return name.lower()
+    return "authorization"
+
+
+CREDHEADER = cred_header()
+
+
+def cred_form():
+    """The form prepare_auth writes, from the DEFAULT client's auth: under
+    Basic the token is the key half of the encoded pair, and a prefix is
+    space-joined."""
+    sdk = EdgetierSDK({"base": "http://localhost:8080"})
+    auth = sdk.options_map().get("auth") or {}
+    prefix = auth.get("prefix")
+    return (prefix if isinstance(prefix, str) else "", auth.get("basic") is True)
+
+
+CREDFORM = cred_form()
+
+
+def credential(token, secret=""):
+    """The header value prepare_auth writes for a token."""
+    value = token
+    if CREDFORM[1]:
+        value = base64.b64encode((token + ":" + secret).encode("utf-8")).decode("ascii")
+    return value if "" == CREDFORM[0] else CREDFORM[0] + " " + value
+
+
+def secrets_sdk(sdkopts):
+    """An SDK with the secrets feature ACTIVE.
+
+    When this SDK was generated with the feature, the ordinary factory
+    path builds it; otherwise the instance rides in via `extend`, which is
+    the constructor's documented adopt path - init and the PreSpec hook
+    then run exactly as generated code would run them.
+    """
+    if not _has_feature("secrets"):
+        sdkopts = dict(sdkopts)
+        sdkopts["extend"] = [EdgetierSecretsFeature()]
+    return EdgetierSDK(sdkopts)
+
+
+# Two real listeners: the origin answers the exchange as `answer` says and
+# records what else it gets.
+@contextlib.contextmanager
+def _origins():
+    o = {"elsewhere": [], "followed": [], "exchanged": [0], "answer": [307, ""]}
+
+    def _recorder(log, respond, token):
+        class _Handler(http.server.BaseHTTPRequestHandler):
+            def _any(self):
+                raw = self.rfile.read(
+                    int(self.headers.get("content-length") or 0))
+                if respond(self):
+                    return
+                log.append((self.command, self.path, raw.decode("utf-8")))
+                out = json.dumps({"access_token": token}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("content-type", "application/json")
+                self.send_header("content-length", str(len(out)))
+                self.end_headers()
+                self.wfile.write(out)
+
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = _any
+
+            def log_message(self, *args):
+                pass
+        return _Handler
+
+    def _exchange(handler):
+        if "/api/auth/token" != handler.path:
+            return False
+        o["exchanged"][0] += 1
+        handler.send_response(o["answer"][0])
+        handler.send_header("location", o["answer"][1])
+        handler.send_header("content-length", "0")
+        handler.end_headers()
+        return True
+
+    origin = http.server.HTTPServer(
+        ("127.0.0.1", 0), _recorder(o["followed"], _exchange, "MOVED01"))
+    other = http.server.HTTPServer(
+        ("127.0.0.1", 0), _recorder(o["elsewhere"], lambda h: False, "ELSEWHERE01"))
+    for srv in (origin, other):
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    o["origin"] = "http://127.0.0.1:%d" % origin.server_port
+    o["base"] = o["origin"] + "/api"
+    o["away"] = "http://127.0.0.1:%d/api/auth/token" % other.server_port
+
+    try:
+        yield o
+    finally:
+        for srv in (origin, other):
+            srv.shutdown()
+            srv.server_close()
+
+
+def _redirect_sdk(o, exchange=None):
+    return secrets_sdk({
+        "base": o["base"],
+        "feature": {"secrets": {
+            "active": True,
+            "name": "refresh_token",
+            "exchange": dict({"active": True, "refresh": "REFRESH01"},
+                             **(exchange or {})),
+        }},
+    })
+
+
+def envchain(extra=None):
+    """The feature options most of these tests use: an env provider."""
+    secrets = {
+        "active": True,
+        "providers": [{"kind": "env", "prefix": ENVPREFIX}],
+    }
+    if extra:
+        secrets.update(extra)
+    return {"feature": {"secrets": secrets}}
+
+
+class RecordingTransport:
+    """A live-mode system.fetch that records what reaches the wire."""
+
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, url, fetchdef):
+        self.calls.append({"url": url, "fetchdef": fetchdef})
+        return {"status": 200, "statusText": "OK", "headers": {},
+                "json": lambda: {}, "body": "{}"}, None
+
+
+class StubFetch:
+    """A live-mode system.fetch answering the token endpoint and the API, the
+    API by a script of statuses whose last repeats. Each call keeps a copy
+    of its headers, since a retry rewrites them in place."""
+
+    def __init__(self, statuses=None):
+        self.calls = []
+        self.statuses = statuses or [200]
+        self.tokens = ["ACCESS01", "ACCESS02", "ACCESS03"]
+        self.issued = 0
+        self.apicalls = 0
+
+    def __call__(self, url, fetchdef):
+        self.calls.append({"url": url, "headers": dict(fetchdef.get("headers") or {})})
+        if url.endswith("/auth/token"):
+            token = self.tokens[min(self.issued, len(self.tokens) - 1)]
+            self.issued += 1
+            return {"status": 200, "statusText": "OK", "headers": {},
+                    "json": lambda: {"access_token": token}, "body": ""}, None
+        status = self.statuses[min(self.apicalls, len(self.statuses) - 1)]
+        self.apicalls += 1
+        return {"status": status, "statusText": "X", "headers": {},
+                "json": lambda: {"ok": status < 400}, "body": "{}"}, None
+
+    def api(self):
+        return [c for c in self.calls if not c["url"].endswith("/auth/token")]
+
+    def token(self):
+        return [c for c in self.calls if c["url"].endswith("/auth/token")]
+
+
+@placing
+class TestSecrets(unittest.TestCase):
+
+    def setUp(self):
+        os.environ.pop(ENVPREFIX + "APIKEY", None)
+
+    tearDown = setUp
+
+    def _sdk(self, sdkopts):
+        transport = RecordingTransport()
+        opts = {
+            # Concrete base: a live construction must satisfy any server
+            # variables a templated base URL declares.
+            "base": "http://localhost:8080",
+            "system": {"fetch": transport},
+        }
+        opts.update(sdkopts)
+        sdk = secrets_sdk(opts)
+        return sdk, transport
+
+    def _send(self, sdk, transport):
+        """Resolve through the ENTITY-OP SEAM (the PreSpec feature hook -
+        exactly the call every generated entity op emits before
+        make_spec), build the request, and put it on the mocked wire."""
+        utility = sdk._utility
+        ctx = utility.make_context({"opname": "load"}, sdk.get_root_ctx())
+        utility.feature_hook(ctx, "PreSpec")
+
+        fetchdef = sdk.prepare({"path": "/"})
+        res, err = utility.fetcher(ctx, fetchdef["url"], fetchdef)
+        self.assertIsNone(err)
+        self.assertEqual(1, len(transport.calls))
+        return transport.calls[0]["fetchdef"].get("headers") or {}
+
+    def _lastwire(self, sdk, transport):
+        """Drive one operation and read the headers off the LAST call, so a
+        test can operate more than once on the same client."""
+        utility = sdk._utility
+        ctx = utility.make_context({"opname": "load"}, sdk.get_root_ctx())
+        utility.feature_hook(ctx, "PreSpec")
+
+        fetchdef = sdk.prepare({"path": "/"})
+        res, err = utility.fetcher(ctx, fetchdef["url"], fetchdef)
+        self.assertIsNone(err)
+        return transport.calls[-1]["fetchdef"].get("headers") or {}
+
+    def assert_credential(self, headers, token, secret=""):
+        self.assertEqual(credential(token, secret), headers.get(CREDHEADER),
+                         "expected the %s header to carry %s" % (CREDHEADER, token))
+
+    # --- the chain ---
+
+    def test_option_wins_over_chain(self):
+        os.environ[ENVPREFIX + "APIKEY"] = "ENVKEY01"
+        opts = {"apikey": "OPTKEY01"}
+        opts.update(envchain())
+        sdk, transport = self._sdk(opts)
+
+        headers = self._send(sdk, transport)
+        self.assert_credential(headers, "OPTKEY01")
+
+        # The explicit option is a real store, not a special case: a
+        # directed read names it like any other.
+        self.assertEqual(
+            "OPTKEY01", sdk._secrets.sekreto().getfrom("options", "apikey"))
+
+    def test_env_provider_supplies_the_credential(self):
+        os.environ[ENVPREFIX + "APIKEY"] = "ENVKEY01"
+        sdk, transport = self._sdk(envchain())
+
+        headers = self._send(sdk, transport)
+        self.assert_credential(headers, "ENVKEY01")
+
+    def test_a_resolved_key_is_placed_as_prepare_auth_places_it(self):
+        os.environ[ENVPREFIX + "APIKEY"] = "ENVKEY03"
+        opts = {"secret": "PASS01"}
+        opts.update(envchain())
+        sdk, transport = self._sdk(opts)
+
+        headers = self._send(sdk, transport)
+        self.assert_credential(headers, "ENVKEY03", "PASS01")
+
+    def test_custom_provider_supplies_the_credential(self):
+        # A custom provider is a MAP of callables (the exact parallel of
+        # ts's verbatim object-with-functions: python's options clone
+        # flattens a class instance, so the map shape is the contract).
+        asked = []
+
+        def lookup(name):
+            asked.append(name)
+            return "CUSTKEY01" if "apikey" == name else None
+
+        sdk, transport = self._sdk({
+            "feature": {"secrets": {
+                "active": True,
+                "providers": [{
+                    "lookup": lookup,
+                    "describe": lambda: "custom:test",
+                }],
+            }},
+        })
+
+        headers = self._send(sdk, transport)
+        self.assert_credential(headers, "CUSTKEY01")
+        self.assertEqual(["apikey"], asked)
+
+    # --- miss vs error ---
+
+    def test_a_miss_falls_through_to_no_credential(self):
+        # No env var, no option: the chain answers None, and the request
+        # goes out UNAUTHENTICATED - a miss is an answer, not a failure.
+        sdk, transport = self._sdk(envchain())
+
+        headers = self._send(sdk, transport)
+        self.assertNotIn(CREDHEADER, headers)
+
+    def test_a_provider_error_fails_the_op(self):
+        # A broken store is NOT a miss: resolution must raise (failing the
+        # op at the PreSpec seam), never fall through to an
+        # unauthenticated request because a vault was unreachable.
+        def broken_lookup(name):
+            raise RuntimeError("vault unreachable")
+
+        sdk, _transport = self._sdk({
+            "feature": {"secrets": {
+                "active": True,
+                "providers": [{
+                    "lookup": broken_lookup,
+                    "describe": lambda: "broken",
+                }],
+            }},
+        })
+
+        utility = sdk._utility
+        ctx = utility.make_context({"opname": "load"}, sdk.get_root_ctx())
+        with self.assertRaises(RuntimeError):
+            utility.feature_hook(ctx, "PreSpec")
+
+    # --- a miss is not a cacheable answer ---
+
+    # sekreto's own rule, which this feature used to override from the
+    # layer above: `A miss is never cached: the next read asks again`.
+    #
+    # DEFAULT caching in both tests below, which is the whole point.
+    # `cache: True` is about holding a HIT; holding the settled miss meant
+    # the chain was never asked again for the life of the client, so a
+    # secret provisioned after startup (a mounted file, a vault policy
+    # granted a minute late) was invisible forever.
+    def test_a_cached_miss_is_reasked(self):
+        state = {"present": False, "calls": 0}
+
+        def lookup(name):
+            state["calls"] += 1
+            return "LATEKEY01" if state["present"] else None
+
+        sdk, transport = self._sdk({
+            "feature": {"secrets": {
+                "active": True,
+                "providers": [{"lookup": lookup, "describe": lambda: "late:test"}],
+            }},
+        })
+
+        headers = self._lastwire(sdk, transport)
+        self.assertNotIn(CREDHEADER, headers,
+                         "the chain has nothing yet, so no credential "
+                         "should go out")
+
+        asked = state["calls"]
+        self.assertLess(0, asked)
+
+        # The secret is provisioned while the client is live.
+        state["present"] = True
+
+        headers = self._lastwire(sdk, transport)
+        self.assert_credential(headers, "LATEKEY01")
+
+        self.assertLess(asked, state["calls"],
+                        "the MISS was cached: a secret that appears later "
+                        "can never be picked up")
+
+    def test_a_cached_hit_is_kept(self):
+        # The other half of the same rule: a HIT is still cached by
+        # default, so the fix above must not turn every request into a
+        # chain walk.
+        state = {"calls": 0}
+
+        def lookup(name):
+            state["calls"] += 1
+            return "STABLEKEY01"
+
+        sdk, transport = self._sdk({
+            "feature": {"secrets": {
+                "active": True,
+                "providers": [{"lookup": lookup, "describe": lambda: "counting:test"}],
+            }},
+        })
+
+        self._lastwire(sdk, transport)
+        self._lastwire(sdk, transport)
+
+        self.assertEqual(1, state["calls"],
+                         "a hit must be cached under the default cache: True")
+
+    # --- auth: None suppression ---
+
+    def test_auth_none_still_suppresses_the_credential(self):
+        # `auth: None` is the documented way to send NO credential, and it
+        # must beat BOTH the explicit option and the chain: the resolved
+        # value may land in options.apikey, but prepare_auth honours the
+        # suppression before it ever reads the apikey. The struct resync
+        # (validate now answers the optspec default for a stored None)
+        # makes make_options' capture-and-restore the only thing holding
+        # this - so it is pinned at the transport, where a leak would
+        # actually happen.
+        os.environ[ENVPREFIX + "APIKEY"] = "ENVKEY01"
+        opts = {"apikey": "LEAKKEY01", "auth": None}
+        opts.update(envchain())
+        sdk, transport = self._sdk(opts)
+
+        headers = self._send(sdk, transport)
+        self.assertNotIn(CREDHEADER, headers)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+# ---------------------------------------------------------------------
+# Review-hardening pins (vendor-tag rollout, PR review): the exchange
+# works with ORDINARY options (no custom transport, the stdlib fallback
+# carries the purchase), and an uncached miss retracts the credential.
+
+class _TokenEndpoint(http.server.BaseHTTPRequestHandler):
+    refresh_seen = None
+
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers.get("content-length") or 0))
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except Exception:
+            body = {}
+        _TokenEndpoint.refresh_seen = body.get("refresh_token")
+        out = json.dumps({"access_token": "RAWTOK01"}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+    def log_message(self, *args):
+        pass
+
+
+@placing
+class TestSecretsReviewPins(unittest.TestCase):
+
+    def test_exchange_uses_the_raw_fallback_and_marshals_the_body(self):
+        # A refresh token full of JSON-hostile characters must arrive at
+        # the endpoint as its literal value, through the feature's OWN
+        # raw transport - ordinary options carry no system.fetch for it.
+        tricky = 're"fresh\\to\nken'
+        _TokenEndpoint.refresh_seen = None
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), _TokenEndpoint)
+        thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        thread.start()
+        try:
+            # NO system.fetch anywhere: with the seam set, the purchase
+            # rightly prefers it - the point of this pin is the OTHER
+            # case, ordinary options, where the feature's own stdlib
+            # fallback must carry the exchange. Only PreSpec runs, so no
+            # API call ever leaves; the one HTTP request is the purchase.
+            sdk = secrets_sdk({
+                "base": "http://127.0.0.1:%d/api" % srv.server_port,
+                "feature": {"secrets": {
+                    "active": True,
+                    "name": "refresh_token",
+                    "exchange": {"active": True, "refresh": tricky},
+                }},
+            })
+
+            utility = sdk._utility
+            ctx = utility.make_context({"opname": "load"}, sdk.get_root_ctx())
+            utility.feature_hook(ctx, "PreSpec")
+
+            self.assertEqual(tricky, _TokenEndpoint.refresh_seen)
+            self.assertEqual("RAWTOK01", sdk.options.get("apikey"))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_auth_none_buys_no_token_at_all(self):
+        # `auth: None` SUPPRESSES THE PURCHASE, not just the retry.
+        #
+        # resolve() runs before _with_refresh's suppression check, so the
+        # refresh token used to go to the token endpoint in a request body
+        # even here. Stopping the retry does not unsend it - and only the
+        # token endpoint can see this, which is why the API-header
+        # assertion above is not enough.
+        tricky = "REFRESH01"
+        _TokenEndpoint.refresh_seen = None
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), _TokenEndpoint)
+        thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        thread.start()
+        try:
+            sdk = secrets_sdk({
+                "base": "http://127.0.0.1:%d/api" % srv.server_port,
+                "auth": None,
+                "feature": {"secrets": {
+                    "active": True,
+                    "name": "refresh_token",
+                    "exchange": {"active": True, "refresh": tricky},
+                }},
+            })
+
+            utility = sdk._utility
+            ctx = utility.make_context({"opname": "load"}, sdk.get_root_ctx())
+            utility.feature_hook(ctx, "PreSpec")
+
+            self.assertIsNone(_TokenEndpoint.refresh_seen,
+                              "auth: None suppressed the credential but the "
+                              "refresh token was still POSTed to the "
+                              "exchange endpoint")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    # Real listeners and the raw fallback transport: a stub follows nothing.
+    def test_a_redirect_answering_the_exchange_is_a_failure(self):
+        with _origins() as o:
+            answers = [[307, o["away"]], [308, o["away"]], [302, o["away"]],
+                       [307, "/api/moved/token"]]
+            allowed = []
+            refused = 0
+
+            for case in answers:
+                o["answer"][:] = case
+
+                res = _redirect_sdk(o).direct({"path": "/thing"})
+                err = res.get("err") if isinstance(res, dict) else None
+                message = str(res if err is None else err)
+
+                if ("token exchange failed: %d from %s/auth/token"
+                        % (case[0], o["base"])) in message:
+                    refused += 1
+                else:
+                    allowed.append("%d to %s: %s" % (case[0], case[1], message))
+
+            print("secrets: exchange refused %d redirect(s), %d followed"
+                  % (refused, len(o["elsewhere"]) + len(o["followed"])))
+
+            self.assertEqual([], o["elsewhere"], "the exchange reached another origin")
+            self.assertEqual([], o["followed"], "a request followed a refused exchange")
+            self.assertEqual([], allowed, "a redirect was not a failed exchange")
+            self.assertEqual(len(answers), refused)
+
+    def test_with_the_option_a_redirect_on_the_exchange_s_own_origin_is_followed(self):
+        with _origins() as o:
+            # Each case: the status, the Location, and the path the exchange is
+            # asked again at, or None where the redirect is refused.
+            cases = [
+                (307, "/api/moved/token", "/api/moved/token"),
+                (308, o["origin"] + "/api/moved/token", "/api/moved/token"),
+                # A Location of a query alone keeps the path that answered.
+                (307, "?step=2", "/api/auth/token?step=2"),
+                (307, o["away"], None),
+                (302, "/api/moved/token", None),
+                (307, "/api/auth/token", None),
+            ]
+
+            # The call after the exchange goes through the SDK's own transport,
+            # which imports requests. Where that is missing, the token the
+            # client holds shows the exchange was answered.
+            try:
+                import requests  # noqa: F401
+                transport = True
+            except ImportError:
+                transport = False
+
+            wrong = []
+            followed = refused = looped = 0
+
+            for status, location, path in cases:
+                o["answer"][:] = [status, location]
+                o["followed"].clear()
+                o["exchanged"][0] = 0
+
+                sdk = _redirect_sdk(o, {"redirect": "same-origin"})
+                res = sdk.direct({"path": "/thing"})
+                err = res.get("err") if isinstance(res, dict) else None
+                message = str(res if err is None else err)
+                seen = "%d to %s: %s %s" % (status, location, message, o["followed"])
+
+                if path is not None:
+                    first = o["followed"][0] if o["followed"] else None
+                    called = (isinstance(res, dict) and res.get("ok") is True
+                              and 2 == len(o["followed"]))
+                    if (first is not None
+                            and ("POST", path) == first[:2]
+                            and {"refresh_token": "REFRESH01"} == json.loads(first[2])
+                            and "MOVED01" == sdk.options.get("apikey")
+                            and (called or (not transport and 1 == len(o["followed"])))):
+                        followed += 1
+                    else:
+                        wrong.append(seen)
+                elif 0 == len(o["followed"]) and (
+                        "token exchange failed: %d from %s/auth/token"
+                        % (status, o["base"])) in message:
+                    refused += 1
+                else:
+                    wrong.append(seen)
+
+                if "/api/auth/token" == location:
+                    looped = o["exchanged"][0]
+
+            print("secrets: exchange opt-in followed %d redirect(s) on its own "
+                  "origin, refused %d, %d elsewhere"
+                  % (followed, refused, len(o["elsewhere"])))
+
+            self.assertEqual([], o["elsewhere"], "the exchange reached another origin")
+            self.assertEqual([], wrong)
+            self.assertEqual(3, followed)
+            self.assertEqual(3, refused)
+            # A redirect to itself is followed five times and no more.
+            self.assertEqual(6, looped)
+
+    def test_a_token_bought_on_a_refusal_is_placed_as_prepare_auth_places_it(self):
+        os.environ[ENVPREFIX + "REFRESH_TOKEN"] = "REFRESH01"
+        try:
+            stub = StubFetch([401, 200])
+            sdk = secrets_sdk({
+                "base": "http://exchange.test/api",
+                "secret": "PASS01",
+                "system": {"fetch": stub},
+                "feature": {"secrets": {
+                    "active": True,
+                    "name": "refresh_token",
+                    "providers": [{"kind": "env", "prefix": ENVPREFIX}],
+                    "exchange": {"active": True},
+                }},
+            })
+
+            sdk.direct({"path": "/thing"})
+
+            api = stub.api()
+            self.assertEqual(2, len(api), "expected the request to be retried")
+            self.assertEqual(credential("ACCESS01", "PASS01"), api[0]["headers"].get(CREDHEADER))
+            self.assertEqual(credential("ACCESS02", "PASS01"), api[1]["headers"].get(CREDHEADER))
+        finally:
+            os.environ.pop(ENVPREFIX + "REFRESH_TOKEN", None)
+
+    def test_a_supplied_fetch_is_asked_not_to_follow_the_exchange(self):
+        calls = []
+
+        def fetch(url, fetchdef):
+            calls.append({"url": url, "fetchdef": dict(fetchdef)})
+            return {"status": 307, "statusText": "Temporary Redirect",
+                    "headers": {"location": "http://other.test/api/auth/token"},
+                    "json": lambda: {}, "body": ""}, None
+
+        sdk = secrets_sdk({
+            "base": "http://exchange.test/api",
+            "system": {"fetch": fetch},
+            "feature": {"secrets": {
+                "active": True,
+                "name": "refresh_token",
+                "exchange": {"active": True, "refresh": "REFRESH01"},
+            }},
+        })
+
+        res = sdk.direct({"path": "/thing"})
+        err = res.get("err") if isinstance(res, dict) else None
+
+        self.assertEqual(1, len(calls), "a redirect was followed through system.fetch")
+        self.assertEqual("http://exchange.test/api/auth/token", calls[0]["url"])
+        self.assertEqual("manual", calls[0]["fetchdef"].get("redirect"))
+        self.assertIn(
+            "token exchange failed: 307 from http://exchange.test/api/auth/token",
+            str(err))
+
+    def test_uncached_miss_retracts_the_credential(self):
+        # `cache: False` re-asks the chain per operation; when a provider
+        # that answered once reports a MISS (a revoked secret), the value
+        # this feature wrote must stop going out on the wire.
+        state = {"have": True}
+
+        def lookup(name):
+            return "REVOCABLE01" if state["have"] else None
+
+        sdk, transport = self._pair({
+            "feature": {"secrets": {
+                "active": True,
+                "cache": False,
+                "providers": [{"lookup": lookup, "describe": lambda: "revocable"}],
+            }},
+        })
+
+        headers = self._wire(sdk, transport)
+        self.assert_credential(headers, "REVOCABLE01")
+
+        state["have"] = False
+        headers = self._wire(sdk, transport)
+        self.assertEqual("", str(headers.get(CREDHEADER) or ""),
+                         "after the chain reports a miss, the retracted "
+                         "credential must not go out")
+
+    # Local mirrors of TestSecrets' helpers (kept self-contained so this
+    # class needs none of its state).
+    def _pair(self, sdkopts):
+        transport = RecordingTransport()
+        opts = {
+            "base": "http://localhost:8080",
+            "system": {"fetch": transport},
+        }
+        opts.update(sdkopts)
+        return secrets_sdk(opts), transport
+
+    def _wire(self, sdk, transport):
+        utility = sdk._utility
+        ctx = utility.make_context({"opname": "load"}, sdk.get_root_ctx())
+        utility.feature_hook(ctx, "PreSpec")
+        fetchdef = sdk.prepare({"path": "/"})
+        res, err = utility.fetcher(ctx, fetchdef["url"], fetchdef)
+        self.assertIsNone(err)
+        return transport.calls[-1]["fetchdef"].get("headers") or {}
+
+    def assert_credential(self, headers, token):
+        self.assertEqual(credential(token), headers.get(CREDHEADER),
+                         "expected the %s header to carry %s" % (CREDHEADER, token))
+
+
+# Off by the config where it declares no auth, else by `auth: None`: either
+# way the feature places no credential, buys no token and retries nothing.
+AUTHOFF = ("config", {}) if NOAUTH else ("option", {"auth": None})
+
+
+class TestSecretsAuthOff(unittest.TestCase):
+
+    SECRETS = ["OFFKEY01", "OFFKEY02", "OFFREFRESH01", "ACCESS01"]
+    sent = []
+    bought = 0
+
+    def setUp(self):
+        os.environ.pop(ENVPREFIX + "APIKEY", None)
+        os.environ.pop(ENVPREFIX + "REFRESH_TOKEN", None)
+
+    tearDown = setUp
+
+    @classmethod
+    def tearDownClass(cls):
+        print("secrets: auth off by %s: %d request(s), %d credential(s), %d token(s)"
+              % (AUTHOFF[0], len(cls.sent),
+                 len([c for c in cls.sent if cls.carries(c)]), cls.bought))
+
+    @classmethod
+    def carries(cls, call):
+        """The header prepare_auth writes, or any header holding a secret."""
+        headers = call["headers"]
+        return CREDHEADER in headers or any(
+            secret in str(value) for value in headers.values() for secret in cls.SECRETS)
+
+    def _offsdk(self, stub, sdkopts, fopts):
+        opts = {"base": "http://authoff.test/api", "system": {"fetch": stub}}
+        opts.update(sdkopts)
+        opts.update(AUTHOFF[1])
+        secrets = {"active": True, "providers": [{"kind": "env", "prefix": ENVPREFIX}]}
+        secrets.update(fopts)
+        opts["feature"] = {"secrets": secrets}
+        sdk = secrets_sdk(opts)
+        sdk.direct({"path": "/thing"})
+        TestSecretsAuthOff.sent.extend(stub.api())
+        TestSecretsAuthOff.bought += len(stub.token())
+        return sdk
+
+    def test_a_key_the_chain_resolves_is_not_placed(self):
+        os.environ[ENVPREFIX + "APIKEY"] = "OFFKEY01"
+        stub = StubFetch()
+        sdk = self._offsdk(stub, {}, {})
+
+        self.assertEqual(1, len(stub.api()))
+        self.assertFalse(self.carries(stub.api()[0]), "a credential was sent with auth off")
+        self.assertEqual("", sdk.options.get("apikey"),
+                         "the resolved key was placed where prepare_auth reads it")
+
+    def test_an_explicit_apikey_is_not_placed(self):
+        stub = StubFetch()
+        self._offsdk(stub, {"apikey": "OFFKEY02"}, {})
+
+        self.assertEqual(1, len(stub.api()))
+        self.assertFalse(self.carries(stub.api()[0]), "a credential was sent with auth off")
+
+    def test_a_refusal_buys_no_token_and_is_not_retried(self):
+        os.environ[ENVPREFIX + "REFRESH_TOKEN"] = "OFFREFRESH01"
+        stub = StubFetch([401])
+        self._offsdk(stub, {}, {"name": "refresh_token", "exchange": {"active": True}})
+
+        self.assertEqual(0, len(stub.token()), "a token was bought with auth off")
+        self.assertEqual(1, len(stub.api()), "a refusal was retried with auth off")
+        self.assertFalse(self.carries(stub.api()[0]), "a credential was sent with auth off")

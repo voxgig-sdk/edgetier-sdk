@@ -1,0 +1,57 @@
+$kind: http-request
+id: "9f0edd59-7526-5ec6-a87c-3b6d03881f47"
+description: |-
+  The `create` operation of **interaction**.
+
+  SDK: `client.Interaction().create({ externalReference: "example", interactionType: "example", startDateTime: "example", subject: "example", url: "example" })`
+url: "{{base}}/interactions"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "interactionType": "chat",
+      "subject": "example",
+      "externalReference": "example",
+      "url": "example",
+      "startDateTime": "2026-01-01T00:00:00Z",
+      "endDateTime": "2026-01-01T00:00:00Z",
+      "enterQueueDateTime": "2026-01-01T00:00:00Z",
+      "exitQueueDateTime": "2026-01-01T00:00:00Z",
+      "blockedDateTime": "2026-01-01T00:00:00Z",
+      "handleDateTime": "2026-01-01T00:00:00Z",
+      "senderReference": "example",
+      "senderEmail": "example",
+      "senderName": "example",
+      "languageIsoCode": "example",
+      "interactionMetrics": {},
+      "tags": {
+        "tag_group_name_1": [
+          "tag_1",
+          "tag_2"
+        ],
+        "tag_group_name_2": [
+          "tag_3",
+          "tag_4"
+        ]
+      },
+      "interactionMessages": [],
+      "agentId": "00000000-0000-4000-8000-000000000000",
+      "surveyedInteractionId": "00000000-0000-4000-8000-000000000000",
+      "interactionVariableValues": [],
+      "senderPhoneNumber": "example"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("interaction_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 2000

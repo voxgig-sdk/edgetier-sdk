@@ -1,0 +1,59 @@
+# BasicInteractionFlow
+
+main: kit: flow: BasicInteractionFlow:
+{
+  entity: "interaction",
+  kind: "basic",
+  name: "BasicInteractionFlow",
+  step: [
+    {
+      i: {
+        ref: "interaction_ref01"
+      }
+
+      o: "create"
+    }
+
+    {
+      i: {
+        ref: "interaction_ref01",
+        srcdatavar: "interaction_ref01_data",
+        suffix: "_up0",
+        textfield: "agentId"
+      }
+
+      o: "update",
+      s: [
+        {
+          apply: "TextFieldMark",
+          def: {
+            mark: "Mark01-interaction_ref01"
+          }
+        }
+      ]
+    }
+
+    {
+      i: {
+        ref: "interaction_ref01",
+        srcdatavar: "interaction_ref01_data",
+        suffix: "_dt0"
+      }
+
+      m: {
+        id: "interaction01"
+      }
+
+      o: "load",
+      v: [
+        {
+          apply: "TextFieldMark",
+          def: {
+            mark: "Mark01-interaction_ref01"
+          }
+        }
+      ]
+    }
+  ],
+  "key$": "BasicInteractionFlow"
+}

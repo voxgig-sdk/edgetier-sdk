@@ -1,0 +1,15 @@
+$kind: http-request
+id: "5b77da56-9a0b-5b03-9f6b-0ebeb550c6fa"
+description: |-
+  The `load` operation of **interaction**.
+
+  SDK: `client.Interaction().load({ id: "example_id" })`
+url: "{{base}}/interactions/:interaction_id"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: interaction_id
+    value: "{{interaction_id}}"
+    description: The interaction this request addresses.
+order: 1000

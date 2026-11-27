@@ -1,0 +1,91 @@
+{
+  "existing": {
+    "agent": {
+      "AGENT00": {
+        "agentId": "s78",
+        "agentState": "s79",
+        "agentStateId": "s7a",
+        "agentStateUpdateDateTime": "s7b",
+        "clientId": "s7c",
+        "email": "s7d",
+        "externalReference": {},
+        "isBot": false,
+        "lastLoginDateTime": "s80",
+        "name": "s81",
+        "tags": [],
+        "userId": "s83",
+        "id": "AGENT00"
+      },
+      "AGENT01": {
+        "agentId": "sf0",
+        "agentState": "sf1",
+        "agentStateId": "sf2",
+        "agentStateUpdateDateTime": "sf3",
+        "clientId": "sf4",
+        "email": "sf5",
+        "externalReference": {},
+        "isBot": false,
+        "lastLoginDateTime": "sf8",
+        "name": "sf9",
+        "tags": [],
+        "userId": "sfb",
+        "id": "AGENT01"
+      },
+      "AGENT02": {
+        "agentId": "s168",
+        "agentState": "s169",
+        "agentStateId": "s16a",
+        "agentStateUpdateDateTime": "s16b",
+        "clientId": "s16c",
+        "email": "s16d",
+        "externalReference": {},
+        "isBot": false,
+        "lastLoginDateTime": "s170",
+        "name": "s171",
+        "tags": [],
+        "userId": "s173",
+        "id": "AGENT02"
+      }
+    }
+  },
+  "new": {
+    "agent": {
+      "agent_ref01": {
+        "agentId": "s1e0",
+        "agentState": "s1e1",
+        "agentStateId": "s1e2",
+        "agentStateUpdateDateTime": "s1e3",
+        "clientId": "s1e4",
+        "email": "s1e5",
+        "externalReference": {},
+        "isBot": false,
+        "lastLoginDateTime": "s1e8",
+        "name": "s1e9",
+        "tags": [],
+        "userId": "s1eb"
+      }
+    }
+  },
+  "requests": {
+    "POST /agents": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /agents": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /agents/{agent_id}": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "PATCH /agents/{agent_id}": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

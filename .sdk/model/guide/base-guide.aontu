@@ -1,0 +1,123 @@
+# Generated from the API definition and overwritten on every build: do not
+# edit this file. Put customizations in the guide entry file, which includes
+# this one and overrides its defaults:
+#   guide.aontu
+
+guide: {
+  metrics: count: entity: 11
+  metrics: count: path: 18
+  metrics: count: method: 25
+
+  entity: agent: {
+    path: "/agents": {
+      op: create: method: *POST
+      op: list: method: *GET
+      op: list: transform: res: *("`body.items`")|top
+    }
+    path: "/agents/{agent_id}": {
+      rename: param: "agent_id": *"id"
+      op: load: method: *GET
+      op: patch: method: *PATCH
+    }
+  }
+
+  entity: contact: {
+    path: "/contacts/{contact_id}": {
+      rename: param: "contact_id": *"id"
+      op: load: method: *GET
+    }
+  }
+
+  entity: event: {
+    path: "/events": {
+      op: create: method: *POST
+    }
+  }
+
+  entity: event_webhook: {
+    path: "/event-webhooks": {
+      op: create: method: *POST
+      op: list: method: *GET
+      op: list: transform: res: *("`body.items`")|top
+    }
+    path: "/event-webhooks/{event_webhook_id}": {
+      rename: param: "event_webhook_id": *"id"
+      op: patch: method: *PATCH
+      op: remove: method: *DELETE
+    }
+  }
+
+  entity: event_webhook_secret: {
+    path: "/event-webhooks/{event_webhook_id}/secrets": {
+      op: list: method: *GET
+    }
+  }
+
+  entity: interaction: {
+    path: "/interactions": {
+      op: create: method: *POST
+    }
+    path: "/interactions/{interaction_id}": {
+      rename: param: "interaction_id": *"id"
+      op: load: method: *GET
+      op: patch: method: *PATCH
+    }
+    path: "/interactions/{interaction_id}/recordings": {
+      action: "recordings": {}
+      rename: param: "interaction_id": *"id"
+      op: create: method: *POST
+    }
+    path: "/interactions/{interaction_id}/recordings/urls": {
+      action: "urls": {}
+      rename: param: "interaction_id": *"id"
+      op: create: method: *POST
+    }
+  }
+
+  entity: interaction_variable: {
+    path: "/interactions/variables": {
+      op: create: method: *POST
+      op: list: method: *GET
+      op: list: transform: res: *("`body.items`")|top
+    }
+  }
+
+  entity: secret: {
+    path: "/event-webhooks/{event_webhook_id}/secrets": {
+      op: create: method: *POST
+    }
+    path: "/event-webhooks/{event_webhook_id}/secrets/{event_webhook_secret_id}": {
+      rename: param: "event_webhook_secret_id": *"id"
+      op: remove: method: *DELETE
+    }
+  }
+
+  entity: tag: {
+    path: "/tags": {
+      op: list: method: *GET
+      op: list: transform: res: *("`body.items`")|top
+    }
+    path: "/tags/{tag_id}": {
+      rename: param: "tag_id": *"id"
+      op: load: method: *GET
+    }
+  }
+
+  entity: tag_group: {
+    path: "/tag-groups": {
+      op: list: method: *GET
+      op: list: transform: res: *("`body.items`")|top
+    }
+    path: "/tag-groups/{tag_group_id}": {
+      rename: param: "tag_group_id": *"id"
+      op: load: method: *GET
+    }
+  }
+
+  entity: token: {
+    path: "/oauth2/token": {
+      op: create: method: *POST
+    }
+  }
+
+}

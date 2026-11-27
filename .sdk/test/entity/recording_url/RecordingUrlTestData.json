@@ -1,0 +1,51 @@
+{
+  "existing": {
+    "recording_url": {
+      "RECORDING_URL00": {
+        "expiryDateTime": "s32",
+        "fields": {},
+        "fileExtension": "s34",
+        "fileName": "s35",
+        "url": "s36",
+        "interaction_id": "INTERACTION01",
+        "id": "RECORDING_URL00"
+      },
+      "RECORDING_URL01": {
+        "expiryDateTime": "s64",
+        "fields": {},
+        "fileExtension": "s66",
+        "fileName": "s67",
+        "url": "s68",
+        "interaction_id": "INTERACTION01",
+        "id": "RECORDING_URL01"
+      },
+      "RECORDING_URL02": {
+        "expiryDateTime": "s96",
+        "fields": {},
+        "fileExtension": "s98",
+        "fileName": "s99",
+        "url": "s9a",
+        "interaction_id": "INTERACTION01",
+        "id": "RECORDING_URL02"
+      }
+    }
+  },
+  "new": {
+    "recording_url": {
+      "recording_url_ref01": {
+        "expiryDateTime": "sc8",
+        "fields": {},
+        "fileExtension": "sca",
+        "fileName": "scb",
+        "url": "scc"
+      }
+    }
+  },
+  "requests": {
+    "POST /interactions/{interaction_id}/recordings/urls": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

@@ -1,0 +1,109 @@
+# Entity: interaction_variable
+
+main: kit: entity: interaction_variable: {
+
+  alias: field: {}
+
+  fields: {
+    interactionVariable: {
+      h: "Interaction Variable"
+      n: "interactionVariable"
+      r: true
+      sh: "Name of the interaction variable to save."
+      t: "`$STRING`"
+    }
+    interactionVariableId: {
+      fo: "uuid"
+      h: "Interaction Variable Id"
+      n: "interactionVariableId"
+      r: true
+      sh: "Unique identifier for the interaction variable"
+      t: "`$STRING`"
+    }
+  }
+
+  name: "interaction_variable"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "interactionVariable"
+          ]
+          co: {
+            id: "POST /interactions/variables"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/interactions/variables"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "interactions"
+            }
+            {
+              lit: "variables"
+            }
+          ]
+          t: {
+            req: {
+              interactionVariable: "`reqdata.interaction_variable`"
+            }
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    list: {
+      name: "list"
+      points: [
+        {
+          co: {
+            id: "GET /interactions/variables"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            query: [
+              {
+                explode: true
+                k: "query"
+                n: "interaction_variable"
+                or: "interaction_variable"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/interactions/variables"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "interactions"
+            }
+            {
+              lit: "variables"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body.items`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}

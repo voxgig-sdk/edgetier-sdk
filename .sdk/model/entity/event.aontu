@@ -1,0 +1,44 @@
+# Entity: event
+
+main: kit: entity: event: {
+
+  alias: field: {}
+
+  name: "event"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: false
+          co: {
+            id: "POST /events"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/events"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "events"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+  fields: {
+  }
+
+
+
+}

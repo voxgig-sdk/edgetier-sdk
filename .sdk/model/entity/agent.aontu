@@ -1,0 +1,417 @@
+# Entity: agent
+
+main: kit: entity: agent: {
+
+  alias: field: {}
+
+  fields: {
+    agentId: {
+      fo: "uuid"
+      h: "Agent Id"
+      n: "agentId"
+      op: {
+        list: {
+          req: true
+          type: "`$STRING`"
+        }
+      }
+      r: false
+      t: "`$STRING`"
+    }
+    agentState: {
+      h: "Agent State"
+      n: "agentState"
+      r: false
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    agentStateId: {
+      h: "Agent State Id"
+      n: "agentStateId"
+      r: false
+      sh: "ID of the newly assigned agent state."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    agentStateUpdateDateTime: {
+      fo: "date-time"
+      h: "Agent State Update Date Time"
+      n: "agentStateUpdateDateTime"
+      r: false
+      sh: "Time of the latest agent state change."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    clientId: {
+      fo: "uuid"
+      h: "Client Id"
+      n: "clientId"
+      op: {
+        list: {
+          req: true
+          type: "`$STRING`"
+        }
+      }
+      r: false
+      t: "`$STRING`"
+    }
+    email: {
+      fo: "email"
+      h: "Email"
+      n: "email"
+      op: {
+        list: {
+          req: true
+          type: "`$STRING`"
+        }
+      }
+      r: false
+      sh: "Email of the agent."
+      t: "`$STRING`"
+    }
+    externalReference: {
+      h: "External Reference"
+      n: "externalReference"
+      op: {
+        create: {
+          req: true
+          type: "`$OBJECT`"
+        }
+        list: {
+          req: true
+          type: "`$OBJECT`"
+        }
+      }
+      r: false
+      sh: "Agent information coming from the external integration."
+      t: "`$OBJECT`"
+    }
+    isBot: {
+      h: "Is Bot"
+      n: "isBot"
+      r: false
+      sh: "Whether the agent is a bot."
+      t: "`$BOOLEAN`"
+    }
+    lastLoginDateTime: {
+      fo: "date-time"
+      h: "Last Login Date Time"
+      n: "lastLoginDateTime"
+      r: false
+      sh: "Last time the agent logged in."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    name: {
+      h: "Name"
+      n: "name"
+      r: false
+      sh: "Name of the agent."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    tags: {
+      h: "Tags"
+      n: "tags"
+      r: false
+      sh: "Tags associated to an agent."
+      t: "`$ARRAY`"
+    }
+    userId: {
+      h: "User Id"
+      n: "userId"
+      r: false
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+  }
+
+  id: {
+    field: "agentId"
+    name: "id"
+  }
+
+  name: "agent"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "email"
+            "externalReference"
+            "name"
+            "tags"
+          ]
+          co: {
+            id: "POST /agents"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/agents"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "agents"
+            }
+          ]
+          t: {
+            req: {
+              email: "`reqdata.email`"
+              externalReference: "`reqdata.external_reference`"
+              name: "`reqdata.name`"
+              tags: "`reqdata.tag`"
+            }
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    list: {
+      name: "list"
+      points: [
+        {
+          co: {
+            id: "GET /agents"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            query: [
+              {
+                explode: true
+                k: "query"
+                n: "cursor"
+                or: "cursor"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                explode: true
+                k: "query"
+                n: "email"
+                or: "email"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                explode: true
+                k: "query"
+                n: "external_reference"
+                or: "external_reference"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                explode: true
+                k: "query"
+                n: "interaction_end_date_time"
+                or: "interaction_end_date_time"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                explode: true
+                k: "query"
+                n: "interaction_start_date_time"
+                or: "interaction_start_date_time"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                ex: 10
+                explode: true
+                k: "query"
+                n: "limit"
+                or: "limit"
+                r: false
+                style: "form"
+                t: "`$INTEGER`"
+              }
+              {
+                ex: "email.asc"
+                explode: true
+                k: "query"
+                n: "order_by"
+                or: "order_by"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/agents"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "agents"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body.items`"
+          }
+        }
+      ]
+    }
+    load: {
+      name: "load"
+      points: [
+        {
+          co: {
+            id: "GET /agents/{agent_id}"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "id"
+                or: "agent_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/agents/{agent_id}"
+          q: {
+            exist: [
+              "id"
+            ]
+          }
+          r: {
+            param: {
+              agent_id: "id"
+            }
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "agents"
+            }
+            {
+              var: "id"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    update: {
+      name: "update"
+      points: [
+        {
+          bf: [
+            "email"
+            "externalReference"
+            "name"
+            "tags"
+          ]
+          co: {
+            id: "PATCH /agents/{agent_id}"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "id"
+                or: "agent_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "PATCH"
+          o: "/agents/{agent_id}"
+          q: {
+            exist: [
+              "id"
+            ]
+          }
+          r: {
+            param: {
+              agent_id: "id"
+            }
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "agents"
+            }
+            {
+              var: "id"
+            }
+          ]
+          t: {
+            req: {
+              email: "`reqdata.email`"
+              externalReference: "`reqdata.external_reference`"
+              name: "`reqdata.name`"
+              tags: "`reqdata.tag`"
+            }
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}

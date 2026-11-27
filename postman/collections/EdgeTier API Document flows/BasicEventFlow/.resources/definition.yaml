@@ -1,0 +1,4 @@
+$kind: collection
+id: "458ce9dc-4d6c-57f9-9252-8e57a057dcf0"
+description: "The `BasicEventFlow` flow of **event**."
+order: 3000

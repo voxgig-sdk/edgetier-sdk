@@ -1,0 +1,420 @@
+# Entity: interaction
+
+main: kit: entity: interaction: {
+
+  alias: field: {}
+
+  fields: {
+    agentId: {
+      fo: "uuid"
+      h: "Agent Id"
+      n: "agentId"
+      r: false
+      sh: "Agent that handled the interaction."
+      t: "`$STRING`"
+    }
+    blockedDateTime: {
+      fo: "date-time"
+      h: "Blocked Date Time"
+      n: "blockedDateTime"
+      r: false
+      sh: "Time at which an interaction entered a blocked or snoozed state."
+      t: "`$STRING`"
+    }
+    clientId: {
+      fo: "uuid"
+      h: "Client Id"
+      n: "clientId"
+      r: false
+      t: "`$STRING`"
+    }
+    contactId: {
+      fo: "uuid"
+      h: "Contact Id"
+      n: "contactId"
+      r: false
+      t: "`$STRING`"
+    }
+    contentCleaned: {
+      h: "Content Cleaned"
+      n: "contentCleaned"
+      r: false
+      t: "`$STRING`"
+    }
+    contentPlain: {
+      h: "Content Plain"
+      n: "contentPlain"
+      r: false
+      t: "`$STRING`"
+    }
+    endDateTime: {
+      fo: "date-time"
+      h: "End Date Time"
+      n: "endDateTime"
+      r: false
+      sh: "Time at which the interaction ended."
+      t: "`$STRING`"
+    }
+    enterQueueDateTime: {
+      fo: "date-time"
+      h: "Enter Queue Date Time"
+      n: "enterQueueDateTime"
+      r: false
+      sh: "Time at which the interaction entered the queue."
+      t: "`$STRING`"
+    }
+    exitQueueDateTime: {
+      fo: "date-time"
+      h: "Exit Queue Date Time"
+      n: "exitQueueDateTime"
+      r: false
+      sh: "Time at which the interaction exited the queue, and was routed to an agent or abandoned."
+      t: "`$STRING`"
+    }
+    externalReference: {
+      h: "External Reference"
+      n: "externalReference"
+      op: {
+        create: {
+          req: true
+          type: "`$STRING`"
+        }
+      }
+      r: false
+      sh: "JSON object containing enough information to match the interaction with the external system it is coming from."
+      t: "`$STRING`"
+    }
+    handleDateTime: {
+      fo: "date-time"
+      h: "Handle Date Time"
+      n: "handleDateTime"
+      r: false
+      sh: "Time at which the agent/bot finished handling the interaction."
+      t: "`$STRING`"
+    }
+    interactionId: {
+      fo: "uuid"
+      h: "Interaction Id"
+      n: "interactionId"
+      r: false
+      t: "`$STRING`"
+    }
+    interactionMessages: {
+      h: "Interaction Messages"
+      n: "interactionMessages"
+      r: false
+      sh: "Messages sent on an interaction."
+      t: "`$ARRAY`"
+    }
+    interactionMetrics: {
+      h: "Interaction Metrics"
+      n: "interactionMetrics"
+      r: false
+      sh: "Metrics associated to an interaction."
+      t: "`$ANY`"
+    }
+    interactionState: {
+      h: "Interaction State"
+      n: "interactionState"
+      r: false
+      t: "`$STRING`"
+    }
+    interactionType: {
+      h: "Interaction Type"
+      n: "interactionType"
+      op: {
+        create: {
+          req: true
+          type: "`$STRING`"
+        }
+      }
+      r: false
+      sh: "Whether the interaction is a call, chat email..."
+      t: "`$STRING`"
+    }
+    interactionVariableValues: {
+      h: "Interaction Variable Values"
+      n: "interactionVariableValues"
+      r: false
+      sh: "Values for interaction variables."
+      t: "`$ARRAY`"
+    }
+    languageIsoCode: {
+      h: "Language Iso Code"
+      n: "languageIsoCode"
+      r: false
+      sh: "Language ISO code of the interaction."
+      t: "`$STRING`"
+    }
+    senderEmail: {
+      h: "Sender Email"
+      n: "senderEmail"
+      r: false
+      sh: "Email address of the customer that submitted the interaction."
+      t: "`$STRING`"
+    }
+    senderName: {
+      h: "Sender Name"
+      n: "senderName"
+      r: false
+      sh: "Name of the customer that submitted the interaction."
+      t: "`$STRING`"
+    }
+    senderPhoneNumber: {
+      h: "Sender Phone Number"
+      n: "senderPhoneNumber"
+      r: false
+      sh: "Customer phone number"
+      t: "`$STRING`"
+    }
+    senderReference: {
+      h: "Sender Reference"
+      n: "senderReference"
+      r: false
+      sh: "Identifier of the customer that submitted the interaction."
+      t: "`$STRING`"
+    }
+    startDateTime: {
+      fo: "date-time"
+      h: "Start Date Time"
+      n: "startDateTime"
+      op: {
+        create: {
+          req: true
+          type: "`$STRING`"
+        }
+      }
+      r: false
+      sh: "Time at which the interaction started."
+      t: "`$STRING`"
+    }
+    subject: {
+      h: "Subject"
+      n: "subject"
+      op: {
+        create: {
+          req: true
+          type: "`$STRING`"
+        }
+      }
+      r: false
+      sh: "Email subject line or chat context."
+      t: "`$STRING`"
+    }
+    surveyedInteractionId: {
+      fo: "uuid"
+      h: "Surveyed Interaction Id"
+      n: "surveyedInteractionId"
+      r: false
+      sh: "For Survey interactions, parent interaction that started this survey."
+      t: "`$STRING`"
+    }
+    tags: {
+      h: "Tags"
+      n: "tags"
+      r: false
+      sh: "Tags associated to an interaction."
+      t: "`$OBJECT`"
+    }
+    url: {
+      h: "Url"
+      n: "url"
+      op: {
+        create: {
+          req: true
+          type: "`$STRING`"
+        }
+      }
+      r: false
+      sh: "URL from the external source."
+      t: "`$STRING`"
+    }
+  }
+
+  id: {
+    field: "interactionId"
+    name: "id"
+  }
+
+  name: "interaction"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "agentId"
+            "blockedDateTime"
+            "endDateTime"
+            "enterQueueDateTime"
+            "exitQueueDateTime"
+            "externalReference"
+            "handleDateTime"
+            "interactionMessages"
+            "interactionMetrics"
+            "interactionType"
+            "interactionVariableValues"
+            "languageIsoCode"
+            "senderEmail"
+            "senderName"
+            "senderPhoneNumber"
+            "senderReference"
+            "startDateTime"
+            "subject"
+            "surveyedInteractionId"
+            "tags"
+            "url"
+          ]
+          co: {
+            id: "POST /interactions"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/interactions"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "interactions"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    load: {
+      name: "load"
+      points: [
+        {
+          co: {
+            id: "GET /interactions/{interaction_id}"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "id"
+                or: "interaction_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/interactions/{interaction_id}"
+          q: {
+            exist: [
+              "id"
+            ]
+          }
+          r: {
+            param: {
+              interaction_id: "id"
+            }
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "interactions"
+            }
+            {
+              var: "id"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    update: {
+      name: "update"
+      points: [
+        {
+          bf: [
+            "agentId"
+            "blockedDateTime"
+            "endDateTime"
+            "enterQueueDateTime"
+            "exitQueueDateTime"
+            "externalReference"
+            "handleDateTime"
+            "interactionMessages"
+            "interactionMetrics"
+            "interactionType"
+            "interactionVariableValues"
+            "languageIsoCode"
+            "senderEmail"
+            "senderName"
+            "senderPhoneNumber"
+            "senderReference"
+            "startDateTime"
+            "subject"
+            "surveyedInteractionId"
+            "tags"
+            "url"
+          ]
+          co: {
+            id: "PATCH /interactions/{interaction_id}"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "id"
+                or: "interaction_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "PATCH"
+          o: "/interactions/{interaction_id}"
+          q: {
+            exist: [
+              "id"
+            ]
+          }
+          r: {
+            param: {
+              interaction_id: "id"
+            }
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "interactions"
+            }
+            {
+              var: "id"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}

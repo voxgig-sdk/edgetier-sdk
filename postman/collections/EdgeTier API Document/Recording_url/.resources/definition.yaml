@@ -1,0 +1,13 @@
+$kind: collection
+id: "916c5dc0-ab76-5c25-bdd5-80a5490af50f"
+description: |-
+  The **recording_url** entity, which belongs to a interaction. Its requests address one record by `{{recording_url_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `expiryDateTime` | string |  |  |
+  | `fields` | object |  |  |
+  | `fileExtension` | string | yes |  |
+  | `fileName` | string |  |  |
+  | `url` | string |  |  |
+order: 9000

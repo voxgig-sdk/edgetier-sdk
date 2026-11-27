@@ -1,0 +1,52 @@
+{
+  "existing": {
+    "token": {
+      "TOKEN00": {
+        "access_token": "s3c",
+        "client_id": "CLIENT01",
+        "client_secret": "s3e",
+        "expires_in": "s3f",
+        "grant_type": "s40",
+        "token_type": "s41",
+        "id": "TOKEN00"
+      },
+      "TOKEN01": {
+        "access_token": "s78",
+        "client_id": "CLIENT01",
+        "client_secret": "s7a",
+        "expires_in": "s7b",
+        "grant_type": "s7c",
+        "token_type": "s7d",
+        "id": "TOKEN01"
+      },
+      "TOKEN02": {
+        "access_token": "sb4",
+        "client_id": "CLIENT01",
+        "client_secret": "sb6",
+        "expires_in": "sb7",
+        "grant_type": "sb8",
+        "token_type": "sb9",
+        "id": "TOKEN02"
+      }
+    }
+  },
+  "new": {
+    "token": {
+      "token_ref01": {
+        "access_token": "sf0",
+        "client_id": "CLIENT01",
+        "client_secret": "sf2",
+        "expires_in": "sf3",
+        "grant_type": "sf4",
+        "token_type": "sf5"
+      }
+    }
+  },
+  "requests": {
+    "POST /oauth2/token": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

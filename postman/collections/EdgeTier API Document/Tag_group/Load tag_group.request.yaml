@@ -1,0 +1,15 @@
+$kind: http-request
+id: "5337390e-7a2c-5ac4-a6e7-8905578dda47"
+description: |-
+  The `load` operation of **tag_group**.
+
+  SDK: `client.TagGroup().load({ id: "example_id" })`
+url: "{{base}}/tag-groups/:tag_group_id"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: tag_group_id
+    value: "{{tag_group_id}}"
+    description: The tag_group this request addresses.
+order: 2000

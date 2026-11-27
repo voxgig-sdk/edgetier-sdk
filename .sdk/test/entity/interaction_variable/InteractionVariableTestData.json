@@ -1,0 +1,41 @@
+{
+  "existing": {
+    "interaction_variable": {
+      "INTERACTION_VARIABLE00": {
+        "interactionVariable": "s14",
+        "interactionVariableId": "s15",
+        "id": "INTERACTION_VARIABLE00"
+      },
+      "INTERACTION_VARIABLE01": {
+        "interactionVariable": "s28",
+        "interactionVariableId": "s29",
+        "id": "INTERACTION_VARIABLE01"
+      },
+      "INTERACTION_VARIABLE02": {
+        "interactionVariable": "s3c",
+        "interactionVariableId": "s3d",
+        "id": "INTERACTION_VARIABLE02"
+      }
+    }
+  },
+  "new": {
+    "interaction_variable": {
+      "interaction_variable_ref01": {
+        "interactionVariable": "s50",
+        "interactionVariableId": "s51"
+      }
+    }
+  },
+  "requests": {
+    "POST /interactions/variables": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /interactions/variables": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

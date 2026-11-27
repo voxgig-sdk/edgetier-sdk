@@ -1,0 +1,288 @@
+# Entity: event_webhook
+
+main: kit: entity: event_webhook: {
+
+  alias: field: {}
+
+  fields: {
+    contactEmailAddress: {
+      fo: "email"
+      h: "Contact Email Address"
+      n: "contactEmailAddress"
+      r: false
+      sh: "Developer contact address for webhook degradations."
+      t: [
+        "`$ONE`"
+        [
+          "`$STRING`"
+          "`$NULL`"
+        ]
+      ]
+    }
+    createDateTime: {
+      fo: "date-time"
+      h: "Create Date Time"
+      n: "createDateTime"
+      r: false
+      sh: "When the webhook registration was created."
+      t: "`$STRING`"
+    }
+    eventWebhookId: {
+      fo: "uuid"
+      h: "Event Webhook Id"
+      n: "eventWebhookId"
+      r: false
+      sh: "Unique identifier for the webhook."
+      t: "`$STRING`"
+    }
+    isEnabled: {
+      h: "Is Enabled"
+      n: "isEnabled"
+      r: false
+      sh: "Whether EdgeTier should publish to this webhook."
+      t: "`$BOOLEAN`"
+    }
+    topics: {
+      h: "Topics"
+      n: "topics"
+      r: false
+      sh: "Which events are in the subscription."
+      t: "`$ARRAY`"
+    }
+    updateDateTime: {
+      fo: "date-time"
+      h: "Update Date Time"
+      n: "updateDateTime"
+      r: false
+      sh: "When the webhook registration was last updated."
+      t: "`$STRING`"
+    }
+    url: {
+      fo: "uri"
+      h: "Url"
+      n: "url"
+      op: {
+        list: {
+          req: false
+          type: "`$STRING`"
+        }
+        update: {
+          req: false
+          type: "`$STRING`"
+        }
+      }
+      r: true
+      sh: "HTTPS endpoint that will receive broadcast events."
+      t: "`$STRING`"
+    }
+  }
+
+  id: {
+    field: "eventWebhookId"
+    name: "id"
+  }
+
+  name: "event_webhook"
+  op: {
+    create: {
+      name: "create"
+      points: [
+        {
+          bf: [
+            "contactEmailAddress"
+            "isEnabled"
+            "topics"
+            "url"
+          ]
+          co: {
+            id: "POST /event-webhooks"
+            source: "openapi3"
+            version: 2
+          }
+          m: "POST"
+          o: "/event-webhooks"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "event-webhooks"
+            }
+          ]
+          t: {
+            req: {
+              contactEmailAddress: "`reqdata.contact_email_address`"
+              isEnabled: "`reqdata.is_enabled`"
+              topics: "`reqdata.topic`"
+              url: "`reqdata.url`"
+            }
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    list: {
+      name: "list"
+      points: [
+        {
+          co: {
+            id: "GET /event-webhooks"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            query: [
+              {
+                explode: true
+                k: "query"
+                n: "cursor"
+                or: "cursor"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                ex: 10
+                explode: true
+                k: "query"
+                n: "limit"
+                or: "limit"
+                r: false
+                style: "form"
+                t: "`$INTEGER`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/event-webhooks"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "event-webhooks"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body.items`"
+          }
+        }
+      ]
+    }
+    remove: {
+      name: "remove"
+      points: [
+        {
+          co: {
+            id: "DELETE /event-webhooks/{event_webhook_id}"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "id"
+                or: "event_webhook_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "DELETE"
+          o: "/event-webhooks/{event_webhook_id}"
+          q: {
+            exist: [
+              "id"
+            ]
+          }
+          r: {
+            param: {
+              event_webhook_id: "id"
+            }
+          }
+          s: [
+            {
+              lit: "event-webhooks"
+            }
+            {
+              var: "id"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+    update: {
+      name: "update"
+      points: [
+        {
+          bf: [
+            "contactEmailAddress"
+            "isEnabled"
+            "topics"
+            "url"
+          ]
+          co: {
+            id: "PATCH /event-webhooks/{event_webhook_id}"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "id"
+                or: "event_webhook_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "PATCH"
+          o: "/event-webhooks/{event_webhook_id}"
+          q: {
+            exist: [
+              "id"
+            ]
+          }
+          r: {
+            param: {
+              event_webhook_id: "id"
+            }
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "event-webhooks"
+            }
+            {
+              var: "id"
+            }
+          ]
+          t: {
+            req: {
+              contactEmailAddress: "`reqdata.contact_email_address`"
+              isEnabled: "`reqdata.is_enabled`"
+              topics: "`reqdata.topic`"
+              url: "`reqdata.url`"
+            }
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}

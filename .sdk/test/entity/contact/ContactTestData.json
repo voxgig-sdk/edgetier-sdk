@@ -1,0 +1,52 @@
+{
+  "existing": {
+    "contact": {
+      "CONTACT00": {
+        "clientId": "s3c",
+        "contactId": "s3d",
+        "contactName": "s3e",
+        "emailAddress": "s3f",
+        "externalReference": "s40",
+        "phoneNumber": "s41",
+        "id": "CONTACT00"
+      },
+      "CONTACT01": {
+        "clientId": "s78",
+        "contactId": "s79",
+        "contactName": "s7a",
+        "emailAddress": "s7b",
+        "externalReference": "s7c",
+        "phoneNumber": "s7d",
+        "id": "CONTACT01"
+      },
+      "CONTACT02": {
+        "clientId": "sb4",
+        "contactId": "sb5",
+        "contactName": "sb6",
+        "emailAddress": "sb7",
+        "externalReference": "sb8",
+        "phoneNumber": "sb9",
+        "id": "CONTACT02"
+      }
+    }
+  },
+  "new": {
+    "contact": {
+      "contact_ref01": {
+        "clientId": "sf0",
+        "contactId": "sf1",
+        "contactName": "sf2",
+        "emailAddress": "sf3",
+        "externalReference": "sf4",
+        "phoneNumber": "sf5"
+      }
+    }
+  },
+  "requests": {
+    "GET /contacts/{contact_id}": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

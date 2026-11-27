@@ -1,0 +1,77 @@
+{
+  "existing": {
+    "tag_group": {
+      "TAG_GROUP00": {
+        "defaultExternalTagValue": "s6e",
+        "filtersLastUpdateDateTime": "s6f",
+        "isCommonFilter": true,
+        "isExternalEnabled": false,
+        "isTagGroupExternalForMessagesEnabled": true,
+        "isUnaryForAgents": false,
+        "isUnaryForInteractions": true,
+        "tagFilters": [],
+        "tagGroup": "s76",
+        "tagGroupId": "s77",
+        "tagGroupType": "s78",
+        "id": "TAG_GROUP00"
+      },
+      "TAG_GROUP01": {
+        "defaultExternalTagValue": "sdc",
+        "filtersLastUpdateDateTime": "sdd",
+        "isCommonFilter": true,
+        "isExternalEnabled": false,
+        "isTagGroupExternalForMessagesEnabled": true,
+        "isUnaryForAgents": false,
+        "isUnaryForInteractions": true,
+        "tagFilters": [],
+        "tagGroup": "se4",
+        "tagGroupId": "se5",
+        "tagGroupType": "se6",
+        "id": "TAG_GROUP01"
+      },
+      "TAG_GROUP02": {
+        "defaultExternalTagValue": "s14a",
+        "filtersLastUpdateDateTime": "s14b",
+        "isCommonFilter": true,
+        "isExternalEnabled": false,
+        "isTagGroupExternalForMessagesEnabled": true,
+        "isUnaryForAgents": false,
+        "isUnaryForInteractions": true,
+        "tagFilters": [],
+        "tagGroup": "s152",
+        "tagGroupId": "s153",
+        "tagGroupType": "s154",
+        "id": "TAG_GROUP02"
+      }
+    }
+  },
+  "new": {
+    "tag_group": {
+      "tag_group_ref01": {
+        "defaultExternalTagValue": "s1b8",
+        "filtersLastUpdateDateTime": "s1b9",
+        "isCommonFilter": true,
+        "isExternalEnabled": false,
+        "isTagGroupExternalForMessagesEnabled": true,
+        "isUnaryForAgents": false,
+        "isUnaryForInteractions": true,
+        "tagFilters": [],
+        "tagGroup": "s1c0",
+        "tagGroupId": "s1c1",
+        "tagGroupType": "s1c2"
+      }
+    }
+  },
+  "requests": {
+    "GET /tag-groups": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    },
+    "GET /tag-groups/{tag_group_id}": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

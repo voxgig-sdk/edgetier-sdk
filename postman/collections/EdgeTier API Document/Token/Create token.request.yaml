@@ -1,0 +1,30 @@
+$kind: http-request
+id: "81e7aaf9-b5f8-51b7-ad52-e7d38380b23c"
+description: |-
+  The `create` operation of **token**.
+
+  SDK: `client.Token().create({ client_id: "example", client_secret: "example", grant_type: "example" })`
+url: "{{base}}/oauth2/token"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "client_id": "example",
+      "client_secret": "example",
+      "grant_type": "client_credentials"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("token_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 1000

@@ -1,0 +1,42 @@
+# Guide
+
+@"@voxgig/apidef/model/guide.aontu"
+
+@"./base-guide.aontu"
+
+
+
+
+# EDGETIER'S RESOURCES. The definition names a schema for nearly every answer,
+# so the heuristic finds the resources itself. Two corrections, both filed
+# against apidef:
+#
+# - Webhook secrets: the list answers `EventWebhookSecret` records and the
+#   create answers `EventWebhookSecretCreated` (the same record plus the
+#   one-time secret), so the methods of one path landed on two entities,
+#   `event_webhook_secret` (list) and `secret` (create, remove). One entity
+#   holds all three (apidef #248).
+#
+# - Recordings: the two POST routes under an interaction were modelled as
+#   `$action`s of the interaction's create, typed as an `Interaction`. A
+#   recording is a record of its own (`recordingId`), and the pre-signed
+#   upload URL is a separate answer, so each gets an entity (apidef #263).
+#   `recording` is typed from its request alone until a create's 201
+#   answer adds fields (apidef #264).
+
+guide: entity: secret: active: false
+
+guide: entity: event_webhook_secret: path: "/event-webhooks/{event_webhook_id}/secrets": op: create: method: POST
+
+guide: entity: event_webhook_secret: path: "/event-webhooks/{event_webhook_id}/secrets/{event_webhook_secret_id}": {
+  rename: param: "event_webhook_secret_id": "id"
+  op: remove: method: DELETE
+}
+
+guide: entity: interaction: path: "/interactions/{interaction_id}/recordings": active: false
+
+guide: entity: interaction: path: "/interactions/{interaction_id}/recordings/urls": active: false
+
+guide: entity: recording: path: "/interactions/{interaction_id}/recordings": op: create: method: POST
+
+guide: entity: recording_url: path: "/interactions/{interaction_id}/recordings/urls": op: create: method: POST

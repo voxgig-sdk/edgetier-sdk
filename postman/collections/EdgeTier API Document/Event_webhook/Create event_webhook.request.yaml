@@ -1,0 +1,35 @@
+$kind: http-request
+id: e6838f94-7897-5653-8327-b56da41d1c84
+description: |-
+  The `create` operation of **event_webhook**.
+
+  SDK: `client.EventWebhook().create({ url: "example" })`
+url: "{{base}}/event-webhooks"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "url": "https://example.com",
+      "isEnabled": true,
+      "contactEmailAddress": null,
+      "topics": [
+        "contact.*",
+        "interaction.created",
+        "interaction.updated"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = (() => { try { return pm.response.json() } catch (e) { return null } })()
+      const at = (rec, path) => path.split(".").reduce((n, k) => null == n ? n : n[k], rec)
+      const rec = body
+      if (pm.response.code < 300 && null != rec) {
+        if (null != at(rec, "id")) pm.collectionVariables.set("event_webhook_id", String(at(rec, "id")))
+      }
+    language: text/javascript
+order: 2000

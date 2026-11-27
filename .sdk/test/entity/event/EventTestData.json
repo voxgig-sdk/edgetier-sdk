@@ -1,0 +1,27 @@
+{
+  "existing": {
+    "event": {
+      "EVENT00": {
+        "id": "EVENT00"
+      },
+      "EVENT01": {
+        "id": "EVENT01"
+      },
+      "EVENT02": {
+        "id": "EVENT02"
+      }
+    }
+  },
+  "new": {
+    "event": {
+      "event_ref01": {}
+    }
+  },
+  "requests": {
+    "POST /events": {
+      "provenance": "operation-contract",
+      "version": 2,
+      "source": "openapi3"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# BasicRecordingFlow
+
+main: kit: flow: BasicRecordingFlow:
+{
+  entity: "recording",
+  kind: "basic",
+  name: "BasicRecordingFlow",
+  step: [
+    {
+      i: {
+        ref: "recording_ref01"
+      }
+
+      m: {
+        interaction_id: "interaction01"
+      }
+
+      o: "create"
+    }
+  ],
+  "key$": "BasicRecordingFlow"
+}

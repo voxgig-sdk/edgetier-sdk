@@ -1,0 +1,30 @@
+# BasicInteractionVariableFlow
+
+main: kit: flow: BasicInteractionVariableFlow:
+{
+  entity: "interaction_variable",
+  kind: "basic",
+  name: "BasicInteractionVariableFlow",
+  step: [
+    {
+      i: {
+        ref: "interaction_variable_ref01"
+      }
+
+      o: "create"
+    }
+
+    {
+      o: "list",
+      v: [
+        {
+          apply: "ItemExists",
+          def: {
+            ref: "interaction_variable_ref01"
+          }
+        }
+      ]
+    }
+  ],
+  "key$": "BasicInteractionVariableFlow"
+}

@@ -1,0 +1,15 @@
+$kind: http-request
+id: f12e0f22-01b3-5da5-802a-e3fdbf88f3da
+description: |-
+  The `load` operation of **tag**.
+
+  SDK: `client.Tag().load({ id: "example_id" })`
+url: "{{base}}/tags/:tag_id"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: tag_id
+    value: "{{tag_id}}"
+    description: The tag this request addresses.
+order: 2000

@@ -1,0 +1,179 @@
+# Entity: tag
+
+main: kit: entity: tag: {
+
+  alias: field: {}
+
+  fields: {
+    tag: {
+      h: "Tag"
+      n: "tag"
+      r: false
+      sh: "Name of the tag."
+      t: "`$STRING`"
+    }
+    tagGroup: {
+      h: "Tag Group"
+      n: "tagGroup"
+      r: false
+      sh: "Name of the group the tag belongs to."
+      t: "`$STRING`"
+    }
+    tagGroupId: {
+      fo: "uuid"
+      h: "Tag Group Id"
+      n: "tagGroupId"
+      r: false
+      sh: "ID of the group the tag belongs to."
+      t: "`$STRING`"
+    }
+    tagId: {
+      fo: "uuid"
+      h: "Tag Id"
+      n: "tagId"
+      r: false
+      sh: "Unique identifier for the tag."
+      t: "`$STRING`"
+    }
+  }
+
+  id: {
+    field: "tagId"
+    name: "id"
+  }
+
+  name: "tag"
+  op: {
+    list: {
+      name: "list"
+      points: [
+        {
+          co: {
+            id: "GET /tags"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            query: [
+              {
+                explode: true
+                k: "query"
+                n: "cursor"
+                or: "cursor"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                ex: 10
+                explode: true
+                k: "query"
+                n: "limit"
+                or: "limit"
+                r: false
+                style: "form"
+                t: "`$INTEGER`"
+              }
+              {
+                explode: true
+                k: "query"
+                n: "tag_group_id"
+                or: "tag_group_id"
+                r: false
+                style: "form"
+                t: "`$STRING`"
+              }
+              {
+                explode: true
+                k: "query"
+                n: "tag_group_type"
+                or: "tag_group_type"
+                r: false
+                style: "form"
+                t: "`$ARRAY`"
+              }
+              {
+                explode: true
+                k: "query"
+                n: "tag_id"
+                or: "tag_id"
+                r: false
+                style: "form"
+                t: "`$ARRAY`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/tags"
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "tags"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body.items`"
+          }
+        }
+      ]
+    }
+    load: {
+      name: "load"
+      points: [
+        {
+          co: {
+            id: "GET /tags/{tag_id}"
+            source: "openapi3"
+            version: 2
+          }
+          g: {
+            params: [
+              {
+                k: "param"
+                n: "id"
+                or: "tag_id"
+                r: true
+                t: "`$STRING`"
+              }
+            ]
+          }
+          m: "GET"
+          o: "/tags/{tag_id}"
+          q: {
+            exist: [
+              "id"
+            ]
+          }
+          r: {
+            param: {
+              tag_id: "id"
+            }
+          }
+          rs: {
+            kind: "json"
+            media: "application/json"
+          }
+          s: [
+            {
+              lit: "tags"
+            }
+            {
+              var: "id"
+            }
+          ]
+          t: {
+            req: "`reqdata`"
+            res: "`body`"
+          }
+        }
+      ]
+    }
+  }
+
+
+
+}
