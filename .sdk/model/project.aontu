@@ -29,10 +29,11 @@
 # regenerated in full from the toolchain:
 #
 #   main: kit: copies: 'overwrite'
-# outreach1 standard (2026-11-27): std8 targets plus postman, the standard
-# features (including secrets) and a branded GitHub Pages documentation site.
-# EdgeTier runs a read-only MCP server of its own; go-mcp stays on, as every
-# outreach1 build has it, and it can also write.
+# Build set (2026-11-27): TypeScript, Python, Go, PHP, Ruby and Lua, the Go
+# CLI and MCP server, Postman collections, the standard features (including
+# secrets) and a branded GitHub Pages documentation site. go-mcp serves list
+# and load over EdgeTier's REST API; its write tools stay off, the default
+# (main: kit: target: 'go-mcp': tool: write: true would add them).
 main: kit: doc: edition: 'github-pages': active: true
 # GitHub Pages is enabled for this repository, so generated documentation
 # may link the site.
