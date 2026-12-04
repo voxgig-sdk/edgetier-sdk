@@ -7,6 +7,18 @@
 
 
 
+# SECURITY. The definition declares no security scheme, though every route
+# but the token exchange needs the bearer token POST /oauth2/token returns
+# (EdgeTier's API how-tos: `Authorization: "Bearer <your-token>"`). The guide
+# declares it, so the model's `auth` is true and the client sends the key it
+# is given as that token. It is a plain bearer scheme, not an oauth2
+# client-credentials flow: sdkgen's exchange sends the client id and secret as
+# HTTP Basic with a form body (RFC 6749 2.3.1), and EdgeTier's token route
+# takes them as JSON fields, so the token is bought with Token().create.
+
+guide: security: bearer: { type: 'http', scheme: 'bearer' }
+
+
 # EDGETIER'S RESOURCES. The definition names a schema for nearly every answer,
 # so the heuristic finds the resources itself. Two corrections, both filed
 # against apidef:

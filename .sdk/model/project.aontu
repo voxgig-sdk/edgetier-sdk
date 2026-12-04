@@ -53,12 +53,6 @@ main: kit: doc: style: color: {
   darkBackground: '#0d1226'
   darkText: '#f8f9fa'
 }
-# EdgeTier's definition declares no security scheme, though every route but
-# the token exchange needs the bearer token POST /oauth2/token returns
-# (their API how-tos: `Authorization: "Bearer <your-token>"`). Without this
-# the SDK is built for a public API and places no credential (sdkgen
-# docs/reference/api.md, isAuthActive).
-main: kit: config: auth: { active: true, prefix: 'Bearer' }
 # Published package names, declared so a change in the generator's naming
 # rule cannot rename a released package.
 main: kit: target: ts: publish: registry: package: '@voxgig-sdk/edgetier-sdk'
