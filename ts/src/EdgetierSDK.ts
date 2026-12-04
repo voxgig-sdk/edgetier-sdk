@@ -23,9 +23,11 @@ import type { Context, Feature } from './types'
 import { config } from './Config'
 import { EdgetierEntityBase } from './EdgetierEntityBase'
 import { Utility } from './utility/Utility'
-import { unreadableBody } from './utility/ResultBodyUtility'
+import { noBody, unreadableBody } from './utility/ResultBodyUtility'
+import { headerValue, isBinaryResponse } from './utility/MediaUtility'
 import { abortError } from './utility/MakeRequestUtility'
 import { allowed } from './utility/PrepareMethodUtility'
+import { BinarySource, binary } from './utility/BinaryUtility'
 
 
 import { BaseFeature } from './feature/base/BaseFeature'
@@ -39,8 +41,8 @@ const stdutil = new Utility()
 // A request's outcome: ok is false alone on an error with no response, so a
 // caller narrowing on it reaches the status and the data.
 type DirectResult =
-  | { ok: false, err: any, status?: undefined, headers?: undefined, data?: undefined }
-  | { ok: boolean, status: number, headers: any, data: any, err?: any }
+  | { ok: false, err: any, status?: undefined, headers?: undefined, data?: undefined, text?: undefined }
+  | { ok: boolean, status: number, headers: any, data: any, text?: string, err?: any }
 
 
 class EdgetierSDK {
@@ -51,6 +53,9 @@ class EdgetierSDK {
   _rootctx: Context
   _secrets?: any
 
+
+  // Builds the file sources a binary field or a raw body takes.
+  binary = binary
 
   constructor(options?: any) {
 
@@ -92,23 +97,30 @@ class EdgetierSDK {
     const extend = this._options.extend || []
 
     const featureorder = getpath(this._options, '__derived__.featureorder') || []
+    const placed = new Set()
     for (const fname of featureorder) {
       const fopts = this._options.feature[fname] || {}
       if (fopts.active) {
         // An active name with no generated class is legal when an
         // extend-supplied instance carries that name (station's adopt
-        // path): the instance is added below, positioned by its own
-        // __after__ entry, so skip it here rather than fail construction.
-        if (!this._rootctx.config.hasFeature(fname) &&
-          extend.some((f: any) => fname === f.name)) {
+        // path): the instance takes the slot the order gives its name.
+        const carried = this._rootctx.config.hasFeature(fname) ? undefined :
+          extend.find((f: any) => fname === f.name)
+        if (null != carried) {
+          placed.add(carried)
+          featureAdd(this._rootctx, carried)
           continue
         }
         featureAdd(this._rootctx, this._rootctx.config.makeFeature(fname))
       }
     }
 
+    // An extend feature is active by its option, else by its own flag.
     for (let f of extend) {
-      featureAdd(this._rootctx, f)
+      const fa = this._options.feature[f.name]?.active
+      if (!placed.has(f) && (true === fa || (null == fa && true === f.active))) {
+        featureAdd(this._rootctx, f)
+      }
     }
 
     for (let f of this._features) {
@@ -268,15 +280,12 @@ if (null != this._secrets) {
       // zero content-length must skip JSON parsing — fetched.json() would
       // throw `Unexpected end of JSON input` on an empty body.
       const headers = fetched.headers
-      const contentLength = headers && 'function' === typeof headers.get
-        ? headers.get('content-length')
-        : (headers || {})['content-length']
-      const noBody = 204 === status || 304 === status || '0' === String(contentLength)
+      const empty = noBody(status, headers)
 
       let json: any = undefined
+      let text: any = empty ? '' : undefined
       let err: any = undefined
-      if (!noBody) {
-        let text: any = undefined
+      if (!empty) {
         try {
           const raw: any = fetched
           if ('function' === typeof raw.text) {
@@ -291,19 +300,25 @@ if (null != this._secrets) {
           if ('SyntaxError' !== parseErr?.name) {
             throw parseErr
           }
+          text = text ?? parseErr.text
           err = unreadableBody(ctx, {
-            status, headers, text: text ?? parseErr.text, sent: fetchdef.headers,
+            status, headers, text, sent: fetchdef.headers,
             failed: 200 <= status && status < 300 ? undefined :
               ctx.error('request_status', 'request: ' + status + ': ' + fetched.statusText),
           })
         }
       }
 
+      // Bytes are not text: decoding them would invent characters.
+      const verbatim = 'string' === typeof text &&
+        !isBinaryResponse(undefined, headerValue(headers, 'content-type'))
+
       return {
         ok: null == err && status >= 200 && status < 300,
         status,
         headers: fetched.headers,
         data: json,
+        ...(verbatim ? { text } : {}),
         ...(null == err ? {} : { err: utility.clean(ctx, err) }),
       }
     }
@@ -344,7 +359,10 @@ if (null != this._secrets) {
       const err: any = new Error('EdgetierSDK: graphql: ' +
         (first.message || 'graphql error'))
       err.graphql = errors
-      return { ok: false, status: res.status, headers: res.headers, err, data: res.data }
+      return {
+        ok: false, status: res.status, headers: res.headers, err, data: res.data,
+        ...(null == res.text ? {} : { text: res.text }),
+      }
     }
 
     return res
@@ -353,8 +371,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.Agent().list()` / `client.Agent().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   Agent(entopts?: Record<string, any>) {
     const self = this
     return new AgentEntity(self, entopts)
@@ -362,8 +380,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.Contact().list()` / `client.Contact().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   Contact(entopts?: Record<string, any>) {
     const self = this
     return new ContactEntity(self, entopts)
@@ -371,8 +389,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.Event().list()` / `client.Event().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   Event(entopts?: Record<string, any>) {
     const self = this
     return new EventEntity(self, entopts)
@@ -380,8 +398,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.EventWebhook().list()` / `client.EventWebhook().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   EventWebhook(entopts?: Record<string, any>) {
     const self = this
     return new EventWebhookEntity(self, entopts)
@@ -389,8 +407,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.EventWebhookSecret().list()` / `client.EventWebhookSecret().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   EventWebhookSecret(entopts?: Record<string, any>) {
     const self = this
     return new EventWebhookSecretEntity(self, entopts)
@@ -398,8 +416,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.Interaction().list()` / `client.Interaction().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   Interaction(entopts?: Record<string, any>) {
     const self = this
     return new InteractionEntity(self, entopts)
@@ -407,8 +425,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.InteractionVariable().list()` / `client.InteractionVariable().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   InteractionVariable(entopts?: Record<string, any>) {
     const self = this
     return new InteractionVariableEntity(self, entopts)
@@ -416,8 +434,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.Recording().list()` / `client.Recording().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   Recording(entopts?: Record<string, any>) {
     const self = this
     return new RecordingEntity(self, entopts)
@@ -425,8 +443,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.RecordingUrl().list()` / `client.RecordingUrl().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   RecordingUrl(entopts?: Record<string, any>) {
     const self = this
     return new RecordingUrlEntity(self, entopts)
@@ -434,8 +452,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.Tag().list()` / `client.Tag().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   Tag(entopts?: Record<string, any>) {
     const self = this
     return new TagEntity(self, entopts)
@@ -443,8 +461,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.TagGroup().list()` / `client.TagGroup().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   TagGroup(entopts?: Record<string, any>) {
     const self = this
     return new TagGroupEntity(self, entopts)
@@ -452,8 +470,8 @@ if (null != this._secrets) {
 
 
   // Entity access: `client.Token().list()` / `client.Token().load({ id })`.
-  // The argument is the entity OPTIONS object (passed to the entity
-  // constructor as entopts), not initial entity data.
+  // The argument holds the entity option `active` and, under any other
+  // name, the match the entity starts with: a parent path parameter.
   Token(entopts?: Record<string, any>) {
     const self = this
     return new TokenEntity(self, entopts)
@@ -513,9 +531,11 @@ export {
 
 
   BaseFeature,
+  BinarySource,
   EdgetierEntityBase,
 
   EdgetierSDK,
+  binary,
   SDK,
 }
 

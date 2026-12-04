@@ -1,7 +1,7 @@
 {
   "name": "@voxgig-sdk/edgetier-sdk",
   "version": "0.0.1",
-  "description": "Unofficial generated TypeScript SDK for the EdgeTier API Document public API. Not affiliated with or endorsed by the upstream API provider.",
+  "description": "Unofficial generated TypeScript SDK for the EdgeTier public API. Not affiliated with or endorsed by the upstream API provider.",
   "keywords": [
     "voxgig",
     "sdk",
@@ -25,8 +25,11 @@
     "dist",
     "!dist/**/*.tsbuildinfo",
     "src",
+    "!src/**/AGENTS.md",
+    "!src/**/CLAUDE.md",
     "README.md",
-    "REFERENCE.md"
+    "REFERENCE.md",
+    "SKILL.md"
   ],
   "scripts": {
     "pretest": "npm run build",

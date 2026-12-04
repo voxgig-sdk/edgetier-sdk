@@ -213,4 +213,4 @@ end
 # Module-level aliases for test convenience.
 Runner = EdgetierTestRunner
 Helpers = EdgetierHelpers
-Vs = VoxgigStruct
+Vs = EdgetierStruct

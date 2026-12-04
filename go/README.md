@@ -27,6 +27,28 @@ go mod edit -replace github.com/voxgig-sdk/edgetier-sdk/go=../edgetier-sdk/go
 ```
 
 
+### On Windows
+
+The Makefile's `publish` recipe runs Unix shell commands: on Windows, run
+it from Git Bash or WSL. Its other recipes call the toolchain
+directly and run from any shell, and each one names the command it runs.
+
+## Set up with a coding agent
+
+To add this SDK to a project with a coding agent, paste this prompt into
+the agent in that project:
+
+```text
+Add the EdgeTier API SDK for Go to this project.
+Install it with `go get github.com/voxgig-sdk/edgetier-sdk/go@latest`. Its test client is `sdk.Test()`.
+Write one test that builds the test client, which answers from an
+in-memory mock with no network or credentials, calls one entity
+operation and checks the result. Entity operations return the entity,
+not plain data. Run the test until it passes.
+Then show me how to build the live client with my API key.
+```
+
+
 ## Tutorial: your first API call
 
 This tutorial walks through creating a client, listing entities, and loading a specific record.
@@ -44,21 +66,24 @@ package main
 
 import (
     "fmt"
+    "os"
     sdk "github.com/voxgig-sdk/edgetier-sdk/go"
 )
 
 func main() {
-    client, err := sdk.New()
+    client, err := sdk.NewEdgetierSDK(map[string]any{
+        "apikey": os.Getenv("EDGETIER_APIKEY"),
+    })
     if err != nil {
         panic(err)
     }
 
     // List agent records — the value is a []any of entities, one per record.
-    agents, err := client.Agent(nil).List(nil, nil)
+    agentList, err := client.Agent(nil).List(nil, nil)
     if err != nil {
         panic(err)
     }
-    for _, item := range agents.([]any) {
+    for _, item := range agentList.([]any) {
         fmt.Println(item.(sdk.Entity).Data())
     }
 
@@ -92,12 +117,12 @@ Every entity operation returns `(value, error)`. Check `err` before
 using the value — there is no exception to catch:
 
 ```go
-eventwebhooks, err := client.EventWebhook(nil).List(nil, nil)
+eventwebhookList, err := client.EventWebhook(nil).List(nil, nil)
 if err != nil {
     // handle err
     return
 }
-_ = eventwebhooks
+_ = eventwebhookList
 ```
 
 `Direct` follows the same `(value, error)` convention:
@@ -161,14 +186,14 @@ Create a mock client for unit testing — no server required:
 ```go
 client := sdk.Test()
 
-eventWebhooks, err := client.EventWebhook(nil).List(
+eventWebhookList, err := client.EventWebhook(nil).List(
     nil, nil,
 )
 if err != nil {
     panic(err)
 }
 // A []any of entities, one per mock record.
-for _, item := range eventWebhooks.([]any) {
+for _, item := range eventWebhookList.([]any) {
     fmt.Println(item.(sdk.Entity).Data())
 }
 ```
@@ -206,6 +231,7 @@ Create a `.env.local` file at the project root:
 
 ```
 EDGETIER_TEST_LIVE=TRUE
+EDGETIER_APIKEY=<your-key>
 ```
 
 Each entity's tests also read `EDGETIER_TEST_<ENTITY>_ENTID`, with the
@@ -231,6 +257,7 @@ Creates a new SDK client.
 
 | Option | Type | Description |
 | --- | --- | --- |
+| `"apikey"` | `string` | API key for authentication. |
 | `"base"` | `string` | Base URL of the API server. |
 | `"prefix"` | `string` | URL path prefix prepended to all requests. |
 | `"suffix"` | `string` | URL path suffix appended to all requests. |
@@ -238,6 +265,7 @@ Creates a new SDK client.
 | `"feature"` | `map[string]any` | Feature activation flags. |
 | `"extend"` | `[]any` | Additional feature instances to load. |
 | `"system"` | `map[string]any` | System overrides, such as a custom fetch function. |
+| `"tls"` | `map[string]any` | Trust for the transport's TLS: `fingerprint`, the server certificate's SHA-256, bare or colon-paired, or `ca`, a PEM trusted as the authority. Verification stays on. |
 
 ### TestSDK
 
@@ -303,7 +331,10 @@ slice):
     // agent is a []any of entities, one per record
 
 Only `Direct()` returns a response envelope — a `map[string]any` with
-`"ok"`, `"status"`, `"headers"`, and `"data"` keys.
+`"ok"`, `"status"`, `"headers"`, `"data"`, and `"text"` keys. `"text"` is the
+response body as received, before parsing: empty when the response has no
+body, and absent when the body is bytes rather than text or the client is in
+test mode.
 
 ### Entities
 
@@ -513,6 +544,8 @@ API path: `/oauth2/token`
 
 ### Agent
 
+A contact-centre agent: list agents by email or external reference, add one, read one, or change one.
+
 Create an instance: `agent := client.Agent(nil)`
 
 #### Operations
@@ -554,12 +587,12 @@ fmt.Println(agent.(sdk.Entity).Data()) // the loaded entity's record
 #### Example: List
 
 ```go
-agents, err := client.Agent(nil).List(nil, nil)
+agentList, err := client.Agent(nil).List(nil, nil)
 if err != nil {
     panic(err)
 }
 // A []any of entities, one per record.
-for _, item := range agents.([]any) {
+for _, item := range agentList.([]any) {
     fmt.Println(item.(sdk.Entity).Data())
 }
 ```
@@ -578,6 +611,8 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 
 ### Contact
+
+The customer an interaction was with: read one by its id.
 
 Create an instance: `contact := client.Contact(nil)`
 
@@ -611,6 +646,8 @@ fmt.Println(contact.(sdk.Entity).Data()) // the loaded entity's record
 
 ### Event
 
+One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
 Create an instance: `event := client.Event(nil)`
 
 #### Operations
@@ -632,6 +669,8 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 
 ### EventWebhook
+
+An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
 
 Create an instance: `eventWebhook := client.EventWebhook(nil)`
 
@@ -659,12 +698,12 @@ Create an instance: `eventWebhook := client.EventWebhook(nil)`
 #### Example: List
 
 ```go
-eventWebhooks, err := client.EventWebhook(nil).List(nil, nil)
+eventWebhookList, err := client.EventWebhook(nil).List(nil, nil)
 if err != nil {
     panic(err)
 }
 // A []any of entities, one per record.
-for _, item := range eventWebhooks.([]any) {
+for _, item := range eventWebhookList.([]any) {
     fmt.Println(item.(sdk.Entity).Data())
 }
 ```
@@ -683,6 +722,8 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 
 ### EventWebhookSecret
+
+A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
 
 Create an instance: `eventWebhookSecret := client.EventWebhookSecret(nil)`
 
@@ -709,12 +750,12 @@ Create an instance: `eventWebhookSecret := client.EventWebhookSecret(nil)`
 #### Example: List
 
 ```go
-eventWebhookSecrets, err := client.EventWebhookSecret(nil).List(map[string]any{"event_webhook_id": "example"}, nil)
+eventWebhookSecretList, err := client.EventWebhookSecret(nil).List(map[string]any{"event_webhook_id": "example"}, nil)
 if err != nil {
     panic(err)
 }
 // A []any of entities, one per record.
-for _, item := range eventWebhookSecrets.([]any) {
+for _, item := range eventWebhookSecretList.([]any) {
     fmt.Println(item.(sdk.Entity).Data())
 }
 ```
@@ -733,6 +774,8 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 
 ### Interaction
+
+One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
 
 Create an instance: `interaction := client.Interaction(nil)`
 
@@ -805,6 +848,8 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 ### InteractionVariable
 
+A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.
+
 Create an instance: `interactionVariable := client.InteractionVariable(nil)`
 
 #### Operations
@@ -824,12 +869,12 @@ Create an instance: `interactionVariable := client.InteractionVariable(nil)`
 #### Example: List
 
 ```go
-interactionVariables, err := client.InteractionVariable(nil).List(nil, nil)
+interactionVariableList, err := client.InteractionVariable(nil).List(nil, nil)
 if err != nil {
     panic(err)
 }
 // A []any of entities, one per record.
-for _, item := range interactionVariables.([]any) {
+for _, item := range interactionVariableList.([]any) {
     fmt.Println(item.(sdk.Entity).Data())
 }
 ```
@@ -848,6 +893,8 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 
 ### Recording
+
+A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
 
 Create an instance: `recording := client.Recording(nil)`
 
@@ -885,6 +932,8 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 ### RecordingUrl
 
+A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.
+
 Create an instance: `recordingUrl := client.RecordingUrl(nil)`
 
 #### Operations
@@ -919,6 +968,8 @@ fmt.Println(result.(sdk.Entity).Data()) // the created entity's record
 
 ### Tag
 
+A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
+
 Create an instance: `tag := client.Tag(nil)`
 
 #### Operations
@@ -950,18 +1001,20 @@ fmt.Println(tag.(sdk.Entity).Data()) // the loaded entity's record
 #### Example: List
 
 ```go
-tags, err := client.Tag(nil).List(nil, nil)
+tagList, err := client.Tag(nil).List(nil, nil)
 if err != nil {
     panic(err)
 }
 // A []any of entities, one per record.
-for _, item := range tags.([]any) {
+for _, item := range tagList.([]any) {
     fmt.Println(item.(sdk.Entity).Data())
 }
 ```
 
 
 ### TagGroup
+
+A group of tags, such as Market or Brand: list them by type, or read one.
 
 Create an instance: `tagGroup := client.TagGroup(nil)`
 
@@ -1001,18 +1054,20 @@ fmt.Println(tagGroup.(sdk.Entity).Data()) // the loaded entity's record
 #### Example: List
 
 ```go
-tagGroups, err := client.TagGroup(nil).List(nil, nil)
+tagGroupList, err := client.TagGroup(nil).List(nil, nil)
 if err != nil {
     panic(err)
 }
 // A []any of entities, one per record.
-for _, item := range tagGroups.([]any) {
+for _, item := range tagGroupList.([]any) {
     fmt.Println(item.(sdk.Entity).Data())
 }
 ```
 
 
 ### Token
+
+Exchanges an API client ID and secret for a bearer token.
 
 Create an instance: `token := client.Token(nil)`
 
@@ -1082,6 +1137,11 @@ Debug capture.
 | `max` | `100` |
 | `redact` | `['authorization', 'cookie', 'set-cookie', 'api-key', 'apikey', 'x-api-key', 'idempotency-key']` |
 
+| Option | Type |
+|---|---|
+| `now` | function |
+| `onEntry` | function |
+
 Set `feature.debug.active` to enable it, then override any of the options above.
 
 ### idempotency
@@ -1095,6 +1155,10 @@ Idempotency.
 | `methods` | `['POST', 'PUT', 'PATCH', 'DELETE']` |
 | `ops` | `['create', 'update', 'remove']` |
 
+| Option | Type |
+|---|---|
+| `keygen` | function |
+
 Set `feature.idempotency.active` to enable it, then override any of the options above.
 
 ### metrics
@@ -1104,6 +1168,11 @@ Metrics.
 | Option | Default |
 |---|---|
 | `active` | `false` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+| `sink` | function |
 
 Set `feature.metrics.active` to enable it, then override any of the options above.
 
@@ -1118,8 +1187,14 @@ Paging.
 | `cursorParam` | `'cursor'` |
 | `firstVar` | `'first'` |
 | `limitParam` | `'limit'` |
+| `next` | `'auto'` |
 | `pageParam` | `'page'` |
 | `startPage` | `1` |
+
+| Option | Type |
+|---|---|
+| `limit` | number |
+| `ops` | list |
 
 Set `feature.paging.active` to enable it, then override any of the options above.
 
@@ -1130,8 +1205,13 @@ Rate limiting.
 | Option | Default |
 |---|---|
 | `active` | `false` |
-| `burst` | `5` |
 | `rate` | `5` |
+
+| Option | Type |
+|---|---|
+| `burst` | number |
+| `now` | function |
+| `sleep` | function |
 
 Set `feature.ratelimit.active` to enable it, then override any of the options above.
 
@@ -1152,6 +1232,11 @@ Retry.
 | `retries` | `2` |
 | `statuses` | `[408, 425, 429, 500, 502, 503, 504]` |
 
+| Option | Type |
+|---|---|
+| `jitter` | boolean |
+| `sleep` | function |
+
 Set `feature.retry.active` to enable it, then override any of the options above.
 
 `retry` wraps the transport, so its position among the other
@@ -1166,7 +1251,7 @@ Secrets.
 |---|---|
 | `active` | `false` |
 | `cache` | `true` |
-| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `exchange` | `{active: false, clientid: '', clientsecret: '', grant: 'refresh_token', method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, scope: '', statuses: [401], url: ''}` |
 | `name` | `'apikey'` |
 | `providers` | `[]` |
 
@@ -1184,6 +1269,11 @@ Test transport.
 |---|---|
 | `active` | `false` |
 
+| Option | Type |
+|---|---|
+| `entity` | map |
+| `net` | map |
+
 Set `feature.test.active` to enable it, then override any of the options above.
 
 ### timeout
@@ -1194,6 +1284,12 @@ Timeout.
 |---|---|
 | `active` | `false` |
 | `ms` | `30000` |
+
+| Option | Type |
+|---|---|
+| `clearTimer` | function |
+| `now` | function |
+| `setTimer` | function |
 
 Set `feature.timeout.active` to enable it, then override any of the options above.
 

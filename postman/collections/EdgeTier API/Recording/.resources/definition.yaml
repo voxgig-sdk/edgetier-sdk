@@ -1,0 +1,16 @@
+$kind: collection
+id: "3ede95e5-709a-5b5b-95b7-15f112174090"
+description: |-
+  A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
+
+  The **recording** entity, which belongs to a interaction. Its requests address one record by `{{recording_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `agentChannel` | integer |  |  |
+  | `fileName` | string | yes |  |
+  | `languageLocale` | string |  |  |
+  | `postTranscriptionSpeakerCorrection` | boolean |  |  |
+  | `preferDualChannel` | boolean | yes |  |
+  | `region` | string |  |  |
+order: 8000

@@ -22,6 +22,28 @@ composer require voxgig-sdk/edgetier-sdk:@dev
 ```
 
 
+### On Windows
+
+The Makefile's `publish` and `test` recipes run Unix shell commands: on Windows, run
+them from Git Bash or WSL. Its other recipes call the toolchain
+directly and run from any shell, and each one names the command it runs.
+
+## Set up with a coding agent
+
+To add this SDK to a project with a coding agent, paste this prompt into
+the agent in that project:
+
+```text
+Add the EdgeTier API SDK for PHP to this project.
+Install it from the release tag at https://github.com/voxgig-sdk/edgetier-sdk/tags. Its test client is `EdgetierSDK::test()`.
+Write one test that builds the test client, which answers from an
+in-memory mock with no network or credentials, calls one entity
+operation and checks the result. Entity operations return the entity,
+not plain data. Run the test until it passes.
+Then show me how to build the live client with my API key.
+```
+
+
 ## Tutorial: your first API call
 
 This tutorial walks through creating a client, listing entities, and loading a specific record.
@@ -32,7 +54,9 @@ This tutorial walks through creating a client, listing entities, and loading a s
 <?php
 require_once 'edgetier_sdk.php';
 
-$client = new EdgetierSDK();
+$client = new EdgetierSDK([
+    "apikey" => getenv("EDGETIER_APIKEY"),
+]);
 ```
 
 ### 2. List agent records
@@ -40,8 +64,8 @@ $client = new EdgetierSDK();
 ```php
 try {
     // list() returns entity instances; data_get() reads each record.
-    $agents = $client->Agent()->list();
-    foreach ($agents as $record) {
+    $agent_list = $client->Agent()->list();
+    foreach ($agent_list as $record) {
         $item = $record->data_get();
         echo $item["agentId"] . " " . $item["agentId"] . "\n";
     }
@@ -81,7 +105,7 @@ Entity operations throw a `\Throwable` on failure, so wrap them in
 
 ```php
 try {
-    $eventwebhooks = $client->EventWebhook()->list();
+    $eventwebhook_list = $client->EventWebhook()->list();
 } catch (\Throwable $err) {
     echo "Error: " . $err->getMessage();
 }
@@ -193,6 +217,7 @@ Create a `.env.local` file at the project root:
 
 ```
 EDGETIER_TEST_LIVE=TRUE
+EDGETIER_APIKEY=<your-key>
 ```
 
 Each entity's tests also read `EDGETIER_TEST_<ENTITY>_ENTID`, with the
@@ -219,6 +244,7 @@ Creates a new SDK client.
 
 | Option | Type | Description |
 | --- | --- | --- |
+| `apikey` | `string` | API key for authentication. |
 | `base` | `string` | Base URL of the API server. |
 | `prefix` | `string` | URL path prefix prepended to all requests. |
 | `suffix` | `string` | URL path suffix appended to all requests. |
@@ -226,6 +252,7 @@ Creates a new SDK client.
 | `feature` | `array` | Feature activation flags. |
 | `extend` | `array` | Additional feature instances to load. |
 | `system` | `array` | System overrides, such as a custom fetch function. |
+| `tls` | `array` | Trust for the transport's TLS: `fingerprint`, the server certificate's SHA-256, bare or colon-paired, or `ca`, a PEM trusted as the authority. Verification stays on. |
 
 ### test
 
@@ -289,7 +316,10 @@ you branch on via `$result["ok"]`:
 | `status` | `int` | HTTP status code. |
 | `headers` | `array` | Response headers. |
 | `data` | `mixed` | Parsed JSON response body. |
+| `text` | `string` | Response body as received, before parsing. |
 
+`text` is empty when the response has no body, and absent when the body is
+bytes rather than text or the client is in test mode.
 On error, `ok` is `false` and `$err` contains the error value.
 
 ### Entities
@@ -500,6 +530,8 @@ API path: `/oauth2/token`
 
 ### Agent
 
+A contact-centre agent: list agents by email or external reference, add one, read one, or change one.
+
 Create an instance: `$agent = $client->Agent();`
 
 #### Operations
@@ -539,19 +571,21 @@ $agent = $client->Agent()->load(["id" => "agent_id"]);
 
 ```php
 // list() returns an array of Agent entities, one per record (throws on error).
-$agents = $client->Agent()->list();
+$agent_list = $client->Agent()->list();
 ```
 
 #### Example: Create
 
 ```php
 $agent = $client->Agent()->create([
-    "externalReference" => null, // array
+    "externalReference" => [], // array
 ]);
 ```
 
 
 ### Contact
+
+The customer an interaction was with: read one by its id.
 
 Create an instance: `$contact = $client->Contact();`
 
@@ -582,6 +616,8 @@ $contact = $client->Contact()->load(["id" => "contact_id"]);
 
 ### Event
 
+One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
 Create an instance: `$event = $client->Event();`
 
 #### Operations
@@ -599,6 +635,8 @@ $event = $client->Event()->create([
 
 
 ### EventWebhook
+
+An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
 
 Create an instance: `$event_webhook = $client->EventWebhook();`
 
@@ -627,19 +665,21 @@ Create an instance: `$event_webhook = $client->EventWebhook();`
 
 ```php
 // list() returns an array of EventWebhook entities, one per record (throws on error).
-$event_webhooks = $client->EventWebhook()->list();
+$event_webhook_list = $client->EventWebhook()->list();
 ```
 
 #### Example: Create
 
 ```php
 $event_webhook = $client->EventWebhook()->create([
-    "url" => null, // string
+    "url" => "example_url", // string
 ]);
 ```
 
 
 ### EventWebhookSecret
+
+A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
 
 Create an instance: `$event_webhook_secret = $client->EventWebhookSecret();`
 
@@ -667,19 +707,21 @@ Create an instance: `$event_webhook_secret = $client->EventWebhookSecret();`
 
 ```php
 // list() returns an array of EventWebhookSecret entities, one per record (throws on error).
-$event_webhook_secrets = $client->EventWebhookSecret()->list(["event_webhook_id" => "example"]);
+$event_webhook_secret_list = $client->EventWebhookSecret()->list(["event_webhook_id" => "example"]);
 ```
 
 #### Example: Create
 
 ```php
 $event_webhook_secret = $client->EventWebhookSecret()->create([
-    "event_webhook_id" => null, // string
+    "event_webhook_id" => "example_event_webhook_id", // string
 ]);
 ```
 
 
 ### Interaction
+
+One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
 
 Create an instance: `$interaction = $client->Interaction();`
 
@@ -734,16 +776,18 @@ $interaction = $client->Interaction()->load(["id" => "interaction_id"]);
 
 ```php
 $interaction = $client->Interaction()->create([
-    "externalReference" => null, // string
-    "interactionType" => null, // string
-    "startDateTime" => null, // string
-    "subject" => null, // string
-    "url" => null, // string
+    "externalReference" => "example_externalReference", // string
+    "interactionType" => "example_interactionType", // string
+    "startDateTime" => "example_startDateTime", // string
+    "subject" => "example_subject", // string
+    "url" => "example_url", // string
 ]);
 ```
 
 
 ### InteractionVariable
+
+A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.
 
 Create an instance: `$interaction_variable = $client->InteractionVariable();`
 
@@ -765,19 +809,21 @@ Create an instance: `$interaction_variable = $client->InteractionVariable();`
 
 ```php
 // list() returns an array of InteractionVariable entities, one per record (throws on error).
-$interaction_variables = $client->InteractionVariable()->list();
+$interaction_variable_list = $client->InteractionVariable()->list();
 ```
 
 #### Example: Create
 
 ```php
 $interaction_variable = $client->InteractionVariable()->create([
-    "interactionVariable" => null, // string
+    "interactionVariable" => "example_interactionVariable", // string
 ]);
 ```
 
 
 ### Recording
+
+A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
 
 Create an instance: `$recording = $client->Recording();`
 
@@ -802,14 +848,16 @@ Create an instance: `$recording = $client->Recording();`
 
 ```php
 $recording = $client->Recording()->create([
-    "interaction_id" => null, // string
-    "fileName" => null, // string
-    "preferDualChannel" => null, // bool
+    "interaction_id" => "example_interaction_id", // string
+    "fileName" => "example_fileName", // string
+    "preferDualChannel" => true, // bool
 ]);
 ```
 
 
 ### RecordingUrl
+
+A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.
 
 Create an instance: `$recording_url = $client->RecordingUrl();`
 
@@ -833,13 +881,15 @@ Create an instance: `$recording_url = $client->RecordingUrl();`
 
 ```php
 $recording_url = $client->RecordingUrl()->create([
-    "interaction_id" => null, // string
-    "fileExtension" => null, // string
+    "interaction_id" => "example_interaction_id", // string
+    "fileExtension" => "example_fileExtension", // string
 ]);
 ```
 
 
 ### Tag
+
+A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
 
 Create an instance: `$tag = $client->Tag();`
 
@@ -870,11 +920,13 @@ $tag = $client->Tag()->load(["id" => "tag_id"]);
 
 ```php
 // list() returns an array of Tag entities, one per record (throws on error).
-$tags = $client->Tag()->list();
+$tag_list = $client->Tag()->list();
 ```
 
 
 ### TagGroup
+
+A group of tags, such as Market or Brand: list them by type, or read one.
 
 Create an instance: `$tag_group = $client->TagGroup();`
 
@@ -912,11 +964,13 @@ $tag_group = $client->TagGroup()->load(["id" => "tag_group_id"]);
 
 ```php
 // list() returns an array of TagGroup entities, one per record (throws on error).
-$tag_groups = $client->TagGroup()->list();
+$tag_group_list = $client->TagGroup()->list();
 ```
 
 
 ### Token
+
+Exchanges an API client ID and secret for a bearer token.
 
 Create an instance: `$token = $client->Token();`
 
@@ -941,9 +995,9 @@ Create an instance: `$token = $client->Token();`
 
 ```php
 $token = $client->Token()->create([
-    "client_id" => null, // string
-    "client_secret" => null, // string
-    "grant_type" => null, // string
+    "client_id" => "example_client_id", // string
+    "client_secret" => "example_client_secret", // string
+    "grant_type" => "example_grant_type", // string
 ]);
 ```
 
@@ -982,6 +1036,11 @@ Debug capture.
 | `max` | `100` |
 | `redact` | `['authorization', 'cookie', 'set-cookie', 'api-key', 'apikey', 'x-api-key', 'idempotency-key']` |
 
+| Option | Type |
+|---|---|
+| `now` | function |
+| `onEntry` | function |
+
 Set `feature.debug.active` to enable it, then override any of the options above.
 
 ### idempotency
@@ -995,6 +1054,10 @@ Idempotency.
 | `methods` | `['POST', 'PUT', 'PATCH', 'DELETE']` |
 | `ops` | `['create', 'update', 'remove']` |
 
+| Option | Type |
+|---|---|
+| `keygen` | function |
+
 Set `feature.idempotency.active` to enable it, then override any of the options above.
 
 ### metrics
@@ -1004,6 +1067,11 @@ Metrics.
 | Option | Default |
 |---|---|
 | `active` | `false` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+| `sink` | function |
 
 Set `feature.metrics.active` to enable it, then override any of the options above.
 
@@ -1018,8 +1086,14 @@ Paging.
 | `cursorParam` | `'cursor'` |
 | `firstVar` | `'first'` |
 | `limitParam` | `'limit'` |
+| `next` | `'auto'` |
 | `pageParam` | `'page'` |
 | `startPage` | `1` |
+
+| Option | Type |
+|---|---|
+| `limit` | number |
+| `ops` | list |
 
 Set `feature.paging.active` to enable it, then override any of the options above.
 
@@ -1030,8 +1104,13 @@ Rate limiting.
 | Option | Default |
 |---|---|
 | `active` | `false` |
-| `burst` | `5` |
 | `rate` | `5` |
+
+| Option | Type |
+|---|---|
+| `burst` | number |
+| `now` | function |
+| `sleep` | function |
 
 Set `feature.ratelimit.active` to enable it, then override any of the options above.
 
@@ -1052,6 +1131,11 @@ Retry.
 | `retries` | `2` |
 | `statuses` | `[408, 425, 429, 500, 502, 503, 504]` |
 
+| Option | Type |
+|---|---|
+| `jitter` | boolean |
+| `sleep` | function |
+
 Set `feature.retry.active` to enable it, then override any of the options above.
 
 `retry` wraps the transport, so its position among the other
@@ -1066,7 +1150,7 @@ Secrets.
 |---|---|
 | `active` | `false` |
 | `cache` | `true` |
-| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `exchange` | `{active: false, clientid: '', clientsecret: '', grant: 'refresh_token', method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, scope: '', statuses: [401], url: ''}` |
 | `name` | `'apikey'` |
 | `providers` | `[]` |
 
@@ -1084,6 +1168,11 @@ Test transport.
 |---|---|
 | `active` | `false` |
 
+| Option | Type |
+|---|---|
+| `entity` | map |
+| `net` | map |
+
 Set `feature.test.active` to enable it, then override any of the options above.
 
 ### timeout
@@ -1094,6 +1183,12 @@ Timeout.
 |---|---|
 | `active` | `false` |
 | `ms` | `30000` |
+
+| Option | Type |
+|---|---|
+| `clearTimer` | function |
+| `now` | function |
+| `setTimer` | function |
 
 Set `feature.timeout.active` to enable it, then override any of the options above.
 

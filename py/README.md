@@ -14,12 +14,36 @@ keeps the cognitive load low.
 
 
 ## Install
+The package needs Python 3.10 or later.
+
 This package is not yet published to PyPI. Install it from the GitHub
 release tag (`py/vX.Y.Z`, see [Tags](https://github.com/voxgig-sdk/edgetier-sdk/tags)) or
 from a source checkout:
 
 ```bash
 pip install -e .
+```
+
+
+### On Windows
+
+The Makefile's `clean` and `publish` recipes run Unix shell commands: on Windows, run
+them from Git Bash or WSL. Its other recipes call the toolchain
+directly and run from any shell, and each one names the command it runs.
+
+## Set up with a coding agent
+
+To add this SDK to a project with a coding agent, paste this prompt into
+the agent in that project:
+
+```text
+Add the EdgeTier API SDK for Python to this project.
+Install it from the release tag at https://github.com/voxgig-sdk/edgetier-sdk/tags. Its test client is `EdgetierSDK.test()`.
+Write one test that builds the test client, which answers from an
+in-memory mock with no network or credentials, calls one entity
+operation and checks the result. Entity operations return the entity,
+not plain data. Run the test until it passes.
+Then show me how to build the live client with my API key.
 ```
 
 
@@ -30,9 +54,12 @@ This tutorial walks through creating a client, listing entities, and loading a s
 ### 1. Create a client
 
 ```python
+import os
 from edgetier_sdk import EdgetierSDK
 
-client = EdgetierSDK()
+client = EdgetierSDK({
+    "apikey": os.environ.get("EDGETIER_APIKEY"),
+})
 ```
 
 ### 2. List agent records
@@ -42,8 +69,8 @@ error; an entity's `data_get()` reads its record (a `dict`).
 
 ```python
 try:
-    agents = client.Agent().list()
-    for agent in agents:
+    agent_list = client.Agent().list()
+    for agent in agent_list:
         print(agent.data_get())
 except Exception as err:
     print(f"list failed: {err}")
@@ -79,8 +106,8 @@ Entity operations raise on failure, so wrap them in `try` / `except`:
 
 ```python
 try:
-    eventwebhooks = client.EventWebhook().list()
-    print([item.data_get() for item in eventwebhooks])
+    eventwebhook_list = client.EventWebhook().list()
+    print([item.data_get() for item in eventwebhook_list])
 except Exception as err:
     print(f"list failed: {err}")
 ```
@@ -178,6 +205,7 @@ Create a `.env.local` file at the project root:
 
 ```
 EDGETIER_TEST_LIVE=TRUE
+EDGETIER_APIKEY=<your-key>
 ```
 
 Each entity's tests also read `EDGETIER_TEST_<ENTITY>_ENTID`, with the
@@ -205,6 +233,7 @@ Creates a new SDK client.
 
 | Option | Type | Description |
 | --- | --- | --- |
+| `apikey` | `str` | API key for authentication. |
 | `base` | `str` | Base URL of the API server. |
 | `prefix` | `str` | URL path prefix prepended to all requests. |
 | `suffix` | `str` | URL path suffix appended to all requests. |
@@ -212,6 +241,7 @@ Creates a new SDK client.
 | `feature` | `dict` | Feature activation flags. |
 | `extend` | `list` | Additional feature instances to load. |
 | `system` | `dict` | System overrides, such as a custom fetch function. |
+| `tls` | `dict` | Trust for the transport's TLS: `fingerprint`, the server certificate's SHA-256, bare or colon-paired, or `ca`, a PEM trusted as the authority. Verification stays on. |
 
 ### test
 
@@ -275,7 +305,10 @@ you branch on via `result["ok"]`:
 | `status` | `int` | HTTP status code. |
 | `headers` | `dict` | Response headers. |
 | `data` | `any` | Parsed JSON response body. |
+| `text` | `str` | Response body as received, before parsing. |
 
+`text` is empty when the response has no body, and absent when the body is
+bytes rather than text or the client is in test mode.
 On error, `ok` is `False` and `err` contains the error value.
 
 ### Entities
@@ -486,6 +519,8 @@ API path: `/oauth2/token`
 
 ### Agent
 
+A contact-centre agent: list agents by email or external reference, add one, read one, or change one.
+
 Create an instance: `agent = client.Agent()`
 
 #### Operations
@@ -523,7 +558,7 @@ agent = client.Agent().load({"id": "agent_id"})
 #### Example: List
 
 ```python
-agents = client.Agent().list()
+agent_list = client.Agent().list()
 ```
 
 #### Example: Create
@@ -536,6 +571,8 @@ agent = client.Agent().create({
 
 
 ### Contact
+
+The customer an interaction was with: read one by its id.
 
 Create an instance: `contact = client.Contact()`
 
@@ -565,6 +602,8 @@ contact = client.Contact().load({"id": "contact_id"})
 
 ### Event
 
+One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
 Create an instance: `event = client.Event()`
 
 #### Operations
@@ -582,6 +621,8 @@ event = client.Event().create({
 
 
 ### EventWebhook
+
+An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
 
 Create an instance: `event_webhook = client.EventWebhook()`
 
@@ -609,7 +650,7 @@ Create an instance: `event_webhook = client.EventWebhook()`
 #### Example: List
 
 ```python
-event_webhooks = client.EventWebhook().list()
+event_webhook_list = client.EventWebhook().list()
 ```
 
 #### Example: Create
@@ -622,6 +663,8 @@ event_webhook = client.EventWebhook().create({
 
 
 ### EventWebhookSecret
+
+A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
 
 Create an instance: `event_webhook_secret = client.EventWebhookSecret()`
 
@@ -648,7 +691,7 @@ Create an instance: `event_webhook_secret = client.EventWebhookSecret()`
 #### Example: List
 
 ```python
-event_webhook_secrets = client.EventWebhookSecret().list({"event_webhook_id": "example"})
+event_webhook_secret_list = client.EventWebhookSecret().list({"event_webhook_id": "example"})
 ```
 
 #### Example: Create
@@ -661,6 +704,8 @@ event_webhook_secret = client.EventWebhookSecret().create({
 
 
 ### Interaction
+
+One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
 
 Create an instance: `interaction = client.Interaction()`
 
@@ -725,6 +770,8 @@ interaction = client.Interaction().create({
 
 ### InteractionVariable
 
+A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.
+
 Create an instance: `interaction_variable = client.InteractionVariable()`
 
 #### Operations
@@ -744,7 +791,7 @@ Create an instance: `interaction_variable = client.InteractionVariable()`
 #### Example: List
 
 ```python
-interaction_variables = client.InteractionVariable().list()
+interaction_variable_list = client.InteractionVariable().list()
 ```
 
 #### Example: Create
@@ -757,6 +804,8 @@ interaction_variable = client.InteractionVariable().create({
 
 
 ### Recording
+
+A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
 
 Create an instance: `recording = client.Recording()`
 
@@ -790,6 +839,8 @@ recording = client.Recording().create({
 
 ### RecordingUrl
 
+A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.
+
 Create an instance: `recording_url = client.RecordingUrl()`
 
 #### Operations
@@ -820,6 +871,8 @@ recording_url = client.RecordingUrl().create({
 
 ### Tag
 
+A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
+
 Create an instance: `tag = client.Tag()`
 
 #### Operations
@@ -847,11 +900,13 @@ tag = client.Tag().load({"id": "tag_id"})
 #### Example: List
 
 ```python
-tags = client.Tag().list()
+tag_list = client.Tag().list()
 ```
 
 
 ### TagGroup
+
+A group of tags, such as Market or Brand: list them by type, or read one.
 
 Create an instance: `tag_group = client.TagGroup()`
 
@@ -887,11 +942,13 @@ tag_group = client.TagGroup().load({"id": "tag_group_id"})
 #### Example: List
 
 ```python
-tag_groups = client.TagGroup().list()
+tag_group_list = client.TagGroup().list()
 ```
 
 
 ### Token
+
+Exchanges an API client ID and secret for a bearer token.
 
 Create an instance: `token = client.Token()`
 
@@ -957,6 +1014,11 @@ Debug capture.
 | `max` | `100` |
 | `redact` | `['authorization', 'cookie', 'set-cookie', 'api-key', 'apikey', 'x-api-key', 'idempotency-key']` |
 
+| Option | Type |
+|---|---|
+| `now` | function |
+| `onEntry` | function |
+
 Set `feature.debug.active` to enable it, then override any of the options above.
 
 ### idempotency
@@ -970,6 +1032,10 @@ Idempotency.
 | `methods` | `['POST', 'PUT', 'PATCH', 'DELETE']` |
 | `ops` | `['create', 'update', 'remove']` |
 
+| Option | Type |
+|---|---|
+| `keygen` | function |
+
 Set `feature.idempotency.active` to enable it, then override any of the options above.
 
 ### metrics
@@ -979,6 +1045,11 @@ Metrics.
 | Option | Default |
 |---|---|
 | `active` | `false` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+| `sink` | function |
 
 Set `feature.metrics.active` to enable it, then override any of the options above.
 
@@ -993,8 +1064,14 @@ Paging.
 | `cursorParam` | `'cursor'` |
 | `firstVar` | `'first'` |
 | `limitParam` | `'limit'` |
+| `next` | `'auto'` |
 | `pageParam` | `'page'` |
 | `startPage` | `1` |
+
+| Option | Type |
+|---|---|
+| `limit` | number |
+| `ops` | list |
 
 Set `feature.paging.active` to enable it, then override any of the options above.
 
@@ -1005,8 +1082,13 @@ Rate limiting.
 | Option | Default |
 |---|---|
 | `active` | `false` |
-| `burst` | `5` |
 | `rate` | `5` |
+
+| Option | Type |
+|---|---|
+| `burst` | number |
+| `now` | function |
+| `sleep` | function |
 
 Set `feature.ratelimit.active` to enable it, then override any of the options above.
 
@@ -1027,6 +1109,11 @@ Retry.
 | `retries` | `2` |
 | `statuses` | `[408, 425, 429, 500, 502, 503, 504]` |
 
+| Option | Type |
+|---|---|
+| `jitter` | boolean |
+| `sleep` | function |
+
 Set `feature.retry.active` to enable it, then override any of the options above.
 
 `retry` wraps the transport, so its position among the other
@@ -1041,7 +1128,7 @@ Secrets.
 |---|---|
 | `active` | `false` |
 | `cache` | `true` |
-| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `exchange` | `{active: false, clientid: '', clientsecret: '', grant: 'refresh_token', method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, scope: '', statuses: [401], url: ''}` |
 | `name` | `'apikey'` |
 | `providers` | `[]` |
 
@@ -1059,6 +1146,11 @@ Test transport.
 |---|---|
 | `active` | `false` |
 
+| Option | Type |
+|---|---|
+| `entity` | map |
+| `net` | map |
+
 Set `feature.test.active` to enable it, then override any of the options above.
 
 ### timeout
@@ -1069,6 +1161,12 @@ Timeout.
 |---|---|
 | `active` | `false` |
 | `ms` | `30000` |
+
+| Option | Type |
+|---|---|
+| `clearTimer` | function |
+| `now` | function |
+| `setTimer` | function |
 
 Set `feature.timeout.active` to enable it, then override any of the options above.
 

@@ -15,9 +15,9 @@ class EdgetierContext
   OPMAP_LOCK = Mutex.new
 
   attr_accessor :id, :out, :client, :utility, :ctrl, :meta, :config,
-                :entopts, :options, :entity, :shared, :opmap,
+                :entopts, :options, :cleancfg, :entity, :shared, :opmap,
                 :data, :reqdata, :match, :reqmatch, :point,
-                :spec, :result, :response, :op, :unexpected_fired
+                :spec, :result, :response, :op, :unexpected_fired, :sources
 
   def initialize(ctxmap = {}, basectx = nil)
     ctxmap ||= {}
@@ -37,6 +37,9 @@ class EdgetierContext
       @ctrl.explain = ctrl_raw["explain"] if ctrl_raw["explain"].is_a?(Hash)
       @ctrl.actor = ctrl_raw["actor"] if ctrl_raw.key?("actor")
       @ctrl.paging = ctrl_raw["paging"] if ctrl_raw["paging"].is_a?(Hash)
+      @ctrl.transfer = ctrl_raw["transfer"] if ctrl_raw["transfer"].is_a?(Hash)
+      @ctrl.signal = ctrl_raw["signal"] if ctrl_raw.key?("signal")
+      @ctrl.accept = ctrl_raw["accept"] if ctrl_raw["accept"].is_a?(String)
     elsif basectx&.ctrl && EdgetierHelpers.get_ctx_prop(ctxmap, "opname").nil?
       @ctrl = basectx.ctrl
     end
@@ -53,6 +56,9 @@ class EdgetierContext
     o = EdgetierHelpers.get_ctx_prop(ctxmap, "options")
     @options = o.is_a?(Hash) ? o : basectx&.options
 
+    # The clean registry, beside the options rather than in them.
+    @cleancfg = EdgetierHelpers.get_ctx_prop(ctxmap, "cleancfg") || basectx&.cleancfg
+
     e = EdgetierHelpers.get_ctx_prop(ctxmap, "entity")
     @entity = e || basectx&.entity
 
@@ -66,6 +72,8 @@ class EdgetierContext
     @reqdata = EdgetierHelpers.to_map(EdgetierHelpers.get_ctx_prop(ctxmap, "reqdata")) || {}
     @match = EdgetierHelpers.to_map(EdgetierHelpers.get_ctx_prop(ctxmap, "match")) || {}
     @reqmatch = EdgetierHelpers.to_map(EdgetierHelpers.get_ctx_prop(ctxmap, "reqmatch")) || {}
+    # The values of the point's binary fields, lifted out of reqdata.
+    @sources = nil
 
     pt = EdgetierHelpers.get_ctx_prop(ctxmap, "point")
     @point = pt.is_a?(Hash) ? pt : basectx&.point
@@ -94,13 +102,13 @@ class EdgetierContext
     return cached if cached
     return EdgetierOperation.new({}) if opname.empty?
 
-    opcfg = VoxgigStruct.getpath(@config, "entity.#{entname}.op.#{opname}")
+    opcfg = EdgetierStruct.getpath(@config, "entity.#{entname}.op.#{opname}")
 
     input = (opname == "update" || opname == "create" || opname == "patch") ? "data" : "match"
 
     points = []
     if opcfg.is_a?(Hash)
-      t = VoxgigStruct.getprop(opcfg, "points")
+      t = EdgetierStruct.getprop(opcfg, "points")
       points = t if t.is_a?(Array)
     end
 
@@ -139,7 +147,7 @@ class EdgetierContext
   end
 
   def to_s
-    "Context " + VoxgigStruct.jsonify(to_h)
+    "Context " + EdgetierStruct.jsonify(to_h)
   end
 
   def inspect

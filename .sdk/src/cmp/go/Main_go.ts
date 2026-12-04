@@ -6,10 +6,14 @@ import {
   List, File, Content, Copy, Folder, Fragment, Line, FeatureHook,
   inactiveFeatureExcludes,
   entityConstructorName, entityCollection, goModule, goPackageIdent, pluginExcludes,
+  stationLibrary,
   targetFeatures,
+  codecExcludes,
   TEST_CONTROL_EXCLUDE,
   TargetLicense,
   TargetVersion,
+  LICENSE_EXCLUDE,
+  VERSION_EXCLUDE,
   pkgDescription,
 } from '@voxgig/sdkgen'
 
@@ -33,6 +37,7 @@ import { Gitignore } from './Gitignore_go'
 import { MainEntity } from './MainEntity_go'
 import { EntityTypes } from './EntityTypes_go'
 import { PrepareAuth } from './PrepareAuth_go'
+import { CodecIndex } from './CodecIndex_go'
 
 
 const Main = cmp(async function Main(props: any) {
@@ -63,8 +68,9 @@ const Main = cmp(async function Main(props: any) {
     from: 'tm/' + target.name,
     // The generate-time trim: a declared feature that is off, and an inactive
     // plugin group, whose `path` entries are relative to this Copy's root.
-    exclude: [/src\//, /utility\/struct\/go\.mod$/, TEST_CONTROL_EXCLUDE,
-      ...inactiveFeatureExcludes(props.ctx$, target), ...pluginExcludes(model)],
+    exclude: [LICENSE_EXCLUDE, VERSION_EXCLUDE, /src\//, /utility\/struct\/go\.mod$/, TEST_CONTROL_EXCLUDE,
+      ...inactiveFeatureExcludes(props.ctx$, target), ...pluginExcludes(model),
+      ...codecExcludes(model)],
     replace: {
       ...props.ctx$.stdrep,
       GOMODULE: gomodule,
@@ -75,6 +81,8 @@ const Main = cmp(async function Main(props: any) {
   EntityTypes({ target })
 
   PrepareAuth({ target })
+
+  CodecIndex({ target, gomodule })
 
   Folder({ name: 'core' }, () => {
 
@@ -164,6 +172,7 @@ type Response = core.Response
 type Operation = core.Operation
 type Control = core.Control
 type ${model.const.Name}Error = core.${model.const.Name}Error
+type BinarySource = core.BinarySource
 
 // BaseFeature from feature package.
 type BaseFeature = feature.BaseFeature
@@ -206,6 +215,9 @@ var NewOperation = core.NewOperation
 var MakeConfig = core.MakeConfig
 var SharedConfig = core.SharedConfig
 
+// Builds the file sources a binary field or a raw body takes.
+var Binary = core.BinaryMaker{}
+
 // No-arg convenience constructors. Go has no default-argument syntax,
 // so these aliases let callers write \`sdk.New()\` / \`sdk.Test()\`
 // instead of \`sdk.New${model.const.Name}SDK(nil)\` / \`sdk.TestSDK(nil, nil)\`
@@ -226,6 +238,24 @@ func Test() *${model.const.Name}SDK          { return TestSDK(nil, nil) }
       }
     })
   })
+
+  // A Go import belongs at the top of its file, so the registration is a file
+  // of the root package rather than a fragment appended to the root file.
+  const stationPkg = stationLibrary(model, target.name)
+  if (null != stationPkg) {
+    File({ name: model.name + '_station.' + target.ext }, () => {
+      Fragment({
+        from: Path.normalize(__dirname + '/../../../src/cmp/go/fragment/MainStation.fragment.go'),
+        replace: {
+          ...props.ctx$.stdrep,
+          GOPACKAGE: gopackage,
+          GOMODULE: gomodule,
+          // The station module keeps its Go package in its station directory.
+          '"STATIONPKG"': JSON.stringify(stationPkg + '/station'),
+        }
+      })
+    })
+  }
 
 })
 

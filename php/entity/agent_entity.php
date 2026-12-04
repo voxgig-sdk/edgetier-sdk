@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../utility/struct/Struct.php';
 require_once __DIR__ . '/../core/Helpers.php';
 
+
 use Voxgig\Struct\Struct;
 
 class AgentEntity
@@ -19,9 +20,19 @@ class AgentEntity
     private $_entctx;
     private bool $_deleted = false;
 
-    public function __construct($client, ?array $entopts = null)
+    // `active` is the one entity option; any other member of the accessor's
+    // argument starts the match, so `$client->Moon(["planet_id" => ...])` names the parent.
+    public function __construct($client, ?array $entarg = null)
     {
-        $entopts = $entopts ?? [];
+        $entopts = [];
+        $match = [];
+        foreach ($entarg ?? [] as $k => $v) {
+            if ("active" === $k) {
+                $entopts[$k] = $v;
+            } else {
+                $match[$k] = $v;
+            }
+        }
         if (!isset($entopts["active"])) {
             $entopts["active"] = true;
         } elseif ($entopts["active"] === false) {
@@ -35,7 +46,7 @@ class AgentEntity
         $this->_utility = $client->get_utility();
         $this->_entopts = $entopts;
         $this->_data = [];
-        $this->_match = [];
+        $this->_match = [] === $match ? [] : (EdgetierHelpers::to_map(Struct::clone($match)) ?? []);
 
         $this->_entctx = ($this->_utility->make_context)([
             "entity" => $this,
@@ -49,6 +60,8 @@ class AgentEntity
     {
         return $this->_name;
     }
+
+    
 
     // What print_r shows: the record, cleaned. The client and utility this
     // instance holds print every feature's state through their closures,
@@ -181,8 +194,13 @@ class AgentEntity
 
         // The pipeline runs as the caller iterates, so its errors leave
         // through the same catch path as an operation's.
+        $predone = false;
         try {
             $failed = $this->_stream_steps($ctx);
+            if ($failed === null) {
+                $predone = true;
+                ($utility->feature_hook)($ctx, "PreDone");
+            }
             $result = $ctx->result;
 
             // Inbound: prefer the streaming feature's incremental generator;
@@ -231,10 +249,14 @@ class AgentEntity
             if ($err !== null) {
                 throw $err;
             }
+        } finally {
+            if (!$predone) {
+                $this->_late_done($ctx);
+            }
         }
     }
 
-    // The steps an operation runs, with their hooks; the first that fails
+    // The steps before PreDone, with their hooks; the first that fails
     // hands back its error.
     private function _stream_steps($ctx): mixed
     {
@@ -275,7 +297,6 @@ class AgentEntity
             return $err;
         }
 
-        ($utility->feature_hook)($ctx, "PreDone");
         return null;
     }
 
@@ -420,9 +441,10 @@ class AgentEntity
     private function _run_op($ctx, callable $post_done): mixed
     {
         $utility = $this->_utility;
+        $predone = false;
 
         try {
-            return $this->_run_steps($ctx, $post_done);
+            return $this->_run_steps($ctx, $post_done, $predone);
         } catch (\Throwable $err) {
             // What a hook throws here must not escape the cleaning below.
             try {
@@ -437,6 +459,25 @@ class AgentEntity
                 throw $err;
             }
             return null;
+        } finally {
+            // A refusal, a failed step or a throw left before PreDone.
+            if (!$predone) {
+                $this->_late_done($ctx);
+            }
+        }
+    }
+
+    // PreDone on an exit that left before it. What the hook throws leaves
+    // cleaned, in place of the error already on its way out.
+    private function _late_done($ctx): void
+    {
+        try {
+            ($this->_utility->feature_hook)($ctx, "PreDone");
+        } catch (\Throwable $hookerr) {
+            $err = $this->_unexpected($ctx, $hookerr);
+            if ($err !== null) {
+                throw $err;
+            }
         }
     }
 
@@ -450,7 +491,7 @@ class AgentEntity
         return $ctx->ctrl->throw_err === false ? null : $cleaned;
     }
 
-    private function _run_steps($ctx, callable $post_done): mixed
+    private function _run_steps($ctx, callable $post_done, bool &$predone): mixed
     {
         $utility = $this->_utility;
 
@@ -489,6 +530,7 @@ class AgentEntity
             return ($utility->make_error)($ctx, $err);
         }
 
+        $predone = true;
         ($utility->feature_hook)($ctx, "PreDone");
         $post_done();
 

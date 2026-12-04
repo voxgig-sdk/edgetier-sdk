@@ -1,5 +1,5 @@
 
-import { cmp, each, Content, canonToType, canonKey, canonScalarKey, File, isAuthActive, entityIdField, phpEntityAccessor, entityOps, bodyNote, listMatchArg, matchExampleItems, litString, requestExampleItems, entityClassName, entityCollection, featureDocs, fact, clientOptions, requiredItems } from '@voxgig/sdkgen'
+import { cmp, each, Content, codecTier, canonToType, canonKey, canonScalarKey, File, isAuthActive, entityIdField, phpEntityAccessor, entityOps, bodyNote, listMatchArg, matchExampleItems, litString, requestExampleItems, entityClassName, entityCollection, featureDocs, fact, clientOptions, requiredItems } from '@voxgig/sdkgen'
 import { ReadmeRefFeatures } from '@voxgig/sdkgen'
 
 import {
@@ -130,7 +130,9 @@ $client = ${model.const.Name}SDK::test();
     publishedEntities.map((ent: any) => {
       Content(`#### \`${ent.Name}($data = null)\`
 
-Create a new \`${className(ent)}\` instance. Pass \`null\` for no initial data.
+Create a new \`${className(ent)}\` instance. Pass \`null\` for none.
+Its \`active\` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 `)
     })
@@ -148,7 +150,7 @@ Return a copy of the SDK utility object.
 
 Make a direct HTTP request to any API endpoint. This is the raw-HTTP escape
 hatch: it does **not** throw. It returns a result array
-\`["ok" => bool, "status" => int, "headers" => array, "data" => mixed]\`, or
+\`["ok" => bool, "status" => int, "headers" => array, "data" => mixed, "text" => string]\`, or
 \`["ok" => false, "err" => \\Exception]\` on failure. Branch on \`$result["ok"]\`.
 
 **Parameters:**
@@ -302,7 +304,7 @@ $results = $client->${phpEntityAccessor(ent.Name)}()->list(${listMatchArg('php',
 $result = $client->${phpEntityAccessor(ent.Name)}()->create([
 `)
             createItems.map((it: any) => {
-              Content(`  ${litString('php', it.name)} => null, // ${canonToType(it.type, 'php')}
+              Content(`  ${litString('php', it.name)} => ${phpLit(it.type, 'example_' + it.name)}, // ${canonToType(it.type, 'php')}
 `)
             })
             Content(`]);
@@ -332,8 +334,10 @@ ${updateLines}  // ${'patch' === opname ? 'Only the fields to change' : 'Fields 
 
           if ('create' === opname || 'update' === opname || 'patch' === opname) {
             const note = bodyNote(ent.op[opname], {
+              tier: codecTier(target),
               values: 'a string or a stream resource',
               once: 'a stream resource',
+              source: "a source made by `$client->binary()->bytes($data, ['name' => $name, 'type' => $type])`",
             })
             if ('' !== note) Content(note)
           }

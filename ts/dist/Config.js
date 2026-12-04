@@ -60,7 +60,7 @@ class Config {
                 "now": "`$FUNCTION`",
                 "onEntry": "`$FUNCTION`"
             },
-            "strict": false,
+            "strict": true,
             "transport": "none"
         },
         idempotency: {
@@ -82,7 +82,7 @@ class Config {
             "optspec": {
                 "keygen": "`$FUNCTION`"
             },
-            "strict": false,
+            "strict": true,
             "transport": "none"
         },
         metrics: {
@@ -90,9 +90,10 @@ class Config {
                 "active": false
             },
             "optspec": {
-                "now": "`$FUNCTION`"
+                "now": "`$FUNCTION`",
+                "sink": "`$FUNCTION`"
             },
-            "strict": false,
+            "strict": true,
             "transport": "none"
         },
         paging: {
@@ -102,6 +103,7 @@ class Config {
                 "cursorParam": "cursor",
                 "firstVar": "first",
                 "limitParam": "limit",
+                "next": "auto",
                 "pageParam": "page",
                 "startPage": 1
             },
@@ -109,20 +111,20 @@ class Config {
                 "limit": "`$NUMBER`",
                 "ops": "`$LIST`"
             },
-            "strict": false,
+            "strict": true,
             "transport": "none"
         },
         ratelimit: {
             "options": {
                 "active": false,
-                "burst": 5,
                 "rate": 5
             },
             "optspec": {
+                "burst": "`$NUMBER`",
                 "now": "`$FUNCTION`",
                 "sleep": "`$FUNCTION`"
             },
-            "strict": false,
+            "strict": true,
             "transport": "wrap"
         },
         retry: {
@@ -146,7 +148,7 @@ class Config {
                 "jitter": "`$BOOLEAN`",
                 "sleep": "`$FUNCTION`"
             },
-            "strict": false,
+            "strict": true,
             "transport": "wrap"
         },
         secrets: {
@@ -155,6 +157,9 @@ class Config {
                 "cache": true,
                 "exchange": {
                     "active": false,
+                    "clientid": "",
+                    "clientsecret": "",
+                    "grant": "refresh_token",
                     "method": "POST",
                     "path": "auth/token",
                     "redirect": "refuse",
@@ -162,15 +167,36 @@ class Config {
                     "request": "refresh_token",
                     "response": "access_token",
                     "retries": 1,
+                    "scope": "",
                     "statuses": [
                         401
-                    ]
+                    ],
+                    "url": ""
                 },
                 "name": "apikey",
                 "providers": []
             },
-            "optspec": {},
-            "strict": false,
+            "optspec": {
+                "exchange": {
+                    "`$OPEN`": true,
+                    "url": [
+                        "`$NOF`",
+                        {
+                            "min": 1
+                        },
+                        [
+                            "`$EXACT`",
+                            ""
+                        ],
+                        [
+                            "`$LIKE`",
+                            "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#]"
+                        ],
+                        "`$NIL`"
+                    ]
+                }
+            },
+            "strict": true,
             "transport": "wrap"
         },
         test: {
@@ -181,7 +207,7 @@ class Config {
                 "entity": "`$MAP`",
                 "net": "`$MAP`"
             },
-            "strict": false,
+            "strict": true,
             "transport": "base"
         },
         timeout: {
@@ -194,12 +220,15 @@ class Config {
                 "now": "`$FUNCTION`",
                 "setTimer": "`$FUNCTION`"
             },
-            "strict": false,
+            "strict": true,
             "transport": "wrap"
         },
     };
     options = {
         base: "https://api.edgetier.com",
+        auth: {
+            prefix: 'Bearer',
+        },
         headers: {
             "content-type": "application/json"
         },
@@ -211,7 +240,8 @@ class Config {
             event_webhook_secret: {},
             interaction: {},
             interaction_variable: {},
-            secret: {},
+            recording: {},
+            recording_url: {},
             tag: {},
             tag_group: {},
             token: {},
@@ -1075,6 +1105,11 @@ class Config {
                     "format": "uuid"
                 },
                 {
+                    "name": "id",
+                    "title": "Id",
+                    "type": "`$STRING`"
+                },
+                {
                     "name": "secretPreview",
                     "title": "Secret Preview",
                     "type": "`$STRING`",
@@ -1088,8 +1123,64 @@ class Config {
                     "format": "date-time"
                 }
             ],
+            "id": {
+                "field": "id",
+                "name": "id"
+            },
             "name": "event_webhook_secret",
             "op": {
+                "create": {
+                    "input": "data",
+                    "name": "create",
+                    "points": [
+                        {
+                            "kind": "http",
+                            "method": "POST",
+                            "orig": "/event-webhooks/{event_webhook_id}/secrets",
+                            "segments": [
+                                {
+                                    "lit": "event-webhooks"
+                                },
+                                {
+                                    "var": "event_webhook_id"
+                                },
+                                {
+                                    "lit": "secrets"
+                                }
+                            ],
+                            "parts": [
+                                "event-webhooks",
+                                "{event_webhook_id}",
+                                "secrets"
+                            ],
+                            "rename": {},
+                            "transform": {
+                                "req": "`reqdata`",
+                                "res": "`body`"
+                            },
+                            "args": {
+                                "params": [
+                                    {
+                                        "name": "event_webhook_id",
+                                        "orig": "event_webhook_id",
+                                        "type": "`$STRING`",
+                                        "kind": "param",
+                                        "reqd": true
+                                    }
+                                ]
+                            },
+                            "select": {
+                                "exist": [
+                                    "event_webhook_id"
+                                ]
+                            },
+                            "response": {
+                                "kind": "json",
+                                "media": "application/json"
+                            }
+                        }
+                    ]
+                },
                 "list": {
                     "input": "data",
                     "name": "list",
@@ -1138,6 +1229,70 @@ class Config {
                             "response": {
                                 "kind": "json",
                                 "media": "application/json"
+                            }
+                        }
+                    ]
+                },
+                "remove": {
+                    "input": "data",
+                    "name": "remove",
+                    "points": [
+                        {
+                            "kind": "http",
+                            "method": "DELETE",
+                            "orig": "/event-webhooks/{event_webhook_id}/secrets/{event_webhook_secret_id}",
+                            "segments": [
+                                {
+                                    "lit": "event-webhooks"
+                                },
+                                {
+                                    "var": "event_webhook_id"
+                                },
+                                {
+                                    "lit": "secrets"
+                                },
+                                {
+                                    "var": "id"
+                                }
+                            ],
+                            "parts": [
+                                "event-webhooks",
+                                "{event_webhook_id}",
+                                "secrets",
+                                "{id}"
+                            ],
+                            "rename": {
+                                "param": {
+                                    "event_webhook_secret_id": "id"
+                                }
+                            },
+                            "transform": {
+                                "req": "`reqdata`",
+                                "res": "`body`"
+                            },
+                            "args": {
+                                "params": [
+                                    {
+                                        "name": "event_webhook_id",
+                                        "orig": "event_webhook_id",
+                                        "type": "`$STRING`",
+                                        "kind": "param",
+                                        "reqd": true
+                                    },
+                                    {
+                                        "name": "id",
+                                        "orig": "event_webhook_secret_id",
+                                        "type": "`$STRING`",
+                                        "kind": "param",
+                                        "reqd": true
+                                    }
+                                ]
+                            },
+                            "select": {
+                                "exist": [
+                                    "event_webhook_id",
+                                    "id"
+                                ]
                             }
                         }
                     ]
@@ -1361,127 +1516,6 @@ class Config {
                     "input": "data",
                     "name": "create",
                     "points": [
-                        {
-                            "kind": "http",
-                            "method": "POST",
-                            "orig": "/interactions/{interaction_id}/recordings",
-                            "segments": [
-                                {
-                                    "lit": "interactions"
-                                },
-                                {
-                                    "var": "id"
-                                },
-                                {
-                                    "lit": "recordings"
-                                }
-                            ],
-                            "parts": [
-                                "interactions",
-                                "{id}",
-                                "recordings"
-                            ],
-                            "rename": {
-                                "param": {
-                                    "interaction_id": "id"
-                                }
-                            },
-                            "transform": {
-                                "req": {
-                                    "agentChannel": "`reqdata.agent_channel`",
-                                    "fileName": "`reqdata.file_name`",
-                                    "languageLocale": "`reqdata.language_locale`",
-                                    "postTranscriptionSpeakerCorrection": "`reqdata.post_transcription_speaker_correction`",
-                                    "preferDualChannel": "`reqdata.prefer_dual_channel`",
-                                    "region": "`reqdata.region`"
-                                },
-                                "res": "`body`"
-                            },
-                            "args": {
-                                "params": [
-                                    {
-                                        "name": "id",
-                                        "orig": "interaction_id",
-                                        "type": "`$STRING`",
-                                        "kind": "param",
-                                        "reqd": true
-                                    }
-                                ]
-                            },
-                            "select": {
-                                "$action": "recordings",
-                                "exist": [
-                                    "id"
-                                ]
-                            },
-                            "response": {
-                                "kind": "json",
-                                "media": "application/json"
-                            },
-                            "alias": {
-                                "id": "interactionId"
-                            }
-                        },
-                        {
-                            "kind": "http",
-                            "method": "POST",
-                            "orig": "/interactions/{interaction_id}/recordings/urls",
-                            "segments": [
-                                {
-                                    "lit": "interactions"
-                                },
-                                {
-                                    "var": "id"
-                                },
-                                {
-                                    "lit": "recordings"
-                                },
-                                {
-                                    "lit": "urls"
-                                }
-                            ],
-                            "parts": [
-                                "interactions",
-                                "{id}",
-                                "recordings",
-                                "urls"
-                            ],
-                            "rename": {
-                                "param": {
-                                    "interaction_id": "id"
-                                }
-                            },
-                            "transform": {
-                                "req": {
-                                    "fileExtension": "`reqdata.file_extension`"
-                                },
-                                "res": "`body`"
-                            },
-                            "args": {
-                                "params": [
-                                    {
-                                        "name": "id",
-                                        "orig": "interaction_id",
-                                        "type": "`$STRING`",
-                                        "kind": "param",
-                                        "reqd": true
-                                    }
-                                ]
-                            },
-                            "select": {
-                                "$action": "urls",
-                                "exist": [
-                                    "id"
-                                ]
-                            },
-                            "response": {
-                                "kind": "json",
-                                "media": "application/json"
-                            },
-                            "alias": {
-                                "id": "interactionId"
-                            }
-                        },
                         {
                             "kind": "http",
                             "method": "POST",
@@ -1730,19 +1764,48 @@ class Config {
                 "ancestors": []
             }
         },
-        "secret": {
+        "recording": {
             "fields": [
                 {
-                    "name": "id",
-                    "title": "Id",
-                    "type": "`$STRING`"
+                    "name": "agentChannel",
+                    "title": "Agent Channel",
+                    "type": "`$INTEGER`",
+                    "short": "Channel number for agent audio in dual channel recordings."
+                },
+                {
+                    "name": "fileName",
+                    "title": "File Name",
+                    "type": "`$STRING`",
+                    "req": true,
+                    "short": "Name of file on S3."
+                },
+                {
+                    "name": "languageLocale",
+                    "title": "Language Locale",
+                    "type": "`$STRING`",
+                    "short": "Optional language/locale."
+                },
+                {
+                    "name": "postTranscriptionSpeakerCorrection",
+                    "title": "Post Transcription Speaker Correction",
+                    "type": "`$BOOLEAN`",
+                    "short": "Whether to apply post-transcription speaker correction, i.e."
+                },
+                {
+                    "name": "preferDualChannel",
+                    "title": "Prefer Dual Channel",
+                    "type": "`$BOOLEAN`",
+                    "req": true,
+                    "short": "Try to transcribe as a dual channel call, if supported for the given language."
+                },
+                {
+                    "name": "region",
+                    "title": "Region",
+                    "type": "`$STRING`",
+                    "short": "Region for transcription processing, e.g."
                 }
             ],
-            "id": {
-                "field": "id",
-                "name": "id"
-            },
-            "name": "secret",
+            "name": "recording",
             "op": {
                 "create": {
                     "input": "data",
@@ -1751,33 +1814,40 @@ class Config {
                         {
                             "kind": "http",
                             "method": "POST",
-                            "orig": "/event-webhooks/{event_webhook_id}/secrets",
+                            "orig": "/interactions/{interaction_id}/recordings",
                             "segments": [
                                 {
-                                    "lit": "event-webhooks"
+                                    "lit": "interactions"
                                 },
                                 {
-                                    "var": "event_webhook_id"
+                                    "var": "interaction_id"
                                 },
                                 {
-                                    "lit": "secrets"
+                                    "lit": "recordings"
                                 }
                             ],
                             "parts": [
-                                "event-webhooks",
-                                "{event_webhook_id}",
-                                "secrets"
+                                "interactions",
+                                "{interaction_id}",
+                                "recordings"
                             ],
                             "rename": {},
                             "transform": {
-                                "req": "`reqdata`",
+                                "req": {
+                                    "agentChannel": "`reqdata.agent_channel`",
+                                    "fileName": "`reqdata.file_name`",
+                                    "languageLocale": "`reqdata.language_locale`",
+                                    "postTranscriptionSpeakerCorrection": "`reqdata.post_transcription_speaker_correction`",
+                                    "preferDualChannel": "`reqdata.prefer_dual_channel`",
+                                    "region": "`reqdata.region`"
+                                },
                                 "res": "`body`"
                             },
                             "args": {
                                 "params": [
                                     {
-                                        "name": "event_webhook_id",
-                                        "orig": "event_webhook_id",
+                                        "name": "interaction_id",
+                                        "orig": "interaction_id",
                                         "type": "`$STRING`",
                                         "kind": "param",
                                         "reqd": true
@@ -1786,7 +1856,7 @@ class Config {
                             },
                             "select": {
                                 "exist": [
-                                    "event_webhook_id"
+                                    "interaction_id"
                                 ]
                             },
                             "response": {
@@ -1795,56 +1865,93 @@ class Config {
                             }
                         }
                     ]
+                }
+            },
+            "relations": {
+                "ancestors": [
+                    [
+                        "$.main.kit.entity.interaction"
+                    ]
+                ]
+            }
+        },
+        "recording_url": {
+            "fields": [
+                {
+                    "name": "expiryDateTime",
+                    "title": "Expiry Date Time",
+                    "type": "`$STRING`",
+                    "short": "ISO 8601 datetime when the presigned URL expires.",
+                    "format": "date-time"
                 },
-                "remove": {
+                {
+                    "name": "fields",
+                    "title": "Fields",
+                    "type": "`$OBJECT`",
+                    "short": "Contains AWS S3 presigned POST fields including Content-Type, key, policy, and AWS signature fields."
+                },
+                {
+                    "name": "fileExtension",
+                    "title": "File Extension",
+                    "type": "`$STRING`",
+                    "req": true,
+                    "short": "File extension of the file to be uploaded (e.g., 'mp3', 'wav')."
+                },
+                {
+                    "name": "fileName",
+                    "title": "File Name",
+                    "type": "`$STRING`",
+                    "short": "The file name to use when uploading (format: {interaction_id}.{file_extension})."
+                },
+                {
+                    "name": "url",
+                    "title": "Url",
+                    "type": "`$STRING`",
+                    "short": "Presigned POST URL for uploading the file to S3."
+                }
+            ],
+            "name": "recording_url",
+            "op": {
+                "create": {
                     "input": "data",
-                    "name": "remove",
+                    "name": "create",
                     "points": [
                         {
                             "kind": "http",
-                            "method": "DELETE",
-                            "orig": "/event-webhooks/{event_webhook_id}/secrets/{event_webhook_secret_id}",
+                            "method": "POST",
+                            "orig": "/interactions/{interaction_id}/recordings/urls",
                             "segments": [
                                 {
-                                    "lit": "event-webhooks"
+                                    "lit": "interactions"
                                 },
                                 {
-                                    "var": "event_webhook_id"
+                                    "var": "interaction_id"
                                 },
                                 {
-                                    "lit": "secrets"
+                                    "lit": "recordings"
                                 },
                                 {
-                                    "var": "id"
+                                    "lit": "urls"
                                 }
                             ],
                             "parts": [
-                                "event-webhooks",
-                                "{event_webhook_id}",
-                                "secrets",
-                                "{id}"
+                                "interactions",
+                                "{interaction_id}",
+                                "recordings",
+                                "urls"
                             ],
-                            "rename": {
-                                "param": {
-                                    "event_webhook_secret_id": "id"
-                                }
-                            },
+                            "rename": {},
                             "transform": {
-                                "req": "`reqdata`",
+                                "req": {
+                                    "fileExtension": "`reqdata.file_extension`"
+                                },
                                 "res": "`body`"
                             },
                             "args": {
                                 "params": [
                                     {
-                                        "name": "event_webhook_id",
-                                        "orig": "event_webhook_id",
-                                        "type": "`$STRING`",
-                                        "kind": "param",
-                                        "reqd": true
-                                    },
-                                    {
-                                        "name": "id",
-                                        "orig": "event_webhook_secret_id",
+                                        "name": "interaction_id",
+                                        "orig": "interaction_id",
                                         "type": "`$STRING`",
                                         "kind": "param",
                                         "reqd": true
@@ -1853,9 +1960,12 @@ class Config {
                             },
                             "select": {
                                 "exist": [
-                                    "event_webhook_id",
-                                    "id"
+                                    "interaction_id"
                                 ]
+                            },
+                            "response": {
+                                "kind": "json",
+                                "media": "application/json"
                             }
                         }
                     ]
@@ -1864,7 +1974,7 @@ class Config {
             "relations": {
                 "ancestors": [
                     [
-                        "$.main.kit.entity.event_webhook"
+                        "$.main.kit.entity.interaction"
                     ]
                 ]
             }

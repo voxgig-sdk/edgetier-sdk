@@ -13,8 +13,18 @@ class EdgetierResultBody
     {
         $response = $ctx->response;
         $result = $ctx->result;
-        if ($result && $response && $response->json_func && $response->body) {
+        $raw = is_array($ctx->utility?->codec) ? ($ctx->utility->codec['raw'] ?? null) : null;
+        if ($result && $response && is_callable($raw) &&
+            'raw' === \Voxgig\Struct\Struct::getpath($ctx->point, 'response.kind') &&
+            null === $result->err && null === $response->err && $result->status < 400) {
+            $raw($ctx);
+            return $result;
+        }
+        if ($result && $response && $response->json_func && null !== $response->body) {
             $result->body = ($response->json_func)();
+        }
+        if ($result && $response && is_string($response->body)) {
+            $result->text = $response->body;
         }
         if ($result && $response && $response->unreadable) {
             $sent = null !== $ctx->spec ? $ctx->spec->headers : null;

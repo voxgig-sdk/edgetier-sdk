@@ -308,6 +308,7 @@ function interaction_variable_basic_setup($extra)
         "EDGETIER_TEST_INTERACTION_VARIABLE_ENTID" => $idmap,
         "EDGETIER_TEST_LIVE" => "FALSE",
         "EDGETIER_TEST_EXPLAIN" => "FALSE",
+        "EDGETIER_APIKEY" => "",
     ]);
 
     $idmap_resolved = Helpers::to_map(
@@ -322,6 +323,7 @@ function interaction_variable_basic_setup($extra)
             // test.client.options adds to the live client, it does not redirect it.
             Runner::live_client_options(),
             [
+                "apikey" => $env["EDGETIER_APIKEY"],
             ],
             // ismap, not a plain "?? []" default: an empty PHP array is a
             // LIST, and a non-map later entry REPLACES the accumulated map in

@@ -19,6 +19,7 @@ import type {
   EventCreateData,
 } from '../EdgetierTypes'
 
+
 class EventEntity extends EdgetierEntityBase<Event> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -32,6 +33,7 @@ class EventEntity extends EdgetierEntityBase<Event> {
   make(this: EventEntity) {
     return new EventEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -54,6 +56,7 @@ class EventEntity extends EdgetierEntityBase<Event> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'create',
@@ -114,6 +117,7 @@ class EventEntity extends EdgetierEntityBase<Event> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -151,6 +155,12 @@ class EventEntity extends EdgetierEntityBase<Event> {
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<EventEntity> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }

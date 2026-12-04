@@ -11,11 +11,19 @@ from edgetier_sdk.edgetier_types import (
 )
 
 
+
 class InteractionVariableEntity:
 
-    def __init__(self, client, entopts=None):
-        if entopts is None:
-            entopts = {}
+    # `active` is the one entity option; any other member of the accessor's
+    # argument starts the match, so `client.Moon({"planet_id": ...})` names the parent.
+    def __init__(self, client, entarg=None):
+        entopts = {}
+        match = {}
+        for k, v in (entarg or {}).items():
+            if "active" == k:
+                entopts[k] = v
+            else:
+                match[k] = v
         if "active" not in entopts:
             entopts["active"] = True
         elif entopts["active"] is False:
@@ -29,7 +37,7 @@ class InteractionVariableEntity:
         self._entopts = entopts
         self._data = {}
         self._deleted = False
-        self._match = {}
+        self._match = vs.clone(match)
 
         self._entctx = self._utility.make_context({
             "entity": self,
@@ -56,6 +64,8 @@ class InteractionVariableEntity:
         for k, v in self._entopts.items():
             opts[k] = v
         return InteractionVariableEntity(self._client, opts)
+
+
 
     def data_set(self, args=None):
         if args is not None:
@@ -112,10 +122,15 @@ class InteractionVariableEntity:
                 return bool(signal())
             return bool(getattr(signal, "aborted", False))
 
+        predone = False
+
         # The pipeline runs as the caller iterates, so its errors leave
         # through the same catch path as an operation's.
         try:
             failed = self._stream_steps(ctx)
+            if failed is None:
+                predone = True
+                utility.feature_hook(ctx, "PreDone")
             result = ctx.result
 
             # Inbound: prefer the streaming feature's incremental generator;
@@ -152,8 +167,11 @@ class InteractionVariableEntity:
                 err = hookerr
             if self._unexpected(ctx, err) is not None:
                 raise err from None
+        finally:
+            if not predone:
+                self._late_done(ctx)
 
-    # The steps an operation runs, with their hooks; the first that fails
+    # The steps before PreDone, with their hooks; the first that fails
     # hands back its error.
     def _stream_steps(self, ctx):
         utility = self._utility
@@ -188,7 +206,6 @@ class InteractionVariableEntity:
         if err is not None:
             return err
 
-        utility.feature_hook(ctx, "PreDone")
         return None
 
     
@@ -245,6 +262,7 @@ class InteractionVariableEntity:
 
     def _run_op(self, ctx, post_done):
         utility = self._utility
+        predone = False
 
         try:
             utility.feature_hook(ctx, "PrePoint")
@@ -282,6 +300,7 @@ class InteractionVariableEntity:
             if err is not None:
                 return utility.make_error(ctx, err)
 
+            predone = True
             utility.feature_hook(ctx, "PreDone")
 
             post_done()
@@ -316,6 +335,20 @@ class InteractionVariableEntity:
             if self._unexpected(ctx, err) is None:
                 return None
             raise err from None
+
+        finally:
+            # A refusal, a failed step or a raise left before PreDone.
+            if not predone:
+                self._late_done(ctx)
+
+    # PreDone on an exit that left before it. What the hook raises leaves
+    # cleaned, in place of the error already on its way out.
+    def _late_done(self, ctx):
+        try:
+            self._utility.feature_hook(ctx, "PreDone")
+        except Exception as err:
+            if self._unexpected(ctx, err) is not None:
+                raise err from None
 
     # An error a hook raised never passed through make_error: it is cleaned,
     # and so is the explain record it interrupted. None when the caller

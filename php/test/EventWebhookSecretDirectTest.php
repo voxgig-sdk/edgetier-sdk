@@ -69,6 +69,7 @@ class EventWebhookSecretDirectTest extends TestCase
             $this->assertEquals(200, Helpers::to_int($result["status"]));
             $this->assertIsArray($result["data"]);
             $this->assertCount(2, $result["data"]);
+            $this->assertSame($setup["body"], $result["text"]);
             $this->assertCount(1, $setup["calls"]);
         }
     }
@@ -85,6 +86,7 @@ function event_webhook_secret_direct_setup($mockres)
     $env = Runner::env_override([
         "EDGETIER_TEST_EVENT_WEBHOOK_SECRET_ENTID" => [],
         "EDGETIER_TEST_LIVE" => "FALSE",
+        "EDGETIER_APIKEY" => "",
     ]);
 
     $live = $env["EDGETIER_TEST_LIVE"] === "TRUE";
@@ -93,6 +95,7 @@ function event_webhook_secret_direct_setup($mockres)
         // Merged so the generated fields win: sdk-test-control.json's
         // test.client.options adds to the live client, it does not redirect it.
         $merged_opts = array_merge(Runner::live_client_options(), [
+            "apikey" => $env["EDGETIER_APIKEY"],
         ]);
         $client = new EdgetierSDK($merged_opts);
         $idmap = $env["EDGETIER_TEST_EVENT_WEBHOOK_SECRET_ENTID"] ?? [];
@@ -104,7 +107,10 @@ function event_webhook_secret_direct_setup($mockres)
         ];
     }
 
-    $mock_fetch = function ($url, $init) use ($calls, $mockres) {
+    $mockres = $mockres ?? ["id" => "direct01"];
+    $body = json_encode($mockres);
+
+    $mock_fetch = function ($url, $init) use ($calls, $mockres, $body) {
         $calls[] = ["url" => $url, "init" => $init];
         return [
             [
@@ -112,12 +118,9 @@ function event_webhook_secret_direct_setup($mockres)
                 "statusText" => "OK",
                 "headers" => [],
                 "json" => function () use ($mockres) {
-                    if ($mockres !== null) {
-                        return $mockres;
-                    }
-                    return ["id" => "direct01"];
+                    return $mockres;
                 },
-                "body" => "mock",
+                "body" => $body,
             ],
             null,
         ];
@@ -135,5 +138,6 @@ function event_webhook_secret_direct_setup($mockres)
         "calls" => $calls,
         "live" => false,
         "idmap" => [],
+        "body" => $body,
     ];
 }

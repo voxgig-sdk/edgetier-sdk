@@ -40,6 +40,11 @@ class TestEventWebhookSecretEntity:
             client.EventWebhookSecret(None).list({"event_webhook_id": 1}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
+    def test_should_take_create_route_params_from_entity_or_data(self):
+        client = EdgetierSDK.test(None, None)
+        for ent, data in [(client.EventWebhookSecret({"event_webhook_id": "route101"}), {}), (client.EventWebhookSecret(None), {"event_webhook_id": "route101"})]:
+            assert ent.create(data, None) is ent
+
     def test_should_run_basic_flow(self):
         setup = _event_webhook_secret_basic_setup(None)
         # Per-op sdk-test-control.json skip — basic test exercises a flow with
@@ -177,6 +182,7 @@ def _event_webhook_secret_basic_setup(extra):
         "EDGETIER_TEST_EVENT_WEBHOOK_SECRET_ENTID": idmap,
         "EDGETIER_TEST_LIVE": "FALSE",
         "EDGETIER_TEST_EXPLAIN": "FALSE",
+        "EDGETIER_APIKEY": "",
     })
 
     idmap_resolved = helpers.to_map(
@@ -191,6 +197,7 @@ def _event_webhook_secret_basic_setup(extra):
             # redirect it.
             runner.live_client_options(),
             {
+                "apikey": env.get("EDGETIER_APIKEY"),
             },
             extra or {},
         ])

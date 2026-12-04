@@ -4,11 +4,13 @@ require_relative '../core/helpers'
 require_relative '../core/error'
 require_relative 'param'
 require_relative 'prepare_method'
+require_relative 'op_key'
+require_relative 'binary'
 module EdgetierUtilities
   # The path parameters of a point that neither the call nor the entity gives
   # a value for, looked up as prepare_params looks them up.
   def self.unfilled_params(ctx, point)
-    parts = VoxgigStruct.getprop(point, "parts")
+    parts = EdgetierStruct.getprop(point, "parts")
     return [] unless parts.is_a?(Array)
     parts.each_with_object([]) do |part, missing|
       found = part.to_s.match(/\A\{([^{}\/]+)\}\z/)
@@ -16,7 +18,17 @@ module EdgetierUtilities
     end
   end
 
+  # Once the point is known, a body of bytes it answers is refused and the
+  # sources its binary fields carry are lifted out of the data.
   MakePoint = ->(ctx) {
+    point, err = EdgetierUtilities::SelectPoint.call(ctx)
+    return nil, err if err
+    err = EdgetierUtilities.bytes_refused(ctx) || EdgetierUtilities.lift_sources(ctx)
+    return nil, err if err
+    return point, nil
+  }
+
+  SelectPoint = ->(ctx) {
     if ctx.out["point"]
       preset = ctx.out["point"]
       # A feature may short-circuit endpoint resolution by placing an error
@@ -30,10 +42,11 @@ module EdgetierUtilities
     op = ctx.op
     options = ctx.options
 
-    allow_op = VoxgigStruct.getpath(options, "allow.op")
-    unless EdgetierUtilities.allowed(allow_op, op.name)
+    allow_op = EdgetierStruct.getpath(options, "allow.op")
+    unless EdgetierUtilities.op_keys(ctx).any? { |key| EdgetierUtilities.allowed(allow_op, key) }
+      action = EdgetierUtilities.op_action(ctx)
       return nil, ctx.make_error("point_op_allow",
-        "Operation \"#{op.name}\" not allowed by SDK option allow.op value: \"#{allow_op}\"")
+        "Operation \"#{op.name}#{action.nil? ? '' : ':' + action}\" not allowed by SDK option allow.op value: \"#{allow_op}\"")
     end
 
     if op.points.empty?
@@ -47,22 +60,22 @@ module EdgetierUtilities
     # A lone point still needs the call's action to agree with its own; the
     # selection below refuses a mismatch either way.
     if op.points.length == 1 &&
-        VoxgigStruct.getprop(reqselector, "$action") ==
-          VoxgigStruct.getprop(VoxgigStruct.getprop(op.points[0], "select"), "$action")
+        EdgetierStruct.getprop(reqselector, "$action") ==
+          EdgetierStruct.getprop(EdgetierStruct.getprop(op.points[0], "select"), "$action")
       ctx.point = op.points[0]
     else
       point = nil
       matched = false
       op.points.each do |p|
-        select_def = EdgetierHelpers.to_map(VoxgigStruct.getprop(p, "select"))
+        select_def = EdgetierHelpers.to_map(EdgetierStruct.getprop(p, "select"))
         found = true
 
         if selector && select_def
-          exist = VoxgigStruct.getprop(select_def, "exist")
+          exist = EdgetierStruct.getprop(select_def, "exist")
           if exist.is_a?(Array)
             exist.each do |ek|
-              rv = VoxgigStruct.getprop(reqselector, ek.to_s)
-              sv = VoxgigStruct.getprop(selector, ek.to_s)
+              rv = EdgetierStruct.getprop(reqselector, ek.to_s)
+              sv = EdgetierStruct.getprop(selector, ek.to_s)
               if rv.nil? && sv.nil?
                 found = false
                 break
@@ -72,8 +85,8 @@ module EdgetierUtilities
         end
 
         if found
-          req_action = VoxgigStruct.getprop(reqselector, "$action")
-          select_action = VoxgigStruct.getprop(select_def, "$action")
+          req_action = EdgetierStruct.getprop(reqselector, "$action")
+          select_action = EdgetierStruct.getprop(select_def, "$action")
           found = false if req_action != select_action
         end
 
@@ -93,21 +106,39 @@ module EdgetierUtilities
         # pick. Refuse it BEFORE choosing a fallback: the guard below
         # compares the chosen point's $action and would wave the request
         # through whenever the fallback lands on the action point itself.
-        req_action = reqselector ? VoxgigStruct.getprop(reqselector, "$action") : nil
+        req_action = reqselector ? EdgetierStruct.getprop(reqselector, "$action") : nil
         if req_action
-          return nil, ctx.make_error("point_action_invalid",
-            "Operation \"#{op.name}\" action \"#{VoxgigStruct.stringify(req_action)}\" is not valid.")
+          acting = op.points.select { |cand|
+            req_action == EdgetierStruct.getprop(EdgetierStruct.getprop(cand, "select"), "$action")
+          }
+          if acting.empty?
+            return nil, ctx.make_error("point_action_invalid",
+              "Operation \"#{op.name}\" action \"#{EdgetierStruct.stringify(req_action)}\" is not valid.")
+          end
+          missing = []
+          acting.each do |cand|
+            exist = EdgetierStruct.getprop(EdgetierStruct.getprop(cand, "select"), "exist")
+            (exist.is_a?(Array) ? exist : []).each do |ek|
+              key = ek.to_s
+              next unless EdgetierStruct.getprop(reqselector, key).nil? &&
+                EdgetierStruct.getprop(selector, key).nil?
+              missing << key unless missing.include?(key)
+            end
+          end
+          return nil, ctx.make_error("point_no_match",
+            "Operation \"#{op.name}\" action \"#{EdgetierStruct.stringify(req_action)}\" has no " \
+            "endpoint whose required fields are all given (missing: #{missing.join(', ')}).")
         end
 
         # A terminal parameter marks a record route (/boards/{id}); a
         # cross-reference ends in the relationship's name
         # (/posts/{id}/author). Failing that, the shallower path wins.
         parts_len = ->(p) {
-          parts = VoxgigStruct.getprop(p, "parts")
+          parts = EdgetierStruct.getprop(p, "parts")
           parts.is_a?(Array) ? parts.length : 0
         }
         terminal_param = ->(p) {
-          parts = VoxgigStruct.getprop(p, "parts")
+          parts = EdgetierStruct.getprop(p, "parts")
           parts.is_a?(Array) && parts.length > 0 && parts[-1].to_s.start_with?("{")
         }
         own_point = ->(points) {
@@ -125,7 +156,7 @@ module EdgetierUtilities
         # A call without an action falls back to a point without one, as
         # generation does, and only to a route the call can fill.
         plain = op.points.select { |p|
-          VoxgigStruct.getprop(EdgetierHelpers.to_map(VoxgigStruct.getprop(p, "select")), "$action").nil?
+          EdgetierStruct.getprop(EdgetierHelpers.to_map(EdgetierStruct.getprop(p, "select")), "$action").nil?
         }
         if plain.empty?
           return nil, ctx.make_error("point_action_required",
@@ -144,13 +175,13 @@ module EdgetierUtilities
       end
 
       if reqselector
-        req_action = VoxgigStruct.getprop(reqselector, "$action")
+        req_action = EdgetierStruct.getprop(reqselector, "$action")
         if req_action && point
-          point_select = EdgetierHelpers.to_map(VoxgigStruct.getprop(point, "select"))
-          point_action = VoxgigStruct.getprop(point_select, "$action")
+          point_select = EdgetierHelpers.to_map(EdgetierStruct.getprop(point, "select"))
+          point_action = EdgetierStruct.getprop(point_select, "$action")
           if req_action != point_action
             return nil, ctx.make_error("point_action_invalid",
-              "Operation \"#{op.name}\" action \"#{VoxgigStruct.stringify(req_action)}\" is not valid.")
+              "Operation \"#{op.name}\" action \"#{EdgetierStruct.stringify(req_action)}\" is not valid.")
           end
         end
       end

@@ -34,7 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SDK = exports.EdgetierSDK = exports.EdgetierEntityBase = exports.BaseFeature = exports.sekreto = exports.config = exports.stdutil = void 0;
+exports.SDK = exports.binary = exports.EdgetierSDK = exports.EdgetierEntityBase = exports.BinarySource = exports.BaseFeature = exports.sekreto = exports.config = exports.stdutil = void 0;
 const AgentEntity_1 = require("./entity/AgentEntity");
 const ContactEntity_1 = require("./entity/ContactEntity");
 const EventEntity_1 = require("./entity/EventEntity");
@@ -42,7 +42,8 @@ const EventWebhookEntity_1 = require("./entity/EventWebhookEntity");
 const EventWebhookSecretEntity_1 = require("./entity/EventWebhookSecretEntity");
 const InteractionEntity_1 = require("./entity/InteractionEntity");
 const InteractionVariableEntity_1 = require("./entity/InteractionVariableEntity");
-const SecretEntity_1 = require("./entity/SecretEntity");
+const RecordingEntity_1 = require("./entity/RecordingEntity");
+const RecordingUrlEntity_1 = require("./entity/RecordingUrlEntity");
 const TagEntity_1 = require("./entity/TagEntity");
 const TagGroupEntity_1 = require("./entity/TagGroupEntity");
 const TokenEntity_1 = require("./entity/TokenEntity");
@@ -53,8 +54,12 @@ const EdgetierEntityBase_1 = require("./EdgetierEntityBase");
 Object.defineProperty(exports, "EdgetierEntityBase", { enumerable: true, get: function () { return EdgetierEntityBase_1.EdgetierEntityBase; } });
 const Utility_1 = require("./utility/Utility");
 const ResultBodyUtility_1 = require("./utility/ResultBodyUtility");
+const MediaUtility_1 = require("./utility/MediaUtility");
 const MakeRequestUtility_1 = require("./utility/MakeRequestUtility");
 const PrepareMethodUtility_1 = require("./utility/PrepareMethodUtility");
+const BinaryUtility_1 = require("./utility/BinaryUtility");
+Object.defineProperty(exports, "BinarySource", { enumerable: true, get: function () { return BinaryUtility_1.BinarySource; } });
+Object.defineProperty(exports, "binary", { enumerable: true, get: function () { return BinaryUtility_1.binary; } });
 const BaseFeature_1 = require("./feature/base/BaseFeature");
 Object.defineProperty(exports, "BaseFeature", { enumerable: true, get: function () { return BaseFeature_1.BaseFeature; } });
 const sekreto = __importStar(require("./feature/secrets/sekreto"));
@@ -68,6 +73,8 @@ class EdgetierSDK {
     _features;
     _rootctx;
     _secrets;
+    // Builds the file sources a binary field or a raw body takes.
+    binary = BinaryUtility_1.binary;
     constructor(options) {
         this._rootctx = this._utility.makeContext({
             client: this,
@@ -98,22 +105,29 @@ class EdgetierSDK {
         // so `test` must be added before them to sit at the base of the chain.
         const extend = this._options.extend || [];
         const featureorder = getpath(this._options, '__derived__.featureorder') || [];
+        const placed = new Set();
         for (const fname of featureorder) {
             const fopts = this._options.feature[fname] || {};
             if (fopts.active) {
                 // An active name with no generated class is legal when an
                 // extend-supplied instance carries that name (station's adopt
-                // path): the instance is added below, positioned by its own
-                // __after__ entry, so skip it here rather than fail construction.
-                if (!this._rootctx.config.hasFeature(fname) &&
-                    extend.some((f) => fname === f.name)) {
+                // path): the instance takes the slot the order gives its name.
+                const carried = this._rootctx.config.hasFeature(fname) ? undefined :
+                    extend.find((f) => fname === f.name);
+                if (null != carried) {
+                    placed.add(carried);
+                    featureAdd(this._rootctx, carried);
                     continue;
                 }
                 featureAdd(this._rootctx, this._rootctx.config.makeFeature(fname));
             }
         }
+        // An extend feature is active by its option, else by its own flag.
         for (let f of extend) {
-            featureAdd(this._rootctx, f);
+            const fa = this._options.feature[f.name]?.active;
+            if (!placed.has(f) && (true === fa || (null == fa && true === f.active))) {
+                featureAdd(this._rootctx, f);
+            }
         }
         for (let f of this._features) {
             featureInit(this._rootctx, f);
@@ -230,14 +244,11 @@ class EdgetierSDK {
             // zero content-length must skip JSON parsing — fetched.json() would
             // throw `Unexpected end of JSON input` on an empty body.
             const headers = fetched.headers;
-            const contentLength = headers && 'function' === typeof headers.get
-                ? headers.get('content-length')
-                : (headers || {})['content-length'];
-            const noBody = 204 === status || 304 === status || '0' === String(contentLength);
+            const empty = (0, ResultBodyUtility_1.noBody)(status, headers);
             let json = undefined;
+            let text = empty ? '' : undefined;
             let err = undefined;
-            if (!noBody) {
-                let text = undefined;
+            if (!empty) {
                 try {
                     const raw = fetched;
                     if ('function' === typeof raw.text) {
@@ -252,18 +263,23 @@ class EdgetierSDK {
                     if ('SyntaxError' !== parseErr?.name) {
                         throw parseErr;
                     }
+                    text = text ?? parseErr.text;
                     err = (0, ResultBodyUtility_1.unreadableBody)(ctx, {
-                        status, headers, text: text ?? parseErr.text, sent: fetchdef.headers,
+                        status, headers, text, sent: fetchdef.headers,
                         failed: 200 <= status && status < 300 ? undefined :
                             ctx.error('request_status', 'request: ' + status + ': ' + fetched.statusText),
                     });
                 }
             }
+            // Bytes are not text: decoding them would invent characters.
+            const verbatim = 'string' === typeof text &&
+                !(0, MediaUtility_1.isBinaryResponse)(undefined, (0, MediaUtility_1.headerValue)(headers, 'content-type'));
             return {
                 ok: null == err && status >= 200 && status < 300,
                 status,
                 headers: fetched.headers,
                 data: json,
+                ...(verbatim ? { text } : {}),
                 ...(null == err ? {} : { err: utility.clean(ctx, err) }),
             };
         }
@@ -297,83 +313,93 @@ class EdgetierSDK {
             const err = new Error('EdgetierSDK: graphql: ' +
                 (first.message || 'graphql error'));
             err.graphql = errors;
-            return { ok: false, status: res.status, headers: res.headers, err, data: res.data };
+            return {
+                ok: false, status: res.status, headers: res.headers, err, data: res.data,
+                ...(null == res.text ? {} : { text: res.text }),
+            };
         }
         return res;
     }
     // Entity access: `client.Agent().list()` / `client.Agent().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     Agent(entopts) {
         const self = this;
         return new AgentEntity_1.AgentEntity(self, entopts);
     }
     // Entity access: `client.Contact().list()` / `client.Contact().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     Contact(entopts) {
         const self = this;
         return new ContactEntity_1.ContactEntity(self, entopts);
     }
     // Entity access: `client.Event().list()` / `client.Event().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     Event(entopts) {
         const self = this;
         return new EventEntity_1.EventEntity(self, entopts);
     }
     // Entity access: `client.EventWebhook().list()` / `client.EventWebhook().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     EventWebhook(entopts) {
         const self = this;
         return new EventWebhookEntity_1.EventWebhookEntity(self, entopts);
     }
     // Entity access: `client.EventWebhookSecret().list()` / `client.EventWebhookSecret().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     EventWebhookSecret(entopts) {
         const self = this;
         return new EventWebhookSecretEntity_1.EventWebhookSecretEntity(self, entopts);
     }
     // Entity access: `client.Interaction().list()` / `client.Interaction().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     Interaction(entopts) {
         const self = this;
         return new InteractionEntity_1.InteractionEntity(self, entopts);
     }
     // Entity access: `client.InteractionVariable().list()` / `client.InteractionVariable().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     InteractionVariable(entopts) {
         const self = this;
         return new InteractionVariableEntity_1.InteractionVariableEntity(self, entopts);
     }
-    // Entity access: `client.Secret().list()` / `client.Secret().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
-    Secret(entopts) {
+    // Entity access: `client.Recording().list()` / `client.Recording().load({ id })`.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
+    Recording(entopts) {
         const self = this;
-        return new SecretEntity_1.SecretEntity(self, entopts);
+        return new RecordingEntity_1.RecordingEntity(self, entopts);
+    }
+    // Entity access: `client.RecordingUrl().list()` / `client.RecordingUrl().load({ id })`.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
+    RecordingUrl(entopts) {
+        const self = this;
+        return new RecordingUrlEntity_1.RecordingUrlEntity(self, entopts);
     }
     // Entity access: `client.Tag().list()` / `client.Tag().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     Tag(entopts) {
         const self = this;
         return new TagEntity_1.TagEntity(self, entopts);
     }
     // Entity access: `client.TagGroup().list()` / `client.TagGroup().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     TagGroup(entopts) {
         const self = this;
         return new TagGroupEntity_1.TagGroupEntity(self, entopts);
     }
     // Entity access: `client.Token().list()` / `client.Token().load({ id })`.
-    // The argument is the entity OPTIONS object (passed to the entity
-    // constructor as entopts), not initial entity data.
+    // The argument holds the entity option `active` and, under any other
+    // name, the match the entity starts with: a parent path parameter.
     Token(entopts) {
         const self = this;
         return new TokenEntity_1.TokenEntity(self, entopts);

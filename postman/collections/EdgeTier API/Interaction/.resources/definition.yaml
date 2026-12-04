@@ -1,0 +1,37 @@
+$kind: collection
+id: "8786aeac-f6d6-5732-b85b-e5b4cfd09e49"
+description: |-
+  One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
+
+  The **interaction** entity. Its requests address one record by `{{interaction_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `agentId` | string |  |  |
+  | `blockedDateTime` | string |  |  |
+  | `clientId` | string |  |  |
+  | `contactId` | string |  |  |
+  | `contentCleaned` | string |  |  |
+  | `contentPlain` | string |  |  |
+  | `endDateTime` | string |  |  |
+  | `enterQueueDateTime` | string |  |  |
+  | `exitQueueDateTime` | string |  |  |
+  | `externalReference` | string |  |  |
+  | `handleDateTime` | string |  |  |
+  | `interactionId` | string |  |  |
+  | `interactionMessages` | array |  |  |
+  | `interactionMetrics` | any |  |  |
+  | `interactionState` | string |  |  |
+  | `interactionType` | string |  |  |
+  | `interactionVariableValues` | array |  |  |
+  | `languageIsoCode` | string |  |  |
+  | `senderEmail` | string |  |  |
+  | `senderName` | string |  |  |
+  | `senderPhoneNumber` | string |  |  |
+  | `senderReference` | string |  |  |
+  | `startDateTime` | string |  |  |
+  | `subject` | string |  |  |
+  | `surveyedInteractionId` | string |  |  |
+  | `tags` | object |  |  |
+  | `url` | string |  |  |
+order: 6000

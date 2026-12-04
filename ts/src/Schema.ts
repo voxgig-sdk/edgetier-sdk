@@ -19,7 +19,7 @@ const OPTSPEC = {
   "clean": {
     "active": true,
     "hint": "0",
-    "keys": "key,secret,token,password,passwd,authorization,cookie,credential,signature",
+    "keys": "key,secret,token,refresh,password,passwd,authorization,cookie,credential,signature",
     "mask": "[redacted]",
     "min": "4",
     "values": ""
@@ -35,6 +35,14 @@ const OPTSPEC = {
   "headers": {
     "`$CHILD`": "`$STRING`"
   },
+  "maxBuffer": [
+    "`$NOF`",
+    {
+      "min": 1
+    },
+    "`$NUMBER`",
+    "`$NIL`"
+  ],
   "prefix": "",
   "secret": "",
   "server": {
@@ -50,11 +58,22 @@ const OPTSPEC = {
       "`$OPEN`": true
     }
   },
+  "tls": {
+    "ca": "",
+    "fingerprint": ""
+  },
   "utility": {},
   "feature": {
     "`$CHILD`": {
       "`$OPEN`": true,
-      "active": false
+      "active": [
+        "`$NOF`",
+        {
+          "min": 1
+        },
+        "`$BOOLEAN`",
+        "`$NIL`"
+      ]
     },
     "debug": [
       "`$NOF`",
@@ -62,7 +81,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {
@@ -112,7 +130,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {
@@ -166,7 +183,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {
@@ -176,6 +192,14 @@ const OPTSPEC = {
           "`$NIL`"
         ],
         "now": [
+          "`$NOF`",
+          {
+            "min": 1
+          },
+          "`$FUNCTION`",
+          "`$NIL`"
+        ],
+        "sink": [
           "`$NOF`",
           {
             "min": 1
@@ -192,7 +216,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {
@@ -249,6 +272,18 @@ const OPTSPEC = {
           ],
           "`$NIL`"
         ],
+        "next": [
+          "`$NOF`",
+          {
+            "min": 1
+          },
+          "`$STRING`",
+          [
+            "`$EXACT`",
+            ""
+          ],
+          "`$NIL`"
+        ],
         "pageParam": [
           "`$NOF`",
           {
@@ -294,7 +329,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {
@@ -303,7 +337,7 @@ const OPTSPEC = {
           "`$BOOLEAN`",
           "`$NIL`"
         ],
-        "burst": [
+        "rate": [
           "`$NOF`",
           {
             "min": 1
@@ -311,7 +345,7 @@ const OPTSPEC = {
           "`$NUMBER`",
           "`$NIL`"
         ],
-        "rate": [
+        "burst": [
           "`$NOF`",
           {
             "min": 1
@@ -344,7 +378,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {
@@ -418,7 +451,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {
@@ -440,7 +472,24 @@ const OPTSPEC = {
           {
             "min": 1
           },
-          "`$MAP`",
+          {
+            "`$OPEN`": true,
+            "url": [
+              "`$NOF`",
+              {
+                "min": 1
+              },
+              [
+                "`$EXACT`",
+                ""
+              ],
+              [
+                "`$LIKE`",
+                "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#]"
+              ],
+              "`$NIL`"
+            ]
+          },
           "`$NIL`"
         ],
         "name": [
@@ -472,7 +521,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {
@@ -506,7 +554,6 @@ const OPTSPEC = {
         "min": 1
       },
       {
-        "`$OPEN`": true,
         "active": [
           "`$NOF`",
           {

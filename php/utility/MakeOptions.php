@@ -25,6 +25,91 @@ class EdgetierMakeOptions
         return $val;
     }
 
+    // The model's options for a feature sit beneath the caller's, key by key: a
+    // key the caller sets replaces the default whole, so a list is never merged.
+    private static function feature_defaults(mixed $cfgfeature, mixed $feature): ?array
+    {
+        if (null !== $feature && !is_array($feature)) {
+            return null;
+        }
+        $out = $feature ?? [];
+        foreach (is_array($cfgfeature) ? $cfgfeature : [] as $name => $fdef) {
+            $dflt = is_array($fdef) ? ($fdef['options'] ?? null) : null;
+            $given = $out[$name] ?? null;
+            if (!is_array($dflt) || (null === $given && true !== ($dflt['active'] ?? null))
+                || (null !== $given && !is_array($given))) {
+                continue;
+            }
+            $out[$name] = array_merge(self::to_array_deep(\Voxgig\Struct\Struct::clone($dflt)), $given ?? []);
+        }
+        return $out;
+    }
+
+    // The spec less the optional entries the options leave out, one per set:
+    // validating their alternatives is the bulk of a client's construction.
+    private static array $given_optspec = [];
+
+    private static function given_optspec(mixed $optspec, mixed $opts): mixed
+    {
+        $top = self::unused_optional($optspec, $opts);
+        $named = self::unused_optional(
+            \Voxgig\Struct\Struct::getprop($optspec, 'feature'),
+            \Voxgig\Struct\Struct::getprop($opts, 'feature')
+        );
+        if ([] === $top && [] === $named) {
+            return $optspec;
+        }
+        $key = implode("\0", $top) . "\1" . implode("\0", $named);
+        if (!isset(self::$given_optspec[$key])) {
+            $spec = \Voxgig\Struct\Struct::clone($optspec);
+            foreach ($top as $name) {
+                $spec = \Voxgig\Struct\Struct::delprop($spec, $name);
+            }
+            if ([] !== $named) {
+                $feature = \Voxgig\Struct\Struct::getprop($spec, 'feature');
+                foreach ($named as $name) {
+                    $feature = \Voxgig\Struct\Struct::delprop($feature, $name);
+                }
+                // Not Struct::setprop: on an array it calls ctype_digit, which
+                // `php -n` lacks where ctype is a shared extension.
+                $spec['feature'] = $feature;
+            }
+            self::$given_optspec[$key] = $spec;
+        }
+        return self::$given_optspec[$key];
+    }
+
+    // An absent value gives no keys. A map spec left with no named key validates
+    // as open, unless its `$CHILD` names every given key anyway.
+    private static function unused_optional(mixed $spec, mixed $given): array
+    {
+        $given = $given ?? new \stdClass();
+        if (!\Voxgig\Struct\Struct::ismap($spec) || !\Voxgig\Struct\Struct::ismap($given)) {
+            return [];
+        }
+        $names = \Voxgig\Struct\Struct::keysof($given);
+        $keys = \Voxgig\Struct\Struct::keysof($spec);
+        $drop = array_values(array_filter($keys, fn ($key) => !str_contains((string)$key, '$')
+            && !in_array($key, $names, true)
+            && self::optional_entry(\Voxgig\Struct\Struct::getprop($spec, $key))));
+        $named = [] !== array_filter($keys, fn ($key) => !str_contains((string)$key, '$')
+            && !in_array($key, $drop, true));
+        return $named || \Voxgig\Struct\Struct::haskey($spec, '`$CHILD`') ? $drop : [];
+    }
+
+    // [`$NOF`, {min: 1}, ..., `$NIL`]: an absent value passes it and stays absent.
+    private static function optional_entry(mixed $spec): bool
+    {
+        $count = \Voxgig\Struct\Struct::getelem($spec, 1);
+        $least = \Voxgig\Struct\Struct::getprop($count, 'min');
+        return \Voxgig\Struct\Struct::islist($spec)
+            && '`$NOF`' === \Voxgig\Struct\Struct::getelem($spec, 0)
+            && '`$NIL`' === \Voxgig\Struct\Struct::getelem($spec, -1)
+            && \Voxgig\Struct\Struct::ismap($count)
+            && 1 === count(\Voxgig\Struct\Struct::keysof($count))
+            && (1 === $least || 1.0 === $least);
+    }
+
     public static function call(EdgetierContext $ctx): array
     {
         $options = $ctx->options ?? [];
@@ -60,9 +145,7 @@ class EdgetierMakeOptions
         $cfgclean = $block($cfgopts['clean'] ?? null);
         $specclean = $block(\Voxgig\Struct\Struct::getprop($optspec, 'clean'));
         $cleancfg = EdgetierClean::config(array_merge($specclean, $cfgclean, $rawclean));
-        $cleanctx = new EdgetierContext([
-            'options' => ['__derived__' => ['clean' => $cleancfg]],
-        ], null);
+        $cleanctx = new EdgetierContext(['cleancfg' => $cleancfg], null);
         $rawopts = is_object($options) ? get_object_vars($options)
             : (is_array($options) ? $options : []);
         unset($rawopts['clean']);
@@ -190,6 +273,11 @@ class EdgetierMakeOptions
             $opts['feature'] = $fmap;
         }
 
+        $fdefaults = self::feature_defaults($config['feature'] ?? null, $opts['feature'] ?? null);
+        if (null !== $fdefaults) {
+            $opts['feature'] = $fdefaults;
+        }
+
         // Empty [] would be treated as a list and clobber the map under merge;
         // substitute an empty stdClass to preserve map semantics.
         $cfgopts = EdgetierHelpers::empty_maps($cfgopts, $optspec);
@@ -198,7 +286,7 @@ class EdgetierMakeOptions
         $opts_merge = empty($opts) ? new \stdClass() : $opts;
         $merged = \Voxgig\Struct\Struct::merge([(object)[], $cfgopts_merge, $opts_merge]);
         try {
-            $validated = \Voxgig\Struct\Struct::validate($merged, $optspec);
+            $validated = \Voxgig\Struct\Struct::validate($merged, self::given_optspec($optspec, $merged));
         } catch (\Throwable $err) {
             EdgetierClean::call($cleanctx, $err);
             throw $err;
@@ -278,22 +366,23 @@ class EdgetierMakeOptions
             $opts['system']['fetch'] = $sys_fetch;
         }
 
-        // Resolve the feature add-order: an explicit list order (above) wins;
-        // otherwise order the map test-first, then the remaining names sorted,
-        // so the outcome is deterministic and `test` is always the base.
-        if (count($featureorder) === 0) {
+        // Resolve the feature add-order: an explicit list order (above) wins, and
+        // the names it leaves out follow it test-first, then sorted, so the
+        // outcome is deterministic and `test` is the base transport of a map.
+        {
             $fmap = $opts['feature'] ?? null;
             $names = is_array($fmap)
-                ? array_values(array_filter(array_keys($fmap), 'is_string'))
+                ? array_values(array_filter(array_keys($fmap), function ($n) use ($featureorder) {
+                    return is_string($n) && !in_array($n, $featureorder, true);
+                }))
                 : [];
             sort($names, SORT_STRING);
             if (in_array('test', $names, true)) {
-                $rest = array_values(array_filter($names, function ($n) {
+                $rest = array_merge(['test'], array_values(array_filter($names, function ($n) {
                     return $n !== 'test';
-                }));
-                $featureorder = array_merge(['test'], $rest);
+                })));
             } else {
-                $featureorder = $names;
+                $rest = $names;
             }
             // Station special case, mirroring test's: its transport wrap must
             // sit immediately outside the base transport (inside every other
@@ -301,12 +390,13 @@ class EdgetierMakeOptions
             // test - or first, when no test entry exists. Without this the
             // sorted default would init station last and wrap OUTSIDE the
             // recording features, turning its wire-truth events into fiction.
-            $si = array_search('station', $featureorder, true);
+            $si = array_search('station', $rest, true);
             if (false !== $si) {
-                array_splice($featureorder, $si, 1);
-                $ti = array_search('test', $featureorder, true);
-                array_splice($featureorder, false === $ti ? 0 : $ti + 1, 0, ['station']);
+                array_splice($rest, $si, 1);
+                $ti = array_search('test', $rest, true);
+                array_splice($rest, false === $ti ? 0 : $ti + 1, 0, ['station']);
             }
+            $featureorder = array_merge($featureorder, $rest);
         }
 
         // Again over the merged result: the config's own defaults can carry one.
@@ -314,10 +404,10 @@ class EdgetierMakeOptions
         unset($merged['clean']);
         EdgetierClean::add_options($cleanctx, $merged);
 
-        $opts['__derived__'] = [
-            'clean' => $cleancfg,
-            'featureorder' => $featureorder,
-        ];
+        $opts['__derived__'] = ['featureorder' => $featureorder];
+
+        // Beside the options, not in them: options_map hands them to callers.
+        $ctx->cleancfg = $cleancfg;
 
         return $opts;
     }

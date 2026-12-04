@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TagGroup | EdgeTier API</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header class="site-header"><a class="site-title" href="../index.html">EdgeTier API<span>SDK documentation</span></a><div class="site-links"><a class="repo-link" href="https://github.com/voxgig-sdk/edgetier-sdk">voxgig-sdk/edgetier-sdk</a></div></header>
+<div class="site-notice" role="note"></div>
+<div class="shell"><nav class="site-nav" aria-label="Documentation"><div class="search"><label for="search">Search documentation</label><input id="search" type="search" data-base="../" placeholder="Find a guide or reference"><div id="results" aria-live="polite"></div></div><details><summary>Overview</summary><a href="../index.html">EdgeTier API</a></details>
+<details open><summary>API</summary><a href="../api/index.html">API overview</a>
+<a href="../api/agent.html">Agent</a>
+<a href="../api/contact.html">Contact</a>
+<a href="../api/event.html">Event</a>
+<a href="../api/event_webhook.html">EventWebhook</a>
+<a href="../api/event_webhook_secret.html">EventWebhookSecret</a>
+<a href="../api/interaction.html">Interaction</a>
+<a href="../api/interaction_variable.html">InteractionVariable</a>
+<a href="../api/recording.html">Recording</a>
+<a href="../api/recording_url.html">RecordingUrl</a>
+<a href="../api/tag.html">Tag</a>
+<a aria-current="page" href="../api/tag_group.html">TagGroup</a><div class="nav-sections"><a class="nav-section" href="#get-tag-groups">GET /tag-groups</a>
+<a class="nav-section" href="#get-tag-groupstag_group_id">GET /tag-groups/{tag_group_id}</a></div>
+<a href="../api/token.html">Token</a></details>
+<details><summary>Guides</summary><a href="../guides/authentication.html">Authentication</a>
+<a href="../guides/first-call.html">Make your first API call</a>
+<a href="../guides/errors.html">Handle errors</a>
+<a href="../guides/concepts.html">Entities, SDKs, and tools</a></details>
+<details><summary>SDKs</summary><a href="../sdks/go.html">Go</a>
+<a href="../sdks/lua.html">Lua</a>
+<a href="../sdks/php.html">PHP</a>
+<a href="../sdks/postman.html">Postman collections</a>
+<a href="../sdks/py.html">Python</a>
+<a href="../sdks/rb.html">Ruby</a>
+<a href="../sdks/ts.html">TypeScript</a></details>
+<details><summary>Tools</summary><a href="../tools/go-cli.html">Go CLI</a>
+<a href="../tools/go-mcp.html">Go MCP server</a></details>
+<details><summary>Features</summary><a href="../features/debug.html">Debug capture</a>
+<a href="../features/idempotency.html">Idempotency</a>
+<a href="../features/metrics.html">Metrics</a>
+<a href="../features/paging.html">Paging</a>
+<a href="../features/ratelimit.html">Rate limiting</a>
+<a href="../features/retry.html">Retry</a>
+<a href="../features/secrets.html">Secrets</a>
+<a href="../features/test.html">Test transport</a>
+<a href="../features/timeout.html">Timeout</a></details></nav><main id="content"><div class="page-context"><span class="section-dot" aria-hidden="true"></span>API</div><h1 id="taggroup">TagGroup</h1>
+<p>A group of tags, such as Market or Brand: list them by type, or read one.</p>
+<h2 id="operations">Operations</h2>
+<p>Every route this entity exposes. Each route links to its own reference on this page.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Route</th>
+<th>SDK operation</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><a href="#get-tag-groups"><code>/tag-groups</code></a></td>
+<td><code>list</code></td>
+<td>Successful Response</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><a href="#get-tag-groupstag_group_id"><code>/tag-groups/{tag_group_id}</code></a></td>
+<td><code>load</code></td>
+<td>Successful Response</td>
+</tr>
+</tbody>
+</table>
+<h2 id="examples">Examples</h2>
+<p>One example per SDK, generated from the API model. The argument names are the parameters and fields of this entity, and the values are placeholders. The examples are not compiled or executed.</p>
+<h3 id="go">Go</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/go.html#set-up-the-client">Go setup</a>, then call the operations:</p>
+<pre><code class="language-go">tag_groups, err := client.TagGroup(nil).List(nil, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(tag_groups)
+tag_group, err := client.TagGroup(nil).Load(map[string]any{&quot;id&quot;: &quot;example_id&quot;}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(tag_group)
+</code></pre>
+<h3 id="lua">Lua</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/lua.html#set-up-the-client">Lua setup</a>, then call the operations:</p>
+<pre><code class="language-lua">local tag_groups, err = client:TagGroup():list()
+local tag_group, err = client:TagGroup():load({ id = &quot;example_id&quot; })
+</code></pre>
+<h3 id="php">PHP</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/php.html#set-up-the-client">PHP setup</a>, then call the operations:</p>
+<pre><code class="language-php">$tag_groups = $client-&gt;TagGroup()-&gt;list();
+$tag_group = $client-&gt;TagGroup()-&gt;load([&quot;id&quot; =&gt; &quot;example_id&quot;]);
+</code></pre>
+<h3 id="python">Python</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/py.html#set-up-the-client">Python setup</a>, then call the operations:</p>
+<pre><code class="language-py">tag_groups = client.TagGroup().list()
+tag_group = client.TagGroup().load({&quot;id&quot;: &quot;example_id&quot;})
+</code></pre>
+<h3 id="ruby">Ruby</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/rb.html#set-up-the-client">Ruby setup</a>, then call the operations:</p>
+<pre><code class="language-rb">tag_groups = client.TagGroup.list()
+tag_group = client.TagGroup.load({ &quot;id&quot; =&gt; &quot;example_id&quot; })
+</code></pre>
+<h3 id="typescript">TypeScript</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/ts.html#set-up-the-client">TypeScript setup</a>, then call the operations:</p>
+<pre><code class="language-ts">const tag_groups = await client.TagGroup().list()
+const tag_group = await client.TagGroup().load({ id: &quot;example_id&quot; })
+</code></pre>
+<h2 id="fields">Fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defaultExternalTagValue</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>Value sent back to the interaction's source system for this tag group when the interaction has no tag from the group.</td>
+</tr>
+<tr>
+<td><code>filtersLastUpdateDateTime</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>When <code>tagFilters</code> was last updated.</td>
+</tr>
+<tr>
+<td><code>isCommonFilter</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether the tag group is shown in EdgeTier's filters by default.</td>
+</tr>
+<tr>
+<td><code>isExternalEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether tags from this group are sent back to the interaction's source system.</td>
+</tr>
+<tr>
+<td><code>isTagGroupExternalForMessagesEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether tags from this group are sent back to individual messages in the source system.</td>
+</tr>
+<tr>
+<td><code>isUnaryForAgents</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether an agent can have at most one tag from this group.</td>
+</tr>
+<tr>
+<td><code>isUnaryForInteractions</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether an interaction can have at most one tag from this group.</td>
+</tr>
+<tr>
+<td><code>tagFilters</code></td>
+<td><code>array</code></td>
+<td>No</td>
+<td>For <code>PHRASE_SEARCH</code> tag groups, the group only tags interactions that already have at least one of these tags.</td>
+</tr>
+<tr>
+<td><code>tagGroup</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the tag group.</td>
+</tr>
+<tr>
+<td><code>tagGroupId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Unique identifier for the tag group.</td>
+</tr>
+<tr>
+<td><code>tagGroupType</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>How tags in the group are applied.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="list">list</h2>
+<h3 id="get-tag-groups" class="operation" data-method="get"><code>GET</code> /tag-groups</h3>
+<p>Operation ID: <code>getTagGroups</code>.</p>
+<h4 id="parameters">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td><code>query</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Number of results to return in each page, at most 1,000.</td>
+</tr>
+<tr>
+<td><code>cursor</code></td>
+<td><code>query</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Pagination cursor.</td>
+</tr>
+<tr>
+<td><code>tag_group_type</code></td>
+<td><code>query</code></td>
+<td><code>array of enum: EXTERNAL, PHRASE_SEARCH, AGENT, AUTOMATIC_TAG, AI_TAG</code></td>
+<td>No</td>
+<td>Only include tag groups of this type. May be repeated to include several types.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses">Responses</h4>
+<h5 id="200-successful-response" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>items</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>The tag groups on this page, ordered by name.</td>
+</tr>
+<tr>
+<td><code>items[].defaultExternalTagValue</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Value sent back to the interaction's source system for this tag group when the interaction has no tag from the group. <code>null</code> if there is no default.</td>
+</tr>
+<tr>
+<td><code>items[].filtersLastUpdateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>When <code>tagFilters</code> was last updated. <code>null</code> if it has never been updated.</td>
+</tr>
+<tr>
+<td><code>items[].isCommonFilter</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether the tag group is shown in EdgeTier's filters by default.</td>
+</tr>
+<tr>
+<td><code>items[].isExternalEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether tags from this group are sent back to the interaction's source system. Only <code>AGENT</code> and <code>PHRASE_SEARCH</code> tag groups can enable this.</td>
+</tr>
+<tr>
+<td><code>items[].isTagGroupExternalForMessagesEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether tags from this group are sent back to individual messages in the source system.</td>
+</tr>
+<tr>
+<td><code>items[].isUnaryForAgents</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether an agent can have at most one tag from this group.</td>
+</tr>
+<tr>
+<td><code>items[].isUnaryForInteractions</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether an interaction can have at most one tag from this group.</td>
+</tr>
+<tr>
+<td><code>items[].tagFilters</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>For <code>PHRASE_SEARCH</code> tag groups, the group only tags interactions that already have at least one of these tags. Empty if the group applies to all interactions.</td>
+</tr>
+<tr>
+<td><code>items[].tagFilters[].tagId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>ID of a tag the interaction must have.</td>
+</tr>
+<tr>
+<td><code>items[].tagGroup</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the tag group.</td>
+</tr>
+<tr>
+<td><code>items[].tagGroupId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the tag group.</td>
+</tr>
+<tr>
+<td><code>items[].tagGroupType</code></td>
+<td><code>enum: EXTERNAL, PHRASE_SEARCH, AGENT, AUTOMATIC_TAG, AI_TAG</code></td>
+<td>No</td>
+<td>How tags in the group are applied. - <code>EXTERNAL</code>: sent from your own systems, for example through the API. - <code>PHRASE_SEARCH</code>: applied by EdgeTier when an interaction matches one of the group's phrases. - <code>AGENT</code>: applied to agents rather than interactions. - <code>AUTOMATIC_TAG</code>: contact reasons applied by EdgeTier's AI. - <code>AI_TAG</code>: applied by EdgeTier's AI.</td>
+</tr>
+<tr>
+<td><code>pagination</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Pagination details.</td>
+</tr>
+<tr>
+<td><code>pagination.nextPage</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>The full URL of the next page of items. It will be <code>null</code> if you are on the last page.</td>
+</tr>
+<tr>
+<td><code>pagination.page</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Number of the current page, starting at 1.</td>
+</tr>
+<tr>
+<td><code>pagination.previousPage</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>The full URL of the previous page of items. It will be <code>null</code> if you are on the first page.</td>
+</tr>
+</tbody>
+</table>
+<h5 id="400-invalid-query-parameters" class="status" data-status="4xx">400: Invalid query parameters</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Human readable error message.</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>More detailed error message.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="load">load</h2>
+<h3 id="get-tag-groupstag_group_id" class="operation" data-method="get"><code>GET</code> /tag-groups/{tag_group_id}</h3>
+<p>Operation ID: <code>getTagGroup</code>.</p>
+<h4 id="parameters-1">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tag_group_id</code></td>
+<td><code>path</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td>ID of the tag group to retrieve.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-1">Responses</h4>
+<h5 id="200-successful-response-1" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defaultExternalTagValue</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Value sent back to the interaction's source system for this tag group when the interaction has no tag from the group. <code>null</code> if there is no default.</td>
+</tr>
+<tr>
+<td><code>filtersLastUpdateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>When <code>tagFilters</code> was last updated. <code>null</code> if it has never been updated.</td>
+</tr>
+<tr>
+<td><code>isCommonFilter</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether the tag group is shown in EdgeTier's filters by default.</td>
+</tr>
+<tr>
+<td><code>isExternalEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether tags from this group are sent back to the interaction's source system. Only <code>AGENT</code> and <code>PHRASE_SEARCH</code> tag groups can enable this.</td>
+</tr>
+<tr>
+<td><code>isTagGroupExternalForMessagesEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether tags from this group are sent back to individual messages in the source system.</td>
+</tr>
+<tr>
+<td><code>isUnaryForAgents</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether an agent can have at most one tag from this group.</td>
+</tr>
+<tr>
+<td><code>isUnaryForInteractions</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether an interaction can have at most one tag from this group.</td>
+</tr>
+<tr>
+<td><code>tagFilters</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>For <code>PHRASE_SEARCH</code> tag groups, the group only tags interactions that already have at least one of these tags. Empty if the group applies to all interactions.</td>
+</tr>
+<tr>
+<td><code>tagFilters[].tagId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>ID of a tag the interaction must have.</td>
+</tr>
+<tr>
+<td><code>tagGroup</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the tag group.</td>
+</tr>
+<tr>
+<td><code>tagGroupId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the tag group.</td>
+</tr>
+<tr>
+<td><code>tagGroupType</code></td>
+<td><code>enum: EXTERNAL, PHRASE_SEARCH, AGENT, AUTOMATIC_TAG, AI_TAG</code></td>
+<td>No</td>
+<td>How tags in the group are applied. - <code>EXTERNAL</code>: sent from your own systems, for example through the API. - <code>PHRASE_SEARCH</code>: applied by EdgeTier when an interaction matches one of the group's phrases. - <code>AGENT</code>: applied to agents rather than interactions. - <code>AUTOMATIC_TAG</code>: contact reasons applied by EdgeTier's AI. - <code>AI_TAG</code>: applied by EdgeTier's AI.</td>
+</tr>
+</tbody>
+</table>
+<h5 id="404-tag-group-not-found" class="status" data-status="4xx">404: Tag Group Not Found</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Human readable error message.</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>More detailed error message.</td>
+</tr>
+</tbody>
+</table>
+</main></div>
+<script src="../assets/search.js" defer></script></body></html>

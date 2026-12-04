@@ -34,6 +34,7 @@ require_once __DIR__ . '/ResultBody.php';
 require_once __DIR__ . '/ResultHeaders.php';
 require_once __DIR__ . '/TransformRequest.php';
 require_once __DIR__ . '/TransformResponse.php';
+require_once __DIR__ . '/codec/Index.php';
 
 EdgetierUtility::setRegistrar(function (EdgetierUtility $u): void {
     $u->clean = [EdgetierClean::class, 'call'];
@@ -70,4 +71,6 @@ EdgetierUtility::setRegistrar(function (EdgetierUtility $u): void {
     $u->result_headers = [EdgetierResultHeaders::class, 'call'];
     $u->transform_request = [EdgetierTransformRequest::class, 'call'];
     $u->transform_response = [EdgetierTransformResponse::class, 'call'];
+    $u->codec = EdgetierCodec::all();
+    $u->multipart_boundary = $u->codec['multipart_boundary'] ?? null;
 });

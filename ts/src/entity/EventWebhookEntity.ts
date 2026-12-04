@@ -22,6 +22,7 @@ import type {
   EventWebhookRemoveMatch,
 } from '../EdgetierTypes'
 
+
 class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -35,6 +36,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
   make(this: EventWebhookEntity) {
     return new EventWebhookEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -57,6 +59,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'list',
@@ -117,6 +120,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -154,6 +158,12 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -175,6 +185,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'create',
@@ -235,6 +246,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -274,6 +286,12 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -296,6 +314,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'update',
@@ -357,6 +376,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -400,6 +420,12 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -425,6 +451,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'remove',
@@ -486,6 +513,7 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -532,6 +560,12 @@ class EventWebhookEntity extends EdgetierEntityBase<EventWebhook> {
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<EventWebhookEntity> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }

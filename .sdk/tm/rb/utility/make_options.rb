@@ -3,6 +3,69 @@ require_relative 'struct/voxgig_struct'
 require_relative '../schema'
 require_relative 'clean'
 module EdgetierUtilities
+  # The model's options for a feature sit beneath the caller's, key by key: a
+  # key the caller sets replaces the default whole, so a list is never merged.
+  def self.feature_defaults(cfgfeature, feature)
+    return nil unless feature.nil? || feature.is_a?(Hash)
+    out = (feature || {}).dup
+    (cfgfeature.is_a?(Hash) ? cfgfeature : {}).each do |name, fdef|
+      dflt = fdef.is_a?(Hash) ? fdef["options"] : nil
+      given = out[name]
+      next unless dflt.is_a?(Hash)
+      next if given.nil? && dflt["active"] != true
+      next unless given.nil? || given.is_a?(Hash)
+      out[name] = EdgetierStruct.clone(dflt).merge(given || {})
+    end
+    out
+  end
+
+  # The spec less the optional entries the options leave out, one per set:
+  # validating their alternatives is the bulk of a client's construction.
+  GIVEN_OPTSPEC = {}
+  GIVEN_OPTSPEC_LOCK = Mutex.new
+
+  def self.given_optspec(optspec, opts)
+    top = unused_optional(optspec, opts)
+    named = unused_optional(EdgetierStruct.getprop(optspec, "feature"),
+                            EdgetierStruct.getprop(opts, "feature"))
+    return optspec if top.empty? && named.empty?
+
+    GIVEN_OPTSPEC_LOCK.synchronize do
+      GIVEN_OPTSPEC[[top, named]] ||= begin
+        spec = EdgetierStruct.clone(optspec)
+        top.each { |name| EdgetierStruct.delprop(spec, name) }
+        feature = EdgetierStruct.getprop(spec, "feature")
+        named.each { |name| EdgetierStruct.delprop(feature, name) }
+        spec.freeze
+      end
+    end
+  end
+
+  # An absent value gives no keys. A map spec left with no named key validates
+  # as open, unless its `$CHILD` names every given key anyway.
+  def self.unused_optional(spec, given)
+    given = {} if given.nil?
+    return [] unless EdgetierStruct.ismap(spec) && EdgetierStruct.ismap(given)
+
+    names = EdgetierStruct.keysof(given)
+    keys = EdgetierStruct.keysof(spec)
+    drop = keys.select do |key|
+      !key.include?("$") && !names.include?(key) &&
+        optional_entry?(EdgetierStruct.getprop(spec, key))
+    end
+    named = keys.any? { |key| !key.include?("$") && !drop.include?(key) }
+    named || EdgetierStruct.haskey(spec, "`$CHILD`") ? drop : []
+  end
+
+  # [`$NOF`, {min: 1}, ..., `$NIL`]: an absent value passes it and stays absent.
+  def self.optional_entry?(spec)
+    count = EdgetierStruct.getelem(spec, 1)
+    least = EdgetierStruct.getprop(count, "min")
+    EdgetierStruct.islist(spec) && EdgetierStruct.getelem(spec, 0) == "`$NOF`" &&
+      EdgetierStruct.getelem(spec, -1) == "`$NIL`" && EdgetierStruct.ismap(count) &&
+      EdgetierStruct.keysof(count).length == 1 && least.is_a?(Numeric) && least == 1
+  end
+
   MakeOptions = ->(ctx) {
     options = ctx.options || {}
     options = {} unless options.is_a?(Hash)
@@ -22,7 +85,7 @@ module EdgetierUtilities
     # Option keys are camelCase, as ts spells them; members here are
     # snake_case. Converting rather than listing keeps the mapping to one
     # rule, so a utility added later is overridable without touching this.
-    custom_utils = VoxgigStruct.getprop(options, "utility")
+    custom_utils = EdgetierStruct.getprop(options, "utility")
     if custom_utils.is_a?(Hash) && ctx.utility
       utility = ctx.utility
       custom_utils.each do |k, v|
@@ -55,7 +118,7 @@ module EdgetierUtilities
     # suppression.
     authsuppressed = options.is_a?(Hash) && options.key?('auth') && options['auth'].nil?
 
-    opts = VoxgigStruct.clone(options)
+    opts = EdgetierStruct.clone(options)
     opts = {} unless opts.is_a?(Hash)
 
     opts.delete('auth') if authsuppressed
@@ -65,13 +128,13 @@ module EdgetierUtilities
 
     # The secret registry exists BEFORE validation, fed from the raw input, so
     # the constructor's own rejection of a mistyped credential is clean too.
-    cfgclean = cfgopts["clean"].is_a?(Hash) ? VoxgigStruct.clone(cfgopts["clean"]) : nil
-    cleancfg = CleanSupport.make_config(VoxgigStruct.merge(
+    cfgclean = cfgopts["clean"].is_a?(Hash) ? EdgetierStruct.clone(cfgopts["clean"]) : nil
+    cleancfg = CleanSupport.make_config(EdgetierStruct.merge(
       [{}, EdgetierSchema::OPTSPEC["clean"], cfgclean, opts["clean"]].select { |c| c.is_a?(Hash) }))
-    cleanctx = { "options" => { "__derived__" => { "clean" => cleancfg } } }
+    cleanctx = { "cleancfg" => cleancfg }
     CleanSupport.add_options(cleanctx, opts.reject { |k, _| k == "clean" })
     [cfgopts, opts].each do |block|
-      CleanSupport.splitvalues(VoxgigStruct.getpath(block, "clean.values")).each do |raw|
+      CleanSupport.splitvalues(EdgetierStruct.getpath(block, "clean.values")).each do |raw|
         CleanSupport.add(cleanctx, raw)
       end
     end
@@ -96,6 +159,9 @@ module EdgetierUtilities
       opts["feature"] = fmap
     end
 
+    fdefaults = EdgetierUtilities.feature_defaults(config["feature"], opts["feature"])
+    opts["feature"] = fdefaults unless fdefaults.nil?
+
     # THE OPTION SPEC IS GENERATED, NOT WRITTEN HERE.
     #
     # `EdgetierSchema::OPTSPEC` is built from the model:
@@ -111,15 +177,15 @@ module EdgetierUtilities
     # RESULT, never to the spec.
     optspec = EdgetierSchema::OPTSPEC
 
-    sys_fetch = VoxgigStruct.getpath(opts, "system.fetch")
+    sys_fetch = EdgetierStruct.getpath(opts, "system.fetch")
 
     # Clone the config side before merging: `config` is a process-wide
     # singleton (see Config.shared_config), and merge would otherwise use its
     # nested hashes as merge TARGETS — one instance's options (server,
     # headers, ...) would contaminate every instance constructed after it.
-    merged = VoxgigStruct.merge([{}, VoxgigStruct.clone(cfgopts), opts])
+    merged = EdgetierStruct.merge([{}, EdgetierStruct.clone(cfgopts), opts])
     begin
-      validated = VoxgigStruct.validate(merged, optspec)
+      validated = EdgetierStruct.validate(merged, EdgetierUtilities.given_optspec(optspec, merged))
     rescue StandardError => e
       # Not a cause: the raw error would print beneath the cleaned one.
       raise CleanSupport.clean(cleanctx, e), cause: nil
@@ -137,10 +203,10 @@ module EdgetierUtilities
     # "test-<name>" so offline tests need no configuration.
     base = opts["base"]
     if base.is_a?(String) && base.include?("{")
-      testmode = VoxgigStruct.getpath(opts, "test.active") == true ||
-        VoxgigStruct.getpath(opts, "feature.test.active") == true
+      testmode = EdgetierStruct.getpath(opts, "test.active") == true ||
+        EdgetierStruct.getpath(opts, "feature.test.active") == true
       server = opts["server"].is_a?(Hash) ? opts["server"] : {}
-      sdkname = VoxgigStruct.getpath(config, "main.name")
+      sdkname = EdgetierStruct.getpath(config, "main.name")
       sdkname = "SDK" unless sdkname.is_a?(String) && !sdkname.empty?
       opts["base"] = base.gsub(/\{([A-Za-z0-9_]+)\}/) do
         name = Regexp.last_match(1)
@@ -166,16 +232,17 @@ module EdgetierUtilities
       opts["system"]["fetch"] = sys_fetch
     end
 
-    # Resolve the feature add-order: an explicit array order (above) wins;
-    # otherwise order the map test-first, then the remaining names sorted, so
-    # the outcome is deterministic and `test` is always the base transport.
-    if featureorder.empty?
+    # Resolve the feature add-order: an explicit array order (above) wins, and
+    # the names it leaves out follow it test-first, then sorted, so the outcome
+    # is deterministic and `test` is the base transport of a map.
+    begin
       fmap = opts["feature"]
-      names = fmap.is_a?(Hash) ? fmap.keys.select { |k| k.is_a?(String) }.sort : []
+      names = fmap.is_a?(Hash) ?
+        fmap.keys.select { |k| k.is_a?(String) && !featureorder.include?(k) }.sort : []
       if names.include?("test")
-        featureorder = ["test"] + names.reject { |n| n == "test" }
+        rest = ["test"] + names.reject { |n| n == "test" }
       else
-        featureorder = names
+        rest = names
       end
       # Station special case, mirroring test's: its transport wrap must
       # sit immediately outside the base transport (inside every other
@@ -183,21 +250,22 @@ module EdgetierUtilities
       # test - or first, when no test entry exists. Without this the
       # sorted default would init station last and wrap OUTSIDE the
       # recording features, turning its wire-truth events into fiction.
-      si = featureorder.index("station")
+      si = rest.index("station")
       unless si.nil?
-        featureorder.delete_at(si)
-        ti = featureorder.index("test")
-        featureorder.insert(ti.nil? ? 0 : ti + 1, "station")
+        rest.delete_at(si)
+        ti = rest.index("test")
+        rest.insert(ti.nil? ? 0 : ti + 1, "station")
       end
+      featureorder += rest
     end
 
     # Again over the merged result: the config's own defaults can carry one.
     CleanSupport.add_options(cleanctx, opts.reject { |k, _| k == "clean" })
 
-    opts["__derived__"] = {
-      "clean" => cleancfg,
-      "featureorder" => featureorder,
-    }
+    opts["__derived__"] = { "featureorder" => featureorder }
+
+    # Beside the options, not in them: options_map hands them to callers.
+    ctx.cleancfg = cleancfg
 
     opts
   }

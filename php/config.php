@@ -56,7 +56,7 @@ class EdgetierConfig
             'now' => '`$FUNCTION`',
             'onEntry' => '`$FUNCTION`',
           ],
-          'strict' => false,
+          'strict' => true,
           'transport' => 'none',
         ],
                 "idempotency" => [
@@ -78,7 +78,7 @@ class EdgetierConfig
           'optspec' => [
             'keygen' => '`$FUNCTION`',
           ],
-          'strict' => false,
+          'strict' => true,
           'transport' => 'none',
         ],
                 "metrics" => [
@@ -87,8 +87,9 @@ class EdgetierConfig
           ],
           'optspec' => [
             'now' => '`$FUNCTION`',
+            'sink' => '`$FUNCTION`',
           ],
-          'strict' => false,
+          'strict' => true,
           'transport' => 'none',
         ],
                 "paging" => [
@@ -98,6 +99,7 @@ class EdgetierConfig
             'cursorParam' => 'cursor',
             'firstVar' => 'first',
             'limitParam' => 'limit',
+            'next' => 'auto',
             'pageParam' => 'page',
             'startPage' => 1,
           ],
@@ -105,20 +107,20 @@ class EdgetierConfig
             'limit' => '`$NUMBER`',
             'ops' => '`$LIST`',
           ],
-          'strict' => false,
+          'strict' => true,
           'transport' => 'none',
         ],
                 "ratelimit" => [
           'options' => [
             'active' => false,
-            'burst' => 5,
             'rate' => 5,
           ],
           'optspec' => [
+            'burst' => '`$NUMBER`',
             'now' => '`$FUNCTION`',
             'sleep' => '`$FUNCTION`',
           ],
-          'strict' => false,
+          'strict' => true,
           'transport' => 'wrap',
         ],
                 "retry" => [
@@ -142,7 +144,7 @@ class EdgetierConfig
             'jitter' => '`$BOOLEAN`',
             'sleep' => '`$FUNCTION`',
           ],
-          'strict' => false,
+          'strict' => true,
           'transport' => 'wrap',
         ],
                 "secrets" => [
@@ -151,6 +153,9 @@ class EdgetierConfig
             'cache' => true,
             'exchange' => [
               'active' => false,
+              'clientid' => '',
+              'clientsecret' => '',
+              'grant' => 'refresh_token',
               'method' => 'POST',
               'path' => 'auth/token',
               'redirect' => 'refuse',
@@ -158,15 +163,36 @@ class EdgetierConfig
               'request' => 'refresh_token',
               'response' => 'access_token',
               'retries' => 1,
+              'scope' => '',
               'statuses' => [
                 401,
               ],
+              'url' => '',
             ],
             'name' => 'apikey',
             'providers' => [],
           ],
-          'optspec' => [],
-          'strict' => false,
+          'optspec' => [
+            'exchange' => [
+              '`$OPEN`' => true,
+              'url' => [
+                '`$NOF`',
+                [
+                  'min' => 1,
+                ],
+                [
+                  '`$EXACT`',
+                  '',
+                ],
+                [
+                  '`$LIKE`',
+                  '^[Hh][Tt][Tt][Pp][Ss]?://[^/?#]',
+                ],
+                '`$NIL`',
+              ],
+            ],
+          ],
+          'strict' => true,
           'transport' => 'wrap',
         ],
                 "test" => [
@@ -177,7 +203,7 @@ class EdgetierConfig
             'entity' => '`$MAP`',
             'net' => '`$MAP`',
           ],
-          'strict' => false,
+          'strict' => true,
           'transport' => 'base',
         ],
                 "timeout" => [
@@ -190,12 +216,15 @@ class EdgetierConfig
             'now' => '`$FUNCTION`',
             'setTimer' => '`$FUNCTION`',
           ],
-          'strict' => false,
+          'strict' => true,
           'transport' => 'wrap',
         ],
             ],
             "options" => [
                 "base" => "https://api.edgetier.com",
+                "auth" => [
+                    "prefix" => "Bearer",
+                ],
                 "headers" => [
           'content-type' => 'application/json',
         ],

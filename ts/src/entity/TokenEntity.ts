@@ -19,6 +19,7 @@ import type {
   TokenCreateData,
 } from '../EdgetierTypes'
 
+
 class TokenEntity extends EdgetierEntityBase<Token> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -32,6 +33,7 @@ class TokenEntity extends EdgetierEntityBase<Token> {
   make(this: TokenEntity) {
     return new TokenEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -54,6 +56,7 @@ class TokenEntity extends EdgetierEntityBase<Token> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'create',
@@ -114,6 +117,7 @@ class TokenEntity extends EdgetierEntityBase<Token> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -151,6 +155,12 @@ class TokenEntity extends EdgetierEntityBase<Token> {
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<TokenEntity> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }

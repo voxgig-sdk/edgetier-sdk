@@ -20,6 +20,9 @@ func main() {
 	// Configure from the environment, which a secrets vault can fill.
 	// Unset -> nil config defaults.
 	var opts map[string]any
+	if apikey := os.Getenv("EDGETIER_APIKEY"); apikey != "" {
+		opts = map[string]any{"apikey": apikey}
+	}
 	if base := os.Getenv("EDGETIER_BASE"); base != "" {
 		if opts == nil {
 			opts = map[string]any{}

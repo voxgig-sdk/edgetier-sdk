@@ -2,6 +2,7 @@ package feature
 
 import (
 	"GOMODULE/core"
+	"GOMODULE/utility"
 )
 
 type MetricsFeature struct {
@@ -74,13 +75,7 @@ func (f *MetricsFeature) record(ctx *core.Context, ok bool) {
 		dur = 0
 	}
 
-	entity := "_"
-	opname := "_"
-	if ctx.Op != nil {
-		entity = ctx.Op.Entity
-		opname = ctx.Op.Name
-	}
-	key := entity + "." + opname
+	key := utility.OpFileKey(ctx)
 
 	op := f.Ops[key]
 	if op == nil {
@@ -90,6 +85,20 @@ func (f *MetricsFeature) record(ctx *core.Context, ok bool) {
 
 	f.bump(f.Total, ok, dur)
 	f.bump(op, ok, dur)
+
+	if f.options["sink"] != nil {
+		ops := map[string]any{}
+		for k, b := range f.Ops {
+			ops[k] = b.record()
+		}
+		fsink(f.options["sink"], fclean(ctx, map[string]any{"total": f.Total.record(), "ops": ops}))
+	}
+}
+
+func (b *MetricsBucket) record() map[string]any {
+	return map[string]any{
+		"count": b.Count, "ok": b.Ok, "err": b.Err, "totalMs": b.TotalMs, "maxMs": b.MaxMs,
+	}
 }
 
 func (f *MetricsFeature) bump(bucket *MetricsBucket, ok bool, dur int64) {

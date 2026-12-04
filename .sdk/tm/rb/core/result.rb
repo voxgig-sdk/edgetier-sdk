@@ -3,22 +3,24 @@
 require_relative '../utility/struct/voxgig_struct'
 
 class EdgetierResult
-  attr_accessor :ok, :status, :status_text, :headers, :body, :err, :resdata, :resmatch,
+  attr_accessor :ok, :status, :status_text, :headers, :body, :text, :err, :resdata, :resmatch,
                 :paging, :streaming, :stream
 
   def initialize(resmap = {})
     resmap ||= {}
-    @ok = VoxgigStruct.getprop(resmap, "ok") == true
-    s = VoxgigStruct.getprop(resmap, "status")
+    @ok = EdgetierStruct.getprop(resmap, "ok") == true
+    s = EdgetierStruct.getprop(resmap, "status")
     @status = s.is_a?(Numeric) ? s.to_i : -1
-    st = VoxgigStruct.getprop(resmap, "statusText")
+    st = EdgetierStruct.getprop(resmap, "statusText")
     @status_text = st.is_a?(String) ? st : ""
-    h = VoxgigStruct.getprop(resmap, "headers")
+    h = EdgetierStruct.getprop(resmap, "headers")
     @headers = h.is_a?(Hash) ? h : {}
-    @body = VoxgigStruct.getprop(resmap, "body")
-    @err = VoxgigStruct.getprop(resmap, "err")
-    @resdata = VoxgigStruct.getprop(resmap, "resdata")
-    rm = VoxgigStruct.getprop(resmap, "resmatch")
+    @body = EdgetierStruct.getprop(resmap, "body")
+    # The body verbatim, where the transport read it as text.
+    @text = EdgetierStruct.getprop(resmap, "text")
+    @err = EdgetierStruct.getprop(resmap, "err")
+    @resdata = EdgetierStruct.getprop(resmap, "resdata")
+    rm = EdgetierStruct.getprop(resmap, "resmatch")
     @resmatch = rm.is_a?(Hash) ? rm : nil
   end
 end

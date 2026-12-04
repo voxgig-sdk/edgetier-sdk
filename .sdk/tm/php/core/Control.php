@@ -26,6 +26,13 @@ class EdgetierControl
     // same reason as `$actor`.
     public mixed $paging;
 
+    // Set by an entity's binary handle: the slot and the direction its bytes move.
+    public mixed $transfer;
+    // One of the point's declared response types, sent as Accept.
+    public ?string $accept;
+    // Cancels the request: a callable of no arguments, true once cancelled.
+    public mixed $signal;
+
     public function __construct(array $opts = [])
     {
         $this->throw_err = $opts['throw_err'] ?? null;
@@ -33,5 +40,13 @@ class EdgetierControl
         $this->explain = $opts['explain'] ?? null;
         $this->actor = $opts['actor'] ?? null;
         $this->paging = $opts['paging'] ?? null;
+        $this->transfer = $opts['transfer'] ?? null;
+        $this->accept = isset($opts['accept']) && is_string($opts['accept']) ? $opts['accept'] : null;
+        $this->signal = $opts['signal'] ?? null;
+    }
+
+    public static function cancelled(mixed $signal): bool
+    {
+        return is_callable($signal) && true === $signal();
     }
 }

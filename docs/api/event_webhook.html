@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EventWebhook | EdgeTier API</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header class="site-header"><a class="site-title" href="../index.html">EdgeTier API<span>SDK documentation</span></a><div class="site-links"><a class="repo-link" href="https://github.com/voxgig-sdk/edgetier-sdk">voxgig-sdk/edgetier-sdk</a></div></header>
+<div class="site-notice" role="note"></div>
+<div class="shell"><nav class="site-nav" aria-label="Documentation"><div class="search"><label for="search">Search documentation</label><input id="search" type="search" data-base="../" placeholder="Find a guide or reference"><div id="results" aria-live="polite"></div></div><details><summary>Overview</summary><a href="../index.html">EdgeTier API</a></details>
+<details open><summary>API</summary><a href="../api/index.html">API overview</a>
+<a href="../api/agent.html">Agent</a>
+<a href="../api/contact.html">Contact</a>
+<a href="../api/event.html">Event</a>
+<a aria-current="page" href="../api/event_webhook.html">EventWebhook</a><div class="nav-sections"><a class="nav-section" href="#post-event-webhooks">POST /event-webhooks</a>
+<a class="nav-section" href="#get-event-webhooks">GET /event-webhooks</a>
+<a class="nav-section" href="#delete-event-webhooksevent_webhook_id">DELETE /event-webhooks/{event_webhook_id}</a>
+<a class="nav-section" href="#patch-event-webhooksevent_webhook_id">PATCH /event-webhooks/{event_webhook_id}</a></div>
+<a href="../api/event_webhook_secret.html">EventWebhookSecret</a>
+<a href="../api/interaction.html">Interaction</a>
+<a href="../api/interaction_variable.html">InteractionVariable</a>
+<a href="../api/recording.html">Recording</a>
+<a href="../api/recording_url.html">RecordingUrl</a>
+<a href="../api/tag.html">Tag</a>
+<a href="../api/tag_group.html">TagGroup</a>
+<a href="../api/token.html">Token</a></details>
+<details><summary>Guides</summary><a href="../guides/authentication.html">Authentication</a>
+<a href="../guides/first-call.html">Make your first API call</a>
+<a href="../guides/errors.html">Handle errors</a>
+<a href="../guides/concepts.html">Entities, SDKs, and tools</a></details>
+<details><summary>SDKs</summary><a href="../sdks/go.html">Go</a>
+<a href="../sdks/lua.html">Lua</a>
+<a href="../sdks/php.html">PHP</a>
+<a href="../sdks/postman.html">Postman collections</a>
+<a href="../sdks/py.html">Python</a>
+<a href="../sdks/rb.html">Ruby</a>
+<a href="../sdks/ts.html">TypeScript</a></details>
+<details><summary>Tools</summary><a href="../tools/go-cli.html">Go CLI</a>
+<a href="../tools/go-mcp.html">Go MCP server</a></details>
+<details><summary>Features</summary><a href="../features/debug.html">Debug capture</a>
+<a href="../features/idempotency.html">Idempotency</a>
+<a href="../features/metrics.html">Metrics</a>
+<a href="../features/paging.html">Paging</a>
+<a href="../features/ratelimit.html">Rate limiting</a>
+<a href="../features/retry.html">Retry</a>
+<a href="../features/secrets.html">Secrets</a>
+<a href="../features/test.html">Test transport</a>
+<a href="../features/timeout.html">Timeout</a></details></nav><main id="content"><div class="page-context"><span class="section-dot" aria-hidden="true"></span>API</div><h1 id="eventwebhook">EventWebhook</h1>
+<p>An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).</p>
+<h2 id="operations">Operations</h2>
+<p>Every route this entity exposes. Each route links to its own reference on this page.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Route</th>
+<th>SDK operation</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><a href="#post-event-webhooks"><code>/event-webhooks</code></a></td>
+<td><code>create</code></td>
+<td>Successful Response</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><a href="#get-event-webhooks"><code>/event-webhooks</code></a></td>
+<td><code>list</code></td>
+<td>Successful Response</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><a href="#delete-event-webhooksevent_webhook_id"><code>/event-webhooks/{event_webhook_id}</code></a></td>
+<td><code>remove</code></td>
+<td>Deleted. The response has no body</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><a href="#patch-event-webhooksevent_webhook_id"><code>/event-webhooks/{event_webhook_id}</code></a></td>
+<td><code>update</code></td>
+<td>Successful Response</td>
+</tr>
+</tbody>
+</table>
+<h2 id="examples">Examples</h2>
+<p>One example per SDK, generated from the API model. The argument names are the parameters and fields of this entity, and the values are placeholders. The examples are not compiled or executed.</p>
+<h3 id="go">Go</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/go.html#set-up-the-client">Go setup</a>, then call the operations:</p>
+<pre><code class="language-go">event_webhooks, err := client.EventWebhook(nil).List(nil, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(event_webhooks)
+created, err := client.EventWebhook(nil).Create(map[string]any{&quot;url&quot;: &quot;example&quot;}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(created)
+updated, err := client.EventWebhook(nil).Update(map[string]any{&quot;contactEmailAddress&quot;: &quot;example&quot;, &quot;isEnabled&quot;: true}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(updated)
+removed, err := client.EventWebhook(nil).Remove(map[string]any{&quot;id&quot;: &quot;example&quot;}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(removed)
+</code></pre>
+<h3 id="lua">Lua</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/lua.html#set-up-the-client">Lua setup</a>, then call the operations:</p>
+<pre><code class="language-lua">local event_webhooks, err = client:EventWebhook():list()
+local created, err = client:EventWebhook():create({ url = &quot;example&quot; })
+local updated, err = client:EventWebhook():update({ contactEmailAddress = &quot;example&quot;, isEnabled = true })
+local removed, err = client:EventWebhook():remove({ id = &quot;example&quot; })
+</code></pre>
+<h3 id="php">PHP</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/php.html#set-up-the-client">PHP setup</a>, then call the operations:</p>
+<pre><code class="language-php">$event_webhooks = $client-&gt;EventWebhook()-&gt;list();
+$created = $client-&gt;EventWebhook()-&gt;create([&quot;url&quot; =&gt; &quot;example&quot;]);
+$updated = $client-&gt;EventWebhook()-&gt;update([&quot;contactEmailAddress&quot; =&gt; &quot;example&quot;, &quot;isEnabled&quot; =&gt; true]);
+$client-&gt;EventWebhook()-&gt;remove([&quot;id&quot; =&gt; &quot;example&quot;]);
+</code></pre>
+<h3 id="python">Python</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/py.html#set-up-the-client">Python setup</a>, then call the operations:</p>
+<pre><code class="language-py">event_webhooks = client.EventWebhook().list()
+created = client.EventWebhook().create({ &quot;url&quot;: &quot;example&quot; })
+updated = client.EventWebhook().update({&quot;contactEmailAddress&quot;: &quot;example&quot;, &quot;isEnabled&quot;: True})
+client.EventWebhook().remove({&quot;id&quot;: &quot;example&quot;})
+</code></pre>
+<h3 id="ruby">Ruby</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/rb.html#set-up-the-client">Ruby setup</a>, then call the operations:</p>
+<pre><code class="language-rb">event_webhooks = client.EventWebhook.list()
+created = client.EventWebhook.create({ &quot;url&quot; =&gt; &quot;example&quot; })
+updated = client.EventWebhook.update({ &quot;contactEmailAddress&quot; =&gt; &quot;example&quot;, &quot;isEnabled&quot; =&gt; true })
+client.EventWebhook.remove({ &quot;id&quot; =&gt; &quot;example&quot; })
+</code></pre>
+<h3 id="typescript">TypeScript</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/ts.html#set-up-the-client">TypeScript setup</a>, then call the operations:</p>
+<pre><code class="language-ts">const event_webhooks = await client.EventWebhook().list()
+const created = await client.EventWebhook().create({ url: &quot;example&quot; })
+const updated = await client.EventWebhook().update({ contactEmailAddress: &quot;example&quot;, isEnabled: true })
+await client.EventWebhook().remove({ id: &quot;example&quot; })
+</code></pre>
+<h2 id="fields">Fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contactEmailAddress</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>Developer contact address for webhook degradations.</td>
+</tr>
+<tr>
+<td><code>createDateTime</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>When the webhook registration was created.</td>
+</tr>
+<tr>
+<td><code>eventWebhookId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Unique identifier for the webhook.</td>
+</tr>
+<tr>
+<td><code>isEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether EdgeTier should publish to this webhook.</td>
+</tr>
+<tr>
+<td><code>topics</code></td>
+<td><code>array</code></td>
+<td>No</td>
+<td>Which events are in the subscription.</td>
+</tr>
+<tr>
+<td><code>updateDateTime</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>When the webhook registration was last updated.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>HTTPS endpoint that will receive broadcast events.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="create">create</h2>
+<h3 id="post-event-webhooks" class="operation" data-method="post"><code>POST</code> /event-webhooks</h3>
+<p>Operation ID: <code>postEventWebhook</code>.</p>
+<h4 id="request-body">Request body</h4>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contactEmailAddress</code></td>
+<td><code>string (email)</code></td>
+<td>No</td>
+<td>Developer contact address for webhook degradations.</td>
+</tr>
+<tr>
+<td><code>isEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether EdgeTier should publish to this webhook. Set <code>false</code> to pause delivery without deleting the webhook.</td>
+</tr>
+<tr>
+<td><code>topics</code></td>
+<td><code>array of string</code></td>
+<td>No</td>
+<td>Which events are in the subscription. Use <code>&amp;quot;*&amp;quot;</code> to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string (uri)</code></td>
+<td>Yes</td>
+<td>HTTPS endpoint that will receive broadcast events. Must not point to a private or otherwise internal address.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses">Responses</h4>
+<h5 id="201-successful-response" class="status" data-status="2xx">201: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contactEmailAddress</code></td>
+<td><code>string (email)</code></td>
+<td>No</td>
+<td>Developer contact address for webhook degradations.</td>
+</tr>
+<tr>
+<td><code>createDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>When the webhook registration was created.</td>
+</tr>
+<tr>
+<td><code>eventWebhookId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the webhook.</td>
+</tr>
+<tr>
+<td><code>isEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether EdgeTier should publish to this webhook. Set <code>false</code> to pause delivery without deleting the webhook.</td>
+</tr>
+<tr>
+<td><code>topics</code></td>
+<td><code>array of string</code></td>
+<td>No</td>
+<td>Which events are in the subscription. Use <code>&amp;quot;*&amp;quot;</code> to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics.</td>
+</tr>
+<tr>
+<td><code>updateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>When the webhook registration was last updated.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string (uri)</code></td>
+<td>No</td>
+<td>HTTPS endpoint that will receive broadcast events. Must not point to a private or otherwise internal address.</td>
+</tr>
+</tbody>
+</table>
+<h5 id="409-you-already-have-the-maximum-of-5-webhooks" class="status" data-status="4xx">409: You already have the maximum of 5 webhooks</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Human readable error message.</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>More detailed error message.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="list">list</h2>
+<h3 id="get-event-webhooks" class="operation" data-method="get"><code>GET</code> /event-webhooks</h3>
+<p>Operation ID: <code>getEventWebhooks</code>.</p>
+<h4 id="parameters">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td><code>query</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Number of results to return in each page.</td>
+</tr>
+<tr>
+<td><code>cursor</code></td>
+<td><code>query</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Pagination cursor.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-1">Responses</h4>
+<h5 id="200-successful-response" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>items</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>The webhooks on this page, newest first.</td>
+</tr>
+<tr>
+<td><code>items[].contactEmailAddress</code></td>
+<td><code>string (email)</code></td>
+<td>No</td>
+<td>Developer contact address for webhook degradations.</td>
+</tr>
+<tr>
+<td><code>items[].createDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>When the webhook registration was created.</td>
+</tr>
+<tr>
+<td><code>items[].eventWebhookId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the webhook.</td>
+</tr>
+<tr>
+<td><code>items[].isEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether EdgeTier should publish to this webhook. Set <code>false</code> to pause delivery without deleting the webhook.</td>
+</tr>
+<tr>
+<td><code>items[].topics</code></td>
+<td><code>array of string</code></td>
+<td>No</td>
+<td>Which events are in the subscription. Use <code>&amp;quot;*&amp;quot;</code> to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics.</td>
+</tr>
+<tr>
+<td><code>items[].updateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>When the webhook registration was last updated.</td>
+</tr>
+<tr>
+<td><code>items[].url</code></td>
+<td><code>string (uri)</code></td>
+<td>No</td>
+<td>HTTPS endpoint that will receive broadcast events. Must not point to a private or otherwise internal address.</td>
+</tr>
+<tr>
+<td><code>pagination</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Pagination details.</td>
+</tr>
+<tr>
+<td><code>pagination.nextPage</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>The full URL of the next page of items. It will be <code>null</code> if you are on the last page.</td>
+</tr>
+<tr>
+<td><code>pagination.page</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Number of the current page, starting at 1.</td>
+</tr>
+<tr>
+<td><code>pagination.previousPage</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>The full URL of the previous page of items. It will be <code>null</code> if you are on the first page.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="remove">remove</h2>
+<h3 id="delete-event-webhooksevent_webhook_id" class="operation" data-method="delete"><code>DELETE</code> /event-webhooks/{event_webhook_id}</h3>
+<p>Operation ID: <code>deleteEventWebhook</code>.</p>
+<h4 id="parameters-1">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>event_webhook_id</code></td>
+<td><code>path</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td>ID of the webhook to delete.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-2">Responses</h4>
+<h5 id="204-deleted-the-response-has-no-body" class="status" data-status="2xx">204: Deleted. The response has no body</h5>
+<h5 id="404-webhook-not-found" class="status" data-status="4xx">404: Webhook not found</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Human readable error message.</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>More detailed error message.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="update">update</h2>
+<h3 id="patch-event-webhooksevent_webhook_id" class="operation" data-method="patch"><code>PATCH</code> /event-webhooks/{event_webhook_id}</h3>
+<p>Operation ID: <code>patchEventWebhook</code>.</p>
+<h4 id="parameters-2">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>event_webhook_id</code></td>
+<td><code>path</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td>ID of the webhook to update.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="request-body-1">Request body</h4>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contactEmailAddress</code></td>
+<td><code>string (email)</code></td>
+<td>No</td>
+<td>Developer contact address for webhook degradations.</td>
+</tr>
+<tr>
+<td><code>isEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether EdgeTier should publish to this webhook. Set <code>false</code> to pause delivery without deleting the webhook.</td>
+</tr>
+<tr>
+<td><code>topics</code></td>
+<td><code>array of string</code></td>
+<td>No</td>
+<td>Which events are in the subscription. Use <code>&amp;quot;*&amp;quot;</code> to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string (uri)</code></td>
+<td>No</td>
+<td>HTTPS endpoint that will receive broadcast events. Must not point to a private or otherwise internal address.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-3">Responses</h4>
+<h5 id="200-successful-response-1" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contactEmailAddress</code></td>
+<td><code>string (email)</code></td>
+<td>No</td>
+<td>Developer contact address for webhook degradations.</td>
+</tr>
+<tr>
+<td><code>createDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>When the webhook registration was created.</td>
+</tr>
+<tr>
+<td><code>eventWebhookId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the webhook.</td>
+</tr>
+<tr>
+<td><code>isEnabled</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether EdgeTier should publish to this webhook. Set <code>false</code> to pause delivery without deleting the webhook.</td>
+</tr>
+<tr>
+<td><code>topics</code></td>
+<td><code>array of string</code></td>
+<td>No</td>
+<td>Which events are in the subscription. Use <code>&amp;quot;*&amp;quot;</code> to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics.</td>
+</tr>
+<tr>
+<td><code>updateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>When the webhook registration was last updated.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string (uri)</code></td>
+<td>No</td>
+<td>HTTPS endpoint that will receive broadcast events. Must not point to a private or otherwise internal address.</td>
+</tr>
+</tbody>
+</table>
+<h5 id="404-webhook-not-found-1" class="status" data-status="4xx">404: Webhook not found</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Human readable error message.</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>More detailed error message.</td>
+</tr>
+</tbody>
+</table>
+</main></div>
+<script src="../assets/search.js" defer></script></body></html>

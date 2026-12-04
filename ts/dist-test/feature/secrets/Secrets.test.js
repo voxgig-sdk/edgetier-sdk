@@ -60,8 +60,14 @@ function stubfetch(opts) {
             if (true === o.tokenfails) {
                 return { status: 401, json: async () => ({ error: 'nope' }), headers: {} };
             }
+            if (null != o.tokenok && o.tokenok <= issued) {
+                return { status: 500, json: async () => ({}), headers: {} };
+            }
             const body = {};
             body[o.response || 'access_token'] = tokens[Math.min(issued, tokens.length - 1)];
+            if (null != o.expires) {
+                body.expires_in = o.expires;
+            }
             issued++;
             return { status: 200, json: async () => body, headers: {} };
         }
@@ -317,7 +323,7 @@ function envchain(extra) {
             }
             // The op itself may fail (no seeded data, no live API) — irrelevant
             // here. What matters is that the awaited PreSpec hook ran and the
-            // credential reached the live options before the spec was built.
+            // feature held the credential before the spec was built.
             try {
                 await ent[opname]({});
             }
@@ -329,7 +335,8 @@ function envchain(extra) {
             // Entities, but not one callable op between them: no PreSpec path.
             return;
         }
-        node_assert_1.default.equal(sdk.options().apikey, 'ENVKEY02', 'the entity op did not resolve the secret through PreSpec');
+        node_assert_1.default.equal(sdk._secrets.credential(), 'ENVKEY02', 'the entity op did not resolve the secret through PreSpec');
+        node_assert_1.default.equal(sdk.options().apikey, '', 'the resolved secret was written into the options');
     });
 });
 (0, node_test_1.describe)('secrets exchange', { skip: NOAUTH }, () => {
@@ -380,6 +387,28 @@ function envchain(extra) {
         await sdk.direct({ path: '/three' });
         node_assert_1.default.equal(stub.token().length, 1, 'a token still working must not be re-bought');
         node_assert_1.default.equal(stub.api().length, 3);
+    });
+    (0, node_test_1.test)('a token past its expires_in is renewed before it is sent, and one in its life is not', async () => {
+        process.env[ENVPREFIX + 'REFRESH_TOKEN'] = REFRESH;
+        const lasting = stubfetch({ expires: 3600 });
+        const held = exchangeSdk(lasting);
+        await held.direct({ path: '/one' });
+        await held.direct({ path: '/two' });
+        node_assert_1.default.equal(lasting.token().length, 1, 'a token still in its life was rebought');
+        const stub = stubfetch({ expires: 1 });
+        const sdk = exchangeSdk(stub);
+        await sdk.direct({ path: '/one' });
+        const before = stub.token().length;
+        await new Promise((resolve) => setTimeout(resolve, 1100));
+        await sdk.direct({ path: '/two' });
+        const renewed = stub.token().length - before;
+        node_assert_1.default.ok(0 < renewed, 'an expired token went out instead of a new one');
+        for (const call of stub.token()) {
+            node_assert_1.default.deepEqual(JSON.parse(call.init.body), { refresh_token: REFRESH });
+        }
+        node_assert_1.default.equal(stub.api().length, 2, 'the renewal waited for a refusal');
+        authIs(stub.api()[1], 'ACCESS0' + stub.token().length);
+        console.log('secrets: refresh grant renewed ' + renewed + ' token(s) on expiry');
     });
     (0, node_test_1.test)('concurrent first requests share ONE purchase', async () => {
         process.env[ENVPREFIX + 'REFRESH_TOKEN'] = REFRESH;
@@ -454,6 +483,32 @@ function envchain(extra) {
         node_assert_1.default.ok(stub.token()[0].url.endsWith('/oauth/grant'), 'the token endpoint is relative to base: ' + stub.token()[0].url);
         node_assert_1.default.deepEqual(JSON.parse(stub.token()[0].init.body), { grant: REFRESH });
         authIs(stub.api()[0], 'ACCESS01');
+    });
+    (0, node_test_1.test)('exchange.url is the token endpoint and path is not read, and construction refuses a url that is not absolute http(s)', async () => {
+        process.env[ENVPREFIX + 'REFRESH_TOKEN'] = REFRESH;
+        const url = 'https://auth.example.com/auth/token';
+        const stub = stubfetch();
+        const sdk = exchangeSdk(stub, { exchange: { active: true, url, path: 'not/here' } });
+        await sdk.direct({ path: '/thing' });
+        node_assert_1.default.deepEqual(stub.token().map((c) => c.url), [url]);
+        node_assert_1.default.equal(stub.api().length, 1);
+        node_assert_1.default.ok(stub.api()[0].url.startsWith(BASE + '/'), 'the API left the base: ' + stub.api()[0].url);
+        authIs(stub.api()[0], 'ACCESS01');
+        let refused = 0;
+        for (const bad of ['auth/token', '/auth/token', 'ftp://auth.example.com/token', 'https://',
+            'auth.example.com/token', 'http://?x']) {
+            let message = '';
+            try {
+                exchangeSdk(stubfetch(), { exchange: { active: true, url: bad } });
+            }
+            catch (err) {
+                message = String(err.message);
+            }
+            node_assert_1.default.ok(message.includes('feature.secrets') && message.includes('url:' + bad), 'exchange.url ' + JSON.stringify(bad) + ' was not refused at construction: ' + message);
+            refused++;
+        }
+        console.log('secrets: exchange.url bought ' + stub.token().length +
+            ' token(s) at its endpoint, and construction refused ' + refused + ' url(s)');
     });
     (0, node_test_1.test)('an explicit apikey is spent before anything is bought', async () => {
         process.env[ENVPREFIX + 'REFRESH_TOKEN'] = REFRESH;
@@ -552,13 +607,13 @@ function envchain(extra) {
         const bought = stub.token().length;
         const feature = sdk._secrets;
         const fetchdef = { headers: { [CREDHEADER]: 'Bearer STALE01' } };
-        sdk._options.apikey = 'STALE01';
+        feature._cred = 'STALE01';
         let calls = 0;
         const inner = async () => {
             calls++;
             if (1 === calls) {
                 // While this request was in flight, another one refreshed.
-                sdk._options.apikey = 'ACCESS09';
+                feature._cred = 'ACCESS09';
                 return { status: 401, json: async () => ({}), headers: {} };
             }
             return { status: 200, json: async () => ({ ok: true }), headers: {} };
@@ -568,6 +623,21 @@ function envchain(extra) {
         node_assert_1.default.equal(calls, 2, 'the request was retried once');
         node_assert_1.default.equal(stub.token().length, bought, 'the retry must reuse the token another request already bought');
         authIs({ auth: fetchdef.headers[CREDHEADER] }, 'ACCESS09');
+    });
+    (0, node_test_1.test)('a bought token is held by the feature, never written into the options', async () => {
+        process.env[ENVPREFIX + 'REFRESH_TOKEN'] = REFRESH;
+        // Refused once, so the client buys twice.
+        const stub = stubfetch({ apiStatus: [401, 200] });
+        const sdk = exchangeSdk(stub);
+        await sdk.direct({ path: '/thing' });
+        authIs(stub.api()[1], 'ACCESS02');
+        node_assert_1.default.equal(sdk._secrets.credential(), 'ACCESS02');
+        const held = JSON.stringify(sdk.options());
+        for (const secret of [REFRESH, 'ACCESS01', 'ACCESS02']) {
+            node_assert_1.default.ok(!held.includes(secret), 'options() carries ' + secret + ': ' + held);
+        }
+        const said = sdk._utility.clean(sdk._rootctx, 'bought ACCESS01, then ACCESS02');
+        node_assert_1.default.ok(!/ACCESS0[12]/.test(said), 'the clean registry lost a bought token: ' + said);
     });
     (0, node_test_1.test)('exchange off leaves the feature exactly as it was', async () => {
         process.env[ENVPREFIX + 'APIKEY'] = 'PLAINKEY01';
@@ -723,6 +793,191 @@ function envchain(extra) {
             node_assert_1.default.equal(looped, 6);
         });
     });
+    (0, node_test_1.test)('with exchange.url, the own origin is that url\'s, not the base\'s', async () => {
+        await withOrigins(async (o) => {
+            const url = o.base + '/auth/token';
+            const sdk = () => new index_1.SDK({
+                base: o.away.replace(/\/auth\/token$/, ''),
+                feature: {
+                    secrets: {
+                        active: true,
+                        name: 'refresh_token',
+                        exchange: { active: true, refresh: REFRESH, url, redirect: 'same-origin' },
+                    },
+                },
+            });
+            o.answer = [307, '/api/moved/token'];
+            const res = await sdk().direct({ path: '/thing' });
+            node_assert_1.default.equal(true, res.ok, String(res.err?.message));
+            node_assert_1.default.deepEqual(o.followed, ['POST /api/moved/token {"refresh_token":"' + REFRESH + '"}']);
+            node_assert_1.default.deepEqual(o.elsewhere.map((r) => r.url), ['/api/thing']);
+            o.followed.length = 0;
+            o.elsewhere.length = 0;
+            o.answer = [307, o.away];
+            const away = await sdk().direct({ path: '/thing' });
+            const message = String(null == away || null == away.err ? away : away.err.message);
+            node_assert_1.default.ok(message.includes('token exchange failed: 307 from ' + url), message);
+            node_assert_1.default.deepEqual(o.followed, []);
+            node_assert_1.default.deepEqual(o.elsewhere, [], 'the base\'s origin is not the exchange\'s');
+        });
+    });
+});
+(0, node_test_1.describe)('secrets client credentials', { skip: NOAUTH }, () => {
+    const BASE = 'http://grant.test/api';
+    const CLIENTID = 'CLIENT01';
+    // Each half is form-encoded before the pair is joined: the colon, the slash
+    // and the space below must not reach the Basic value as they are.
+    const CLIENTSECRET = 'S3CR:ET/01 x';
+    const PAIR = Buffer.from('CLIENT01:S3CR%3AET%2F01+x').toString('base64');
+    const GRANT = 'grant_type=client_credentials';
+    // What the cases saw, for the line the lanes read.
+    const seen = { bought: 0, refusal: 0, expiry: 0, getonly: 0, leaks: 0 };
+    (0, node_test_1.beforeEach)(() => {
+        process.env[ENVPREFIX + 'CLIENT_ID'] = CLIENTID;
+        process.env[ENVPREFIX + 'CLIENT_SECRET'] = CLIENTSECRET;
+    });
+    (0, node_test_1.after)(() => {
+        delete process.env[ENVPREFIX + 'CLIENT_ID'];
+        delete process.env[ENVPREFIX + 'CLIENT_SECRET'];
+        console.log('secrets: client credentials grant bought ' + seen.bought + ' token(s), renewed ' +
+            seen.refusal + ' on a refusal and ' + seen.expiry + ' on expiry, refused ' + seen.getonly +
+            ' under GET-only, ' + seen.leaks + ' leak(s)');
+    });
+    function grantSdk(stub, exchange) {
+        return new index_1.SDK({
+            base: BASE,
+            system: { fetch: stub.fetch },
+            feature: {
+                secrets: {
+                    active: true,
+                    providers: [{ kind: 'env', prefix: ENVPREFIX }],
+                    exchange: { active: true, grant: 'client_credentials', ...(exchange || {}) },
+                },
+            },
+        });
+    }
+    // Every purchase was the grant: this form body, and the client's own Basic credentials.
+    function granted(stub, body, pair) {
+        for (const call of stub.token()) {
+            node_assert_1.default.equal(call.init.method, 'POST');
+            node_assert_1.default.equal(call.init.headers['content-type'], 'application/x-www-form-urlencoded');
+            node_assert_1.default.equal(call.init.headers.authorization, 'Basic ' + (pair || PAIR));
+            node_assert_1.default.equal(call.init.body, body);
+            node_assert_1.default.equal(call.init.redirect, 'manual');
+        }
+        seen.bought += stub.token().length;
+    }
+    (0, node_test_1.test)('the grant posts a form body with Basic client authentication, and the request carries the token', async () => {
+        const stub = stubfetch();
+        await grantSdk(stub, { scope: 'payments:read accounts' }).direct({ path: '/thing' });
+        node_assert_1.default.equal(stub.token().length, 1);
+        granted(stub, GRANT + '&scope=payments%3Aread+accounts');
+        node_assert_1.default.equal(stub.api().length, 1);
+        authIs(stub.api()[0], 'ACCESS01');
+    });
+    (0, node_test_1.test)('without a scope the body is the grant alone, and a token with a life serves the next request', async () => {
+        const stub = stubfetch({ expires: 3600 });
+        const sdk = grantSdk(stub);
+        await sdk.direct({ path: '/one' });
+        await sdk.direct({ path: '/two' });
+        node_assert_1.default.equal(stub.token().length, 1);
+        granted(stub, GRANT);
+        authIs(stub.api()[1], 'ACCESS01');
+    });
+    (0, node_test_1.test)('an explicit clientid and clientsecret win over the chain', async () => {
+        const stub = stubfetch();
+        const sdk = grantSdk(stub, { clientid: 'EXPLICITID01', clientsecret: 'EXPLICITSECRET01' });
+        await sdk.direct({ path: '/thing' });
+        granted(stub, GRANT, Buffer.from('EXPLICITID01:EXPLICITSECRET01').toString('base64'));
+        node_assert_1.default.equal(await sdk.secrets().getfrom('options', 'client.id'), 'EXPLICITID01');
+    });
+    (0, node_test_1.test)('a 401 buys another token with the grant and retries the request', async () => {
+        const stub = stubfetch({ apiStatus: [401, 200] });
+        const res = await grantSdk(stub).direct({ path: '/thing' });
+        node_assert_1.default.equal(stub.token().length, 2, 'expected a second purchase');
+        granted(stub, GRANT);
+        node_assert_1.default.equal(stub.api().length, 2, 'expected the request to be retried');
+        authIs(stub.api()[1], 'ACCESS02');
+        node_assert_1.default.equal(res.ok, true);
+        seen.refusal++;
+    });
+    (0, node_test_1.test)('a token past its expires_in is renewed before it is sent', async () => {
+        const stub = stubfetch({ expires: 1 });
+        const sdk = grantSdk(stub);
+        await sdk.direct({ path: '/one' });
+        const before = stub.token().length;
+        await new Promise((resolve) => setTimeout(resolve, 1100));
+        await sdk.direct({ path: '/two' });
+        node_assert_1.default.ok(stub.token().length > before, 'an expired token went out instead of a new one');
+        granted(stub, GRANT);
+        node_assert_1.default.equal(stub.api().length, 2, 'the renewal waited for a refusal');
+        authIs(stub.api()[1], 'ACCESS0' + stub.token().length);
+        seen.expiry++;
+    });
+    (0, node_test_1.test)('no client credentials anywhere is an error, not an unauthenticated call', async () => {
+        delete process.env[ENVPREFIX + 'CLIENT_SECRET'];
+        const stub = stubfetch();
+        const res = await grantSdk(stub).direct({ path: '/thing' });
+        node_assert_1.default.ok(res && false === res.ok && null != res.err, 'expected a failure, got: ' + JSON.stringify(res));
+        node_assert_1.default.match(String(res.err.message), /no client credentials: the provider chain has no 'client\.secret'/);
+        node_assert_1.default.equal(stub.calls.length, 0, 'a request went out without the client credentials');
+    });
+    (0, node_test_1.test)('a GET-only run refuses the purchase before anything is sent', async () => {
+        const kept = process.env.VOXGIG_GETONLY_GUARD;
+        process.env.VOXGIG_GETONLY_GUARD = 'TRUE';
+        try {
+            // The platform fetch: a supplied one is the caller's, and is not guarded.
+            // Nothing listens on port 9, so a purchase the guard let through fails there.
+            const sdk = new index_1.SDK({
+                base: 'http://127.0.0.1:9/api',
+                feature: {
+                    secrets: {
+                        active: true,
+                        providers: [{ kind: 'env', prefix: ENVPREFIX }],
+                        exchange: { active: true, grant: 'client_credentials' },
+                    },
+                },
+            });
+            const res = await sdk.direct({ path: '/thing' });
+            node_assert_1.default.ok(false === res.ok && null != res.err, 'expected a refusal, got: ' + JSON.stringify(res));
+            node_assert_1.default.equal(res.err.code, 'fetch_getonly_block');
+            node_assert_1.default.match(String(res.err.message), /blocked POST \/api\/auth\/token/);
+            seen.getonly++;
+        }
+        finally {
+            if (undefined === kept) {
+                delete process.env.VOXGIG_GETONLY_GUARD;
+            }
+            else {
+                process.env.VOXGIG_GETONLY_GUARD = kept;
+            }
+        }
+    });
+    (0, node_test_1.test)('the client credentials stay in the feature: options() and an error hold none of them', async () => {
+        // Bought, refused, and the second purchase fails: the refusal is the answer.
+        const refused = stubfetch({ apiStatus: [401], tokenok: 1 });
+        const sdk = grantSdk(refused);
+        const failed = await sdk.direct({ path: '/thing' });
+        node_assert_1.default.equal(refused.token().length, 2);
+        node_assert_1.default.equal(failed.ok, false);
+        // The first purchase fails: that error is the answer.
+        const broken = await grantSdk(stubfetch({ tokenok: 0 })).direct({ path: '/thing' });
+        node_assert_1.default.ok(false === broken.ok && null != broken.err);
+        node_assert_1.default.match(String(broken.err.message), /token exchange failed: 500/);
+        const surfaces = [
+            JSON.stringify(sdk.options()),
+            JSON.stringify(failed),
+            JSON.stringify(broken),
+            String(broken.err.message),
+            String(broken.err.stack),
+            sdk._utility.clean(sdk._rootctx, 'id ' + CLIENTID + ', secret ' + CLIENTSECRET +
+                ', basic ' + PAIR),
+        ];
+        const held = [CLIENTID, CLIENTSECRET, PAIR];
+        const leaked = surfaces.filter((s) => held.some((v) => s.includes(v)));
+        seen.leaks += leaked.length;
+        node_assert_1.default.deepEqual(leaked, [], 'a client credential was carried out');
+    });
 });
 // Off by the config where it declares no auth, else by `auth: null`: either
 // way the feature places no credential, buys no token and retries nothing.
@@ -771,7 +1026,7 @@ const AUTHOFF = NOAUTH ? { by: 'config', opts: {} } : { by: 'option', opts: { au
         const sdk = await offsdk(stub, {}, {});
         node_assert_1.default.equal(stub.api().length, 1);
         node_assert_1.default.ok(!carries(stub.api()[0]), 'a credential was sent with auth off');
-        node_assert_1.default.equal(sdk.options().apikey, '', 'the resolved key was placed where prepareAuth reads it');
+        node_assert_1.default.equal(sdk._secrets.credential(), undefined, 'the resolved key was placed where prepareAuth reads it');
     });
     (0, node_test_1.test)('an explicit apikey is not placed', async () => {
         const stub = stubfetch();

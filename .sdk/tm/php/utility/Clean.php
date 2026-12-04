@@ -172,20 +172,13 @@ class EdgetierClean
         }));
     }
 
-    // A context without options (make_error is reached with a bare one)
+    // A context without a registry (make_error is reached with a bare one)
     // falls back to the schema defaults, so nothing leaves raw for want of a
     // constructor.
     private static function config_of(?EdgetierContext $ctx): \stdClass
     {
-        $derived = null;
-        if (null !== $ctx && is_array($ctx->options)) {
-            $derived = $ctx->options['__derived__']['clean'] ?? null;
-        }
-        if ($derived instanceof \stdClass) {
-            return $derived;
-        }
-        if (is_array($derived)) {
-            return (object)$derived;
+        if (null !== $ctx && $ctx->cleancfg instanceof \stdClass) {
+            return $ctx->cleancfg;
         }
         require_once __DIR__ . '/../schema.php';
         return self::config(\Voxgig\Struct\Struct::getprop(EdgetierSchema::optspec(), 'clean'));
@@ -272,8 +265,9 @@ class EdgetierClean
         return false;
     }
 
-    // The request body of a point the model marks binary, and a response
-    // body that is bytes, each with its type. A response read as text does
+    // The request body of a point the model marks binary, an encoded body
+    // that carries a file, and a response body that is bytes, each with its
+    // type. A response read as text does
     // not say how many bytes it was, so it is not sized.
     private static function binary_bodies(?EdgetierContext $ctx): array
     {
@@ -290,9 +284,24 @@ class EdgetierClean
         $body = $ctx->point['body'] ?? null;
         if (is_array($body) && 'raw' === ($body['kind'] ?? null) && true === ($body['binary'] ?? null)) {
             $media = $body['media'] ?? null;
+            $raw = $ctx->sources[EdgetierMedia::RAW_BODY] ?? $ctx->reqdata[EdgetierMedia::RAW_BODY] ?? null;
             $bodies[] = [
-                'live' => $known([$ctx->spec?->body, $ctx->reqdata[EdgetierMedia::RAW_BODY] ?? null]),
+                'live' => $known([$ctx->spec?->body, $raw,
+                    $raw instanceof EdgetierBinarySource ? $raw->data : null]),
                 'type' => is_string($media) ? $media : null,
+                'sized' => true,
+            ];
+        }
+
+        // An encoded multipart body, and a form body that carries a file.
+        $kind = is_array($body) ? ($body['kind'] ?? null) : null;
+        $files = is_array($body) && is_array($body['fields'] ?? null) && 0 < count(array_filter($body['fields'],
+            fn (mixed $f): bool => is_array($f) && true === ($f['binary'] ?? null)));
+        if ('multipart' === $kind || ('form' === $kind && $files)) {
+            $type = EdgetierMedia::headerValue($ctx->spec?->headers, 'content-type');
+            $bodies[] = [
+                'live' => $known([$ctx->spec?->body]),
+                'type' => '' === $type ? null : $type,
                 'sized' => true,
             ];
         }
@@ -300,7 +309,8 @@ class EdgetierClean
         $response = $ctx->response ?? null;
         $type = EdgetierMedia::headerValue($response?->headers, 'content-type');
         if (null !== $response && EdgetierMedia::isBinaryResponse($ctx->point ?? null, $type)) {
-            $bodies[] = ['live' => $known([$response->body]), 'type' => '' === $type ? null : $type,
+            $text = $ctx->result?->text ?? null;
+            $bodies[] = ['live' => $known([$response->body, $text]), 'type' => '' === $type ? null : $type,
                 'sized' => false];
         }
 

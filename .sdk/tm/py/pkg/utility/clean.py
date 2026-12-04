@@ -68,17 +68,11 @@ def _prop(obj, name):
     return getattr(obj, name, None)
 
 
-def _options_of(ctx):
-    return _prop(ctx, "options")
-
-
-# The derived block make_options builds; a context without options
-# (make_error is reached with a bare one) falls back to the schema defaults,
-# so nothing leaves raw for want of a constructor.
+# The registry make_options builds; a context without one (make_error is
+# reached with a bare one) falls back to the schema defaults, so nothing
+# leaves raw for want of a constructor.
 def _clean_config(ctx):
-    options = _options_of(ctx)
-    derived = options.get("__derived__") if isinstance(options, dict) else None
-    cfg = derived.get("clean") if isinstance(derived, dict) else None
+    cfg = _prop(ctx, "cleancfg")
     if isinstance(cfg, dict) and isinstance(cfg.get("values"), list):
         return cfg
     return make_clean_config(OPTSPEC.get("clean"))
@@ -214,13 +208,24 @@ def _binary_bodies(ctx, cfg):
     body = _prop(point, "body")
     if _prop(body, "kind") == "raw" and _prop(body, "binary") is True:
         media = _prop(body, "media")
-        bodies.append({"live": known(_prop(_prop(ctx, "spec"), "body"),
-                                     _prop(_prop(ctx, "reqdata"), RAW_BODY)),
+        sources = _prop(ctx, "sources")
+        raw = sources.get(RAW_BODY) if isinstance(sources, dict) and RAW_BODY in sources \
+            else _prop(_prop(ctx, "reqdata"), RAW_BODY)
+        bodies.append({"live": known(_prop(_prop(ctx, "spec"), "body"), raw, _prop(raw, "data")),
                        "type": media if isinstance(media, str) else None, "sized": True})
+    # An encoded multipart body, and a form body that carries a file.
+    fields = _prop(body, "fields")
+    files = isinstance(fields, list) and any(_prop(f, "binary") is True for f in fields)
+    if _prop(body, "kind") == "multipart" or (_prop(body, "kind") == "form" and files):
+        spec = _prop(ctx, "spec")
+        ctype = header_value(_prop(spec, "headers"), "content-type")
+        bodies.append({"live": known(_prop(spec, "body")),
+                       "type": ctype if "" != ctype else None, "sized": True})
     response = _prop(ctx, "response")
     ctype = header_value(_prop(response, "headers"), "content-type")
     if response is not None and is_binary_response(point, ctype):
-        bodies.append({"live": known(_prop(response, "body")),
+        bodies.append({"live": known(_prop(response, "body"),
+                                     _prop(_prop(ctx, "result"), "text")),
                        "type": ctype if "" != ctype else None, "sized": False})
     return [b for b in bodies if 0 < len(b["live"])]
 

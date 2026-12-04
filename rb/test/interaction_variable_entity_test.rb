@@ -5,7 +5,7 @@ require "json"
 require_relative "../Edgetier_sdk"
 require_relative "runner"
 
-class InteractionVariableEntityTest < Minitest::Test
+class Edgetier::InteractionVariableEntityTest < Minitest::Test
   # main.kit.test.live.strict is true (the default is true): a live
   # request that fails, or a live test missing an input it needs,
   # fails the test.
@@ -248,6 +248,7 @@ def interaction_variable_basic_setup(extra)
     "EDGETIER_TEST_INTERACTION_VARIABLE_ENTID" => idmap,
     "EDGETIER_TEST_LIVE" => "FALSE",
     "EDGETIER_TEST_EXPLAIN" => "FALSE",
+    "EDGETIER_APIKEY" => "",
   })
 
   idmap_resolved = Helpers.to_map(
@@ -262,6 +263,7 @@ def interaction_variable_basic_setup(extra)
       # test.client.options adds to the live client, it does not redirect it.
       Runner.live_client_options,
       {
+        "apikey" => env["EDGETIER_APIKEY"],
       },
       extra || {},
     ])

@@ -19,6 +19,7 @@ import type {
   ContactLoadMatch,
 } from '../EdgetierTypes'
 
+
 class ContactEntity extends EdgetierEntityBase<Contact> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -32,6 +33,7 @@ class ContactEntity extends EdgetierEntityBase<Contact> {
   make(this: ContactEntity) {
     return new ContactEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -53,6 +55,7 @@ class ContactEntity extends EdgetierEntityBase<Contact> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'load',
@@ -113,6 +116,7 @@ class ContactEntity extends EdgetierEntityBase<Contact> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -154,6 +158,12 @@ class ContactEntity extends EdgetierEntityBase<Contact> {
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<ContactEntity> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }

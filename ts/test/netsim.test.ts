@@ -26,6 +26,14 @@ describe('netsim', () => {
     equal(res.status, 503, 'simulated failure status is surfaced')
   })
 
+  test('the mock offers no text', async () => {
+    const plain: any = await EdgetierSDK.test().direct({ path: '/ping' })
+    equal(plain.text, undefined, 'a test-mode result has no text')
+    const failed: any = await EdgetierSDK.test({ net: { failTimes: 1, failStatus: 503 } })
+      .direct({ path: '/ping' })
+    equal(failed.text, undefined, 'a simulated failure has no text')
+  })
+
   test('latency simulation delays the request', async () => {
     const delay = 60
     const sdk = EdgetierSDK.test({ net: { latency: delay } })

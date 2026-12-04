@@ -21,6 +21,7 @@ import {
   pointIsGraphql,
   graphqlDirectSkip,
   liveExampleIds,
+  directPoint,
   liveQueryExamples,
   liveEntity,
   liveDirectGetOnly, liveExcludedLines, liveExcludedSummary, LIVE_GETONLY_ENV,
@@ -135,7 +136,7 @@ const TestDirect = cmp(function TestDirect(props: any) {
   const loadOp = entity.op?.load
   const listOp = entity.op?.list
 
-  const loadPoint = loadOp?.points?.[0]
+  const loadPoint = directPoint(entity, 'load')
   const loadPath = loadPoint ? normalizePathParams(pointParts(loadPoint), loadPoint?.g?.params || [], loadPoint?.r?.param) + pointSlash(loadPoint) : ''
   const allLoadParams = loadPoint?.g?.params || []
   // Some upstream OpenAPI specs declare a parameter as `in: path` even when
@@ -155,7 +156,7 @@ const TestDirect = cmp(function TestDirect(props: any) {
   const loadParams = allLoadParams.filter((p: any) =>
     _renamedPlaceholders.has(p.n) || _renamedPlaceholders.has(p.or))
 
-  const listPoint = listOp?.points?.[0]
+  const listPoint = directPoint(entity, 'list')
   const listPath = listPoint ? normalizePathParams(pointParts(listPoint), listPoint?.g?.params || [], listPoint?.r?.param) + pointSlash(listPoint) : ''
   const listParams = listPoint?.g?.params || []
 
@@ -250,6 +251,7 @@ ${listLiveQueryLines ? '    if setup[:live]\n' + listLiveQueryLines + '    end\n
       assert_equal 200, Helpers.to_int(result["status"])
       assert result["data"].is_a?(Array)
       assert_equal 2, result["data"].length
+      assert_equal setup[:body], result["text"]
       assert_equal 1, setup[:calls].length
     end
   end
@@ -357,6 +359,7 @@ ${loadLiveQueryLines ? loadLiveQueryLines + '\n' : ''}`)
       if result["data"].is_a?(Hash)
         assert_equal "direct01", result["data"]["id"]
       end
+      assert_equal setup[:body], result["text"]
       assert_equal 1, setup[:calls].length
     end
   end
@@ -397,19 +400,17 @@ ${0 === exampleIds.length ? '' : `    # A path parameter's example stands in for
     }
   end
 
+  mockres = { "id" => "direct01" } if mockres.nil?
+  body = JSON.generate(mockres)
+
   mock_fetch = ->(url, init) {
     calls.push({ "url" => url, "init" => init })
     return {
       "status" => 200,
       "statusText" => "OK",
       "headers" => {},
-      "json" => ->() {
-        if !mockres.nil?
-          return mockres
-        end
-        return { "id" => "direct01" }
-      },
-      "body" => "mock",
+      "json" => ->() { mockres },
+      "body" => body,
     }, nil
   }
 
@@ -425,6 +426,7 @@ ${0 === exampleIds.length ? '' : `    # A path parameter's example stands in for
     calls: calls,
     live: false,
     idmap: {},
+    body: body,
   }
 end
 `)

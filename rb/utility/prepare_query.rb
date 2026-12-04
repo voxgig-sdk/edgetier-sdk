@@ -7,14 +7,14 @@ module EdgetierUtilities
     reqmatch = ctx.reqmatch || {}
     params = []
     if point
-      p = VoxgigStruct.getprop(point, "params")
+      p = EdgetierStruct.getprop(point, "params")
       params = p.dup if p.is_a?(Array)
       # A path parameter travels in the path. The generated config lists them
       # as args.params, which prepare_params reads; params is the older list.
-      pl = VoxgigStruct.getpath(point, "args.params")
+      pl = EdgetierStruct.getpath(point, "args.params")
       if pl.is_a?(Array)
         pl.each do |pd|
-          name = VoxgigStruct.getprop(pd, "name")
+          name = EdgetierStruct.getprop(pd, "name")
           params << name if name.is_a?(String)
         end
       end
@@ -22,16 +22,16 @@ module EdgetierUtilities
       # fills, and a field the point's body declares travels in the body, which
       # prepare_body fills, unless a query parameter shares its name: then both
       # are sent.
-      ql = VoxgigStruct.getpath(point, "args.query")
-      declared = ql.is_a?(Array) ? ql.map { |qd| VoxgigStruct.getprop(qd, "name") } : []
-      [VoxgigStruct.getpath(point, "args.header"), VoxgigStruct.getpath(point, "args.cookie")].each do |hl|
+      ql = EdgetierStruct.getpath(point, "args.query")
+      declared = ql.is_a?(Array) ? ql.map { |qd| EdgetierStruct.getprop(qd, "name") } : []
+      [EdgetierStruct.getpath(point, "args.header"), EdgetierStruct.getpath(point, "args.cookie")].each do |hl|
         next unless hl.is_a?(Array)
         hl.each do |hd|
-          name = VoxgigStruct.getprop(hd, "name")
+          name = EdgetierStruct.getprop(hd, "name")
           params << name if name.is_a?(String) && !declared.include?(name)
         end
       end
-      fields = VoxgigStruct.getprop(point, "fields")
+      fields = EdgetierStruct.getprop(point, "fields")
       if fields.is_a?(Array)
         fields.each { |name| params << name if name.is_a?(String) && !declared.include?(name) }
       end
@@ -40,17 +40,17 @@ module EdgetierUtilities
     # orig, which the model may have renamed for the caller.
     wire = {}
     if point
-      ql = VoxgigStruct.getpath(point, "args.query")
+      ql = EdgetierStruct.getpath(point, "args.query")
       if ql.is_a?(Array)
         ql.each do |qd|
-          name = VoxgigStruct.getprop(qd, "name")
-          orig = VoxgigStruct.getprop(qd, "orig")
+          name = EdgetierStruct.getprop(qd, "name")
+          orig = EdgetierStruct.getprop(qd, "orig")
           wire[name] = orig if name.is_a?(String) && orig.is_a?(String) && !orig.empty?
         end
       end
     end
     out = {}
-    items = VoxgigStruct.items(reqmatch)
+    items = EdgetierStruct.items(reqmatch)
     if items
       items.each do |item|
         key, val = item[0], item[1]

@@ -8,7 +8,7 @@ source = {
   dir = "edgetier-sdk/lua"
 }
 description = {
-  summary = "Unofficial generated Lua SDK for the EdgeTier API Document public API. Not affiliated with or endorsed by the upstream API provider.",
+  summary = "Unofficial generated Lua SDK for the EdgeTier public API. Not affiliated with or endorsed by the upstream API provider.",
   homepage = "https://github.com/voxgig-sdk/edgetier-sdk",
   issues_url = "https://github.com/voxgig-sdk/edgetier-sdk/issues",
   license = "MIT",

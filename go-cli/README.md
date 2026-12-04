@@ -15,16 +15,19 @@ make build
 # 2. See usage (words, entities, env vars)
 ./edgetier-cli --help
 
-# 3. Each command line is ONE boru expression, run against the API:
+# 3. Provide credentials once, via the environment
+export EDGETIER_APIKEY=apikey_xxx
+
+# 4. Each command line is ONE boru expression, run against the API:
 ./edgetier-cli list agent
 ./edgetier-cli load '{id:"example_id"}' agent
 ./edgetier-cli update '{id:"example",email:"example"}' agent
 ./edgetier-cli list event_webhook
 
-# 4. Override the API base URL for a single call
+# 5. Override the API base URL for a single call
 EDGETIER_BASE=https://api.example.com ./edgetier-cli list agent
 
-# 5. No arguments -> interactive REPL
+# 6. No arguments -> interactive REPL
 ./edgetier-cli
 edgetier> list agent
 edgetier> /quit
@@ -42,17 +45,23 @@ edgetier> /quit
    make build          # -> dist/<os>-<arch>/edgetier-cli
    ```
 
-2. **Run a query.** Evaluate an boru expression against the API (or run with no
+2. **Set your API key** (read from the environment):
+
+   ```sh
+   export EDGETIER_APIKEY=apikey_xxx
+   ```
+
+3. **Run a query.** Evaluate an boru expression against the API (or run with no
    arguments to open the REPL):
 
    ```sh
    ./dist/*/edgetier-cli list agent
    ```
 
-3. **Go interactive.** Run the binary with no arguments to open the REPL, then
+4. **Go interactive.** Run the binary with no arguments to open the REPL, then
    type `/help` for the word and entity lists and `/quit` to leave.
 
-That is the whole loop: *build → evaluate boru expressions*.
+That is the whole loop: *build → set key → evaluate boru expressions*.
 
 ## How-to guides
 
@@ -82,16 +91,17 @@ The query is a **match map** naming the record (`{id:"example_id"}`). Quote the 
 The match map carries both the selector and the new field values; the updated
 record is printed back.
 
-### Choose an environment
+### Authenticate and choose an environment
 
 Configuration is read from the environment — nothing is written to disk:
 
 ```sh
+export EDGETIER_APIKEY=apikey_xxx             # API key
 export EDGETIER_BASE=https://api.example.com  # optional: override the API base URL
 ./edgetier-cli list agent
 ```
 
-It is injectable by a secrets vault.
+Both are injectable by a secrets vault, so the key never has to be typed inline.
 
 ### Explore interactively with the REPL
 
@@ -117,6 +127,17 @@ make build-all   # linux/darwin/windows x amd64/arm64, under dist/<os>-<arch>/
 `/help` in the REPL lists the entities a word runs on, as [Entities](#entities)
 below does — this SDK exposes 12 entities.
 
+### Install with go install
+
+Once this module's release tag is on its repository, Go builds and installs the
+binary without a clone:
+
+```sh
+go install github.com/voxgig-sdk/edgetier-sdk/go-cli@latest   # -> $(go env GOPATH)/bin/go-cli
+```
+
+The binary takes the module's last path element as its name, `go-cli`.
+
 ## Reference
 
 ### Words
@@ -137,6 +158,7 @@ The CLI registers these boru words, each bound to the SDK:
 
 | Variable | Purpose |
 |----------|---------|
+| `EDGETIER_APIKEY` | API key sent with every request. |
 | `EDGETIER_BASE` | Optional override of the API base URL. |
 
 Unset variables fall back to the SDK's built-in defaults.
@@ -201,6 +223,15 @@ boru registry, and `words.go` registers `list` / `load` / `update` as native
 words that dispatch on the entity atom and call the sibling Go SDK at `../go`.
 Results are unwrapped from their `Entity` wrappers to plain data before being
 printed.
+
+### How the SDK is resolved
+
+`go.mod` requires `github.com/voxgig-sdk/edgetier-sdk/go` at `v0.0.1`, the SDK's own release
+tag, with no `replace`, so `go install` and the Go module proxy can resolve it.
+`make build` first writes a `go.work`, which git ignores, that replaces the SDK
+with the sibling Go SDK at `../go`, so a local build reads the SDK
+checkout instead of the release. The release tag of this module is cut
+only once the SDK's own `v0.0.1` tag is on the repository.
 
 ### Output format
 

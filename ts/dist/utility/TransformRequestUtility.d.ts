@@ -1,3 +1,4 @@
 import { Context } from '../types';
 declare function transformRequest(ctx: Context): any;
-export { transformRequest };
+declare function canonicalRequest(point: any, data: any): any;
+export { transformRequest, canonicalRequest, };

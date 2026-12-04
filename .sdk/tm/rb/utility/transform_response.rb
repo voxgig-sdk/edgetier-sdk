@@ -8,11 +8,11 @@ module EdgetierUtilities
     point = ctx.point
     spec.step = "resform" if spec
     return nil if result.nil? || !result.ok
-    transform = EdgetierHelpers.to_map(VoxgigStruct.getprop(point, "transform"))
+    transform = EdgetierHelpers.to_map(EdgetierStruct.getprop(point, "transform"))
     return nil unless transform
-    resform = VoxgigStruct.getprop(transform, "res")
+    resform = EdgetierStruct.getprop(transform, "res")
     return nil unless resform
-    resdata = VoxgigStruct.transform({
+    resdata = EdgetierStruct.transform({
       "ok" => result.ok, "status" => result.status, "statusText" => result.status_text,
       "headers" => result.headers, "body" => result.body, "err" => result.err,
       "resdata" => result.resdata, "resmatch" => result.resmatch,

@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.noBody = noBody;
 exports.resultBody = resultBody;
 exports.unreadableBody = unreadableBody;
 const MediaUtility_1 = require("./MediaUtility");
@@ -8,10 +9,17 @@ async function resultBody(ctx) {
     const response = ctx.response;
     const result = ctx.result;
     if (result) {
+        const raw = ctx.utility.codec?.raw;
+        if (null != response && 'raw' === ctx.point?.response?.kind && 'function' === typeof raw &&
+            null == result.err && null == response.err && result.status < 400) {
+            await raw(ctx);
+            return result;
+        }
         if (response && response.json && null != response.body) {
             try {
                 const json = await response.json();
                 result.body = json;
+                result.text = await bodyText(response);
             }
             catch (err) {
                 if ('SyntaxError' !== err?.name) {
@@ -21,14 +29,35 @@ async function resultBody(ctx) {
                     result.err = result.err ?? bodyReadError(ctx, result, err);
                     return result;
                 }
+                result.text = await bodyText(response);
                 result.err = unreadableBody(ctx, {
                     status: result.status, headers: result.headers, text: err.text,
                     sent: ctx.spec?.headers, failed: result.err,
                 });
             }
         }
+        if (null != response && noBody(result.status, response.headers)) {
+            result.text = '';
+        }
     }
     return result;
+}
+// A response that has no body: a 204, a 304, or a zero content-length.
+function noBody(status, headers) {
+    return 204 === status || 304 === status || '0' === (0, MediaUtility_1.headerValue)(headers, 'content-length');
+}
+// The text the body was parsed from, which the response read once.
+async function bodyText(response) {
+    if ('function' !== typeof response.text) {
+        return undefined;
+    }
+    try {
+        const text = await response.text();
+        return 'string' === typeof text ? text : undefined;
+    }
+    catch (_e) {
+        return undefined;
+    }
 }
 // A body that stopped before its end (a dropped connection, a deadline),
 // named by the failure's kind alone: its message can carry a value.

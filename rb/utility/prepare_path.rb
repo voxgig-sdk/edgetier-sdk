@@ -5,9 +5,9 @@ module EdgetierUtilities
     point = ctx.point
     parts = []
     if point
-      p = VoxgigStruct.getprop(point, "parts")
+      p = EdgetierStruct.getprop(point, "parts")
       parts = p if p.is_a?(Array)
     end
-    VoxgigStruct.join(parts, "/", true)
+    EdgetierStruct.join(parts, "/", true)
   }
 end

@@ -12,6 +12,8 @@ main: kit: target: php: {
   # Applicability (docs/design/feature-tags.md). A vendored sekreto port
   # lives in this target's feature container (tm/php/feature/secrets/), so
   # a feature that resolves secrets through sekreto can apply here.
+  codec: tier: 'encoded'
+
   provides: { sekreto: true, schema: true }
 
   # Files earlier toolchains generated that this target has RETIRED
@@ -43,3 +45,6 @@ main: kit: target: php: publish: {
     vault: { alias: 'packagist', env: 'PACKAGIST_API_TOKEN' }
   }
 }
+
+
+main: kit: target: php: make: unix: ['publish', 'test']

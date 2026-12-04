@@ -40,6 +40,14 @@ class RecordingEntityTest extends TestCase
         $this->assertSame('validate_failed', $err->sdk_code ?? null);
     }
 
+    public function test_create_route(): void
+    {
+        $client = EdgetierSDK::test(null, null);
+        foreach ([[$client->Recording(["interaction_id" => 'route101']), []], [$client->Recording(null), ["interaction_id" => 'route101']]] as [$ent, $data]) {
+            $this->assertSame($ent, $ent->create($data, null));
+        }
+    }
+
     public function test_basic_flow(): void
     {
         $setup = recording_basic_setup(null);
@@ -110,6 +118,7 @@ function recording_basic_setup($extra)
         "EDGETIER_TEST_RECORDING_ENTID" => $idmap,
         "EDGETIER_TEST_LIVE" => "FALSE",
         "EDGETIER_TEST_EXPLAIN" => "FALSE",
+        "EDGETIER_APIKEY" => "",
     ]);
 
     $idmap_resolved = Helpers::to_map(
@@ -124,6 +133,7 @@ function recording_basic_setup($extra)
             // test.client.options adds to the live client, it does not redirect it.
             Runner::live_client_options(),
             [
+                "apikey" => $env["EDGETIER_APIKEY"],
             ],
             // ismap, not a plain "?? []" default: an empty PHP array is a
             // LIST, and a non-map later entry REPLACES the accumulated map in

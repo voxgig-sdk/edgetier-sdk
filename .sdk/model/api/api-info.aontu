@@ -4,7 +4,6 @@
 main: {
   kit: {
     info: {
-      auth: false
       description: `## Servers
 
 **REST API — https://api.edgetier.com**
@@ -24,6 +23,13 @@ There are two ways to send us data. They use different endpoints, so check which
 **Push API**: send finished interactions in EdgeTier's format using the *Interactions*, *Interaction Variables* and *Agents* endpoints (see under "Resources"). Your team builds and runs the integration.
 
 **Event Feed**: send events in your own format to \`POST /events\` and EdgeTier maps them for you. The Event Feed must be enabled for your account before use; contact EdgeTier to set it up.`
+      security: {
+        in: "header"
+        name: "Authorization"
+        prefix: "Bearer"
+        scheme: "bearer"
+        type: "http"
+      }
       servers: [
         {
           description: "REST API"

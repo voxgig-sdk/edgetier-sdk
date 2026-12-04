@@ -18,7 +18,7 @@ class CleanTest extends TestCase
     // Generated: the credential's wire placement is fixed when the SDK is
     // built.
     private const AUTH = [
-        'suppressed' => true,
+        'suppressed' => false,
         'where' => 'header',
         'name' => 'authorization',
         'basic' => false,
@@ -802,12 +802,12 @@ class CleanTest extends TestCase
         // and is not changed by it.
         $config = ['options' => ['clean' => ['keys' => 'zzsens', 'values' => self::CANARY['config']]]];
         $util = $hooked->get_utility();
-        $built = ($util->make_options)(new EdgetierContext([
+        $cfgctx = new EdgetierContext([
             'utility' => $util,
             'config' => $config,
             'options' => ['clean' => ['values' => self::CANARY['value']]],
-        ], null));
-        $cfgctx = new EdgetierContext(['options' => $built], null);
+        ], null);
+        $cfgctx->options = ($util->make_options)($cfgctx);
         $seeded = ($util->clean)($cfgctx, 'config ' . self::CANARY['config'] . ' caller ' . self::CANARY['value']);
         $sinks[] = ['name' => 'config-clean', 'text' => (string)$seeded];
         $this->assertSame('config ' . self::MASK . ' caller ' . self::MASK, $seeded);
@@ -854,6 +854,13 @@ class CleanTest extends TestCase
         $frecord = $fclean($featured->get_root_ctx(), 'record PLAINRECORD-t5r3e1w9');
         $falias = $fclean($featured->get_root_ctx(), 'alias PLAINALIAS-m2n4b6v8');
         $frule = $fclean($featured->get_root_ctx(), 'rule PLAINRULE-k7j5h3g1');
+
+        // The clean registry holds every credential in plain form, and is no option.
+        $held = self::construct(['apikey' => self::CANARY['apikey']])->options_map();
+        $heldjson = (string)json_encode($held, JSON_PARTIAL_OUTPUT_ON_ERROR);
+        $this->assertSame(self::CANARY['apikey'], $held['apikey'] ?? null);
+        $this->assertSame([], self::leaks(preg_replace('/' . preg_quote(json_encode(self::CANARY['apikey']), '/') . '/',
+            '', $heldjson, 1)), 'options_map carries a credential beyond the option the caller set: ' . $heldjson);
 
         $leaked = [];
         $excerpt = '';
@@ -1054,16 +1061,18 @@ class CleanTest extends TestCase
                 $this->assertSame($desc, $explained['fetchdef']['body'] ?? null,
                     $carrier . ': the explained fetch definition');
 
-                // The request data holds what the caller gave: a stream is a
-                // stream there, and an equal string is the body wherever it
-                // sits.
+                // The sources lifted from the request data hold what the
+                // caller gave: a stream is a stream there, and an equal string
+                // is the body wherever it sits.
                 $ctx = $failed->ctx();
                 $body = $given[$carrier . '/notfound/throw'];
-                $held = ($ctx->utility->clean)($ctx, ['reqdata' => $ctx->reqdata, 'copy' => self::CONTENT]);
-                $this->assertSame(is_string($body) ? $desc : $stream, $held['reqdata']['$body'] ?? null,
+                $held = ($ctx->utility->clean)($ctx, ['sources' => $ctx->sources, 'copy' => self::CONTENT]);
+                $this->assertSame(is_string($body) ? $desc : $stream, $held['sources']['$body'] ?? null,
                     $carrier . ': the request data');
                 $this->assertSame($desc, $held['copy'] ?? null, $carrier . ': an equal string');
-                $this->assertSame($body, $ctx->reqdata['$body'] ?? null, $carrier . ': the live request data');
+                $this->assertSame($body, $ctx->sources['$body'] ?? null, $carrier . ': the live request data');
+                $this->assertArrayNotHasKey('$body', $ctx->reqdata,
+                    $carrier . ': the body is lifted out of the request data');
             }
         } finally {
             foreach ($given as $body) {

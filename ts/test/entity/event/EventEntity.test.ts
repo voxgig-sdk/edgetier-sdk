@@ -53,7 +53,7 @@ describe('EventEntity', async () => {
     
     const setup = basicSetup()
     if (setup.live) {
-      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{},"name":"event","op":{"create":{"input":"data","name":"create","points":[{"a":true,"bf":false,"co":{"id":"POST /events","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/events","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"events"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"create"}},"relations":{"ancestors":[]},"fact":{"desc":{"cell":"","code":"","codecell":"","flat":"","inline":"","label":"","link":"","raw":"","text":"","vendor":true}},"key$":"event","name__orig":"event","Name":"Event","name_":"event","name-":"event","NAME":"EVENT","index$":2}, {"active":true,"entity":"event","key$":"BasicEventFlow","kind":"basic","name":"BasicEventFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"event_ref01"},"m":{},"o":"create","s":[],"v":[],"index$":0}]}, 'Event', {"POST /events":{"protocol":"http","requestBody":{"content":{"application/json":{"schema":{"type":"object","description":"Your event, in your own format","example":{"eventType":"custom_event_type","customProperties":"custom properties here..."}}}},"required":true},"parameters":[]}}, { strict: LIVE_STRICT, t }, 'TRUE' === process.env.VOXGIG_GETONLY_GUARD ? {"event.create.0":"GET-only live run: needs POST /events"} : {})
+      return runLiveEntity(setup, {"active":true,"alias":{"field":{}},"fields":{},"name":"event","op":{"create":{"input":"data","name":"create","points":[{"a":true,"bf":false,"co":{"id":"POST /events","source":"openapi3","version":2},"g":{},"k":"http","m":"POST","o":"/events","q":{},"r":{},"rs":{"kind":"json","media":"application/json"},"s":[{"lit":"events"}],"t":{"req":"`reqdata`","res":"`body`"},"index$":0}],"key$":"create"}},"relations":{"ancestors":[]},"fact":{"desc":{"cell":"One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.","code":"`One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.`","codecell":"`One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.`","flat":"One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.","inline":"One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.","label":"One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.","link":"One%20event%20from%20your%20own%20system,%20in%20your%20own%20format,%20for%20EdgeTier%20to%20map%20to%20an%20interaction.%20The%20Event%20Feed%20must%20be%20enabled%20for%20the%20account.","raw":"One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.","text":"One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.","vendor":false}},"key$":"event","name__orig":"event","Name":"Event","name_":"event","name-":"event","NAME":"EVENT","index$":2}, {"active":true,"entity":"event","key$":"BasicEventFlow","kind":"basic","name":"BasicEventFlow","param":{},"step":[{"a":true,"d":{},"i":{"ref":"event_ref01"},"m":{},"o":"create","s":[],"v":[],"index$":0}]}, 'Event', {"POST /events":{"protocol":"http","requestBody":{"content":{"application/json":{"schema":{"type":"object","description":"Your event, in your own format","example":{"eventType":"custom_event_type","customProperties":"custom properties here..."}}}},"required":true},"parameters":[]}}, { strict: LIVE_STRICT, t }, 'TRUE' === process.env.VOXGIG_GETONLY_GUARD ? {"event.create.0":"GET-only live run: needs POST /events"} : {})
     }
     const client = setup.client
     const struct = setup.struct
@@ -116,6 +116,7 @@ function basicSetup(extra?: any) {
     'EDGETIER_TEST_EVENT_ENTID': idmap,
     'EDGETIER_TEST_LIVE': 'FALSE',
     'EDGETIER_TEST_EXPLAIN': 'FALSE',
+    'EDGETIER_APIKEY': '',
   })
 
   idmap = env['EDGETIER_TEST_EVENT_ENTID']
@@ -134,6 +135,7 @@ function basicSetup(extra?: any) {
       // test.client.options adds to the live client, it does not redirect it.
       liveClientOptions(),
       {
+        apikey: env.EDGETIER_APIKEY,
       },
       // 'extra || {}', not a bare 'extra': struct.merge returns UNDEFINED when the
       // last entry is undefined, and basicSetup is normally called with no

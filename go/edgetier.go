@@ -1,4 +1,4 @@
-// Package voxgigedgetiersdk: Unofficial generated Go SDK for the EdgeTier API Document public API. Not affiliated with or endorsed by the upstream API provider.
+// Package voxgigedgetiersdk: Unofficial generated Go SDK for the EdgeTier public API. Not affiliated with or endorsed by the upstream API provider.
 package voxgigedgetiersdk
 
 import (
@@ -27,6 +27,7 @@ type Response = core.Response
 type Operation = core.Operation
 type Control = core.Control
 type EdgetierError = core.EdgetierError
+type BinarySource = core.BinarySource
 
 // BaseFeature from feature package.
 type BaseFeature = feature.BaseFeature
@@ -110,6 +111,9 @@ var NewResponse = core.NewResponse
 var NewOperation = core.NewOperation
 var MakeConfig = core.MakeConfig
 var SharedConfig = core.SharedConfig
+
+// Builds the file sources a binary field or a raw body takes.
+var Binary = core.BinaryMaker{}
 
 // No-arg convenience constructors. Go has no default-argument syntax,
 // so these aliases let callers write `sdk.New()` / `sdk.Test()`

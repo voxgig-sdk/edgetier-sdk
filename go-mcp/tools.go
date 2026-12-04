@@ -26,7 +26,7 @@ type LoadArgs struct {
 func registerTools(server *mcp.Server, client *sdk.EdgetierSDK) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "edgetier_list",
-		Description: "List records from Edgetier. Args: entity, query (filter map; event_webhook_secret needs one naming the parent, and for the others omit it for the first page). Returns the first page of records as JSON.",
+		Description: "List records from Edgetier. Args: entity, query (filter map; event_webhook_secret needs one naming the parent, and for the others omit it for the first page). Returns the first page of records under `items` as JSON.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 		InputSchema: entitySchema[ListArgs]("agent", "event_webhook", "event_webhook_secret", "interaction_variable", "tag", "tag_group"),
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args ListArgs) (*mcp.CallToolResult, any, error) {
@@ -88,6 +88,15 @@ func runOp(_ context.Context, client *sdk.EdgetierSDK, op string, entity string,
 	// plain map[string]any (or []any of maps for list) suitable for
 	// JSON marshalling.
 	data := extractData(result)
+	// MCP requires structuredContent to be an object, so a list is wrapped.
+	switch items := data.(type) {
+	case []any:
+		data = map[string]any{"items": items}
+	case nil:
+		if "list" == op {
+			data = map[string]any{"items": []any{}}
+		}
+	}
 	body, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
 		return toolError(fmt.Sprintf("marshal: %v", err))

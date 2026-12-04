@@ -20,6 +20,7 @@ Create a new SDK client instance.
 | Name | Type | Description |
 | --- | --- | --- |
 | `options` | `dict` | SDK configuration options. |
+| `options["apikey"]` | `str` | API key for authentication. |
 | `options["base"]` | `str` | Base URL of the API server. |
 | `options["prefix"]` | `str` | URL path prefix prepended to all requests. |
 | `options["suffix"]` | `str` | URL path suffix appended to all requests. |
@@ -27,6 +28,7 @@ Create a new SDK client instance.
 | `options["feature"]` | `dict` | Feature activation flags. |
 | `options["extend"]` | `list` | Additional feature instances to load. |
 | `options["system"]` | `dict` | System overrides, such as a custom fetch function. |
+| `options["tls"]` | `dict` | Trust for the transport's TLS: `fingerprint`, the server certificate's SHA-256, bare or colon-paired, or `ca`, a PEM trusted as the authority. Verification stays on. |
 
 
 ### Static Methods
@@ -44,51 +46,75 @@ client = EdgetierSDK.test()
 
 #### `Agent(data=None)`
 
-Create a new `AgentEntity` instance. Pass `None` for no initial data.
+Create a new `AgentEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Contact(data=None)`
 
-Create a new `ContactEntity` instance. Pass `None` for no initial data.
+Create a new `ContactEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Event(data=None)`
 
-Create a new `EventEntity` instance. Pass `None` for no initial data.
+Create a new `EventEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `EventWebhook(data=None)`
 
-Create a new `EventWebhookEntity` instance. Pass `None` for no initial data.
+Create a new `EventWebhookEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `EventWebhookSecret(data=None)`
 
-Create a new `EventWebhookSecretEntity` instance. Pass `None` for no initial data.
+Create a new `EventWebhookSecretEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Interaction(data=None)`
 
-Create a new `InteractionEntity` instance. Pass `None` for no initial data.
+Create a new `InteractionEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `InteractionVariable(data=None)`
 
-Create a new `InteractionVariableEntity` instance. Pass `None` for no initial data.
+Create a new `InteractionVariableEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Recording(data=None)`
 
-Create a new `RecordingEntity` instance. Pass `None` for no initial data.
+Create a new `RecordingEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `RecordingUrl(data=None)`
 
-Create a new `RecordingUrlEntity` instance. Pass `None` for no initial data.
+Create a new `RecordingUrlEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Tag(data=None)`
 
-Create a new `TagEntity` instance. Pass `None` for no initial data.
+Create a new `TagEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `TagGroup(data=None)`
 
-Create a new `TagGroupEntity` instance. Pass `None` for no initial data.
+Create a new `TagGroupEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Token(data=None)`
 
-Create a new `TokenEntity` instance. Pass `None` for no initial data.
+Create a new `TokenEntity` instance. Pass `None` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `options_map() -> dict`
 
@@ -100,7 +126,7 @@ Return a copy of the SDK utility object.
 
 #### `direct(fetchargs=None) -> dict`
 
-Make a direct HTTP request to any API endpoint. Returns a result `dict` with `ok`, `status`, `headers`, and `data` (or `err` on failure). This escape hatch never raises — branch on `result["ok"]`.
+Make a direct HTTP request to any API endpoint. Returns a result `dict` with `ok`, `status`, `headers`, `data`, and `text` (or `err` on failure). This escape hatch never raises — branch on `result["ok"]`.
 
 **Parameters:**
 
@@ -123,6 +149,8 @@ Prepare a fetch definition without sending. Returns the `fetchdef` and raises on
 ---
 
 ## AgentEntity
+
+A contact-centre agent: list agents by email or external reference, add one, read one, or change one.
 
 ```python
 agent = client.Agent()
@@ -234,6 +262,8 @@ Return the entity name.
 
 ## ContactEntity
 
+The customer an interaction was with: read one by its id.
+
 ```python
 contact = client.Contact()
 ```
@@ -290,6 +320,8 @@ Return the entity name.
 
 ## EventEntity
 
+One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
 ```python
 event = client.Event()
 ```
@@ -335,6 +367,8 @@ Return the entity name.
 ---
 
 ## EventWebhookEntity
+
+An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
 
 ```python
 event_webhook = client.EventWebhook()
@@ -436,6 +470,8 @@ Return the entity name.
 
 ## EventWebhookSecretEntity
 
+A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
+
 ```python
 event_webhook_secret = client.EventWebhookSecret()
 ```
@@ -512,6 +548,8 @@ Return the entity name.
 ---
 
 ## InteractionEntity
+
+One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
 
 ```python
 interaction = client.Interaction()
@@ -647,6 +685,8 @@ Return the entity name.
 
 ## InteractionVariableEntity
 
+A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.
+
 ```python
 interaction_variable = client.InteractionVariable()
 ```
@@ -711,6 +751,8 @@ Return the entity name.
 
 ## RecordingEntity
 
+A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
+
 ```python
 recording = client.Recording()
 ```
@@ -771,6 +813,8 @@ Return the entity name.
 
 ## RecordingUrlEntity
 
+A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.
+
 ```python
 recording_url = client.RecordingUrl()
 ```
@@ -828,6 +872,8 @@ Return the entity name.
 ---
 
 ## TagEntity
+
+A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
 
 ```python
 tag = client.Tag()
@@ -892,6 +938,8 @@ Return the entity name.
 ---
 
 ## TagGroupEntity
+
+A group of tags, such as Market or Brand: list them by type, or read one.
 
 ```python
 tag_group = client.TagGroup()
@@ -963,6 +1011,8 @@ Return the entity name.
 ---
 
 ## TokenEntity
+
+Exchanges an API client ID and secret for a bearer token.
 
 ```python
 token = client.Token()
@@ -1154,6 +1204,7 @@ Metrics.
 | Option | Type |
 |---|---|
 | `now` | function |
+| `sink` | function |
 
 These take no default: the feature behaves one way when you supply them and
 another when you do not.
@@ -1182,6 +1233,7 @@ Paging.
 | `cursorParam` | `'cursor'` |
 | `firstVar` | `'first'` |
 | `limitParam` | `'limit'` |
+| `next` | `'auto'` |
 | `pageParam` | `'page'` |
 | `startPage` | `1` |
 
@@ -1213,11 +1265,11 @@ Rate limiting.
 | Option | Default |
 |---|---|
 | `active` | `false` |
-| `burst` | `5` |
 | `rate` | `5` |
 
 | Option | Type |
 |---|---|
+| `burst` | number |
 | `now` | function |
 | `sleep` | function |
 
@@ -1279,7 +1331,7 @@ Secrets.
 |---|---|
 | `active` | `false` |
 | `cache` | `true` |
-| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `exchange` | `{active: false, clientid: '', clientsecret: '', grant: 'refresh_token', method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, scope: '', statuses: [401], url: ''}` |
 | `name` | `'apikey'` |
 | `providers` | `[]` |
 

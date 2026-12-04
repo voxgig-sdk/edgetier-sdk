@@ -5,7 +5,7 @@ require "json"
 require_relative "../Edgetier_sdk"
 require_relative "runner"
 
-class EventWebhookSecretEntityTest < Minitest::Test
+class Edgetier::EventWebhookSecretEntityTest < Minitest::Test
   # main.kit.test.live.strict is true (the default is true): a live
   # request that fails, or a live test missing an input it needs,
   # fails the test.
@@ -28,6 +28,13 @@ class EventWebhookSecretEntityTest < Minitest::Test
       client.EventWebhookSecret(nil).list({ "event_webhook_id" => 1 }, nil)
     end
     assert_equal "validate_failed", err.code
+  end
+
+  def test_create_route
+    client = EdgetierSDK.test(nil, nil)
+    [[client.EventWebhookSecret({ "event_webhook_id" => "route101" }), {}], [client.EventWebhookSecret(nil), { "event_webhook_id" => "route101" }]].each do |ent, data|
+      assert_same ent, ent.create(data, nil)
+    end
   end
 
   def test_basic_flow
@@ -167,6 +174,7 @@ def event_webhook_secret_basic_setup(extra)
     "EDGETIER_TEST_EVENT_WEBHOOK_SECRET_ENTID" => idmap,
     "EDGETIER_TEST_LIVE" => "FALSE",
     "EDGETIER_TEST_EXPLAIN" => "FALSE",
+    "EDGETIER_APIKEY" => "",
   })
 
   idmap_resolved = Helpers.to_map(
@@ -181,6 +189,7 @@ def event_webhook_secret_basic_setup(extra)
       # test.client.options adds to the live client, it does not redirect it.
       Runner.live_client_options,
       {
+        "apikey" => env["EDGETIER_APIKEY"],
       },
       extra || {},
     ])

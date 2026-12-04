@@ -20,6 +20,28 @@ export LUA_PATH="path/to/lua/?.lua;path/to/lua/?/init.lua;;"
 ```
 
 
+### On Windows
+
+The Makefile's `clean` and `publish` recipes run Unix shell commands: on Windows, run
+them from Git Bash or WSL. Its other recipes call the toolchain
+directly and run from any shell, and each one names the command it runs.
+
+## Set up with a coding agent
+
+To add this SDK to a project with a coding agent, paste this prompt into
+the agent in that project:
+
+```text
+Add the EdgeTier API SDK for Lua to this project.
+Install it from the release tag at https://github.com/voxgig-sdk/edgetier-sdk/tags. Its test client is `sdk.test()`.
+Write one test that builds the test client, which answers from an
+in-memory mock with no network or credentials, calls one entity
+operation and checks the result. Entity operations return the entity,
+not plain data. Run the test until it passes.
+Then show me how to build the live client with my API key.
+```
+
+
 ## Tutorial: your first API call
 
 This tutorial walks through creating a client, listing entities, and loading a specific record.
@@ -29,7 +51,9 @@ This tutorial walks through creating a client, listing entities, and loading a s
 ```lua
 local sdk = require("edgetier_sdk")
 
-local client = sdk.new()
+local client = sdk.new({
+  apikey = os.getenv("EDGETIER_APIKEY"),
+})
 ```
 
 ### 2. List agent records
@@ -39,10 +63,10 @@ array of entities, one per record — iterate it directly (there is no
 wrapper), and read each record with `data_get()`.
 
 ```lua
-local agents, err = client:Agent():list()
+local agent_list, err = client:Agent():list()
 if err then error(err) end
 
-for _, item in ipairs(agents) do
+for _, item in ipairs(agent_list) do
   local rec = item:data_get()
   print(rec["agentId"])
 end
@@ -78,7 +102,7 @@ Entity operations return `(value, err)`. Check `err` before using
 the value:
 
 ```lua
-local eventwebhooks, err = client:EventWebhook():list()
+local eventwebhook_list, err = client:EventWebhook():list()
 if err then error(err) end
 ```
 
@@ -182,6 +206,7 @@ Create a `.env.local` file at the project root:
 
 ```
 EDGETIER_TEST_LIVE=TRUE
+EDGETIER_APIKEY=<your-key>
 ```
 
 Each entity's tests also read `EDGETIER_TEST_<ENTITY>_ENTID`, with the
@@ -208,6 +233,7 @@ Creates a new SDK client.
 
 | Option | Type | Description |
 | --- | --- | --- |
+| `apikey` | `string` | API key for authentication. |
 | `base` | `string` | Base URL of the API server. |
 | `prefix` | `string` | URL path prefix prepended to all requests. |
 | `suffix` | `string` | URL path suffix appended to all requests. |
@@ -215,6 +241,7 @@ Creates a new SDK client.
 | `feature` | `table` | Feature activation flags. |
 | `extend` | `table` | Additional feature instances to load. |
 | `system` | `table` | System overrides, such as a custom fetch function. |
+| `tls` | `table` | Trust for the transport's TLS: `fingerprint`, the server certificate's SHA-256, bare or colon-paired, or `ca`, a PEM trusted as the authority. Verification stays on. |
 
 ### test
 
@@ -280,7 +307,9 @@ Check `err` first (it is non-`nil` on failure), then use `value`:
     -- agent is the loaded entity
 
 Only `direct()` returns a response envelope — a `table` with `ok`,
-`status`, `headers`, and `data` keys.
+`status`, `headers`, `data`, and `text` keys. `text` is the response
+body as received, before parsing: empty when the response has no body, and
+absent when the body is bytes rather than text or the client is in test mode.
 
 ### Entities
 
@@ -490,6 +519,8 @@ API path: `/oauth2/token`
 
 ### Agent
 
+A contact-centre agent: list agents by email or external reference, add one, read one, or change one.
+
 Create an instance: `local agent = client:Agent(nil)`
 
 #### Operations
@@ -527,7 +558,7 @@ local agent, err = client:Agent():load({ id = "agent_id" })
 #### Example: List
 
 ```lua
-local agents, err = client:Agent():list()
+local agent_list, err = client:Agent():list()
 ```
 
 #### Example: Create
@@ -540,6 +571,8 @@ local agent, err = client:Agent():create({
 
 
 ### Contact
+
+The customer an interaction was with: read one by its id.
 
 Create an instance: `local contact = client:Contact(nil)`
 
@@ -569,6 +602,8 @@ local contact, err = client:Contact():load({ id = "contact_id" })
 
 ### Event
 
+One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
 Create an instance: `local event = client:Event(nil)`
 
 #### Operations
@@ -586,6 +621,8 @@ local event, err = client:Event():create({
 
 
 ### EventWebhook
+
+An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
 
 Create an instance: `local event_webhook = client:EventWebhook(nil)`
 
@@ -613,7 +650,7 @@ Create an instance: `local event_webhook = client:EventWebhook(nil)`
 #### Example: List
 
 ```lua
-local event_webhooks, err = client:EventWebhook():list()
+local event_webhook_list, err = client:EventWebhook():list()
 ```
 
 #### Example: Create
@@ -626,6 +663,8 @@ local event_webhook, err = client:EventWebhook():create({
 
 
 ### EventWebhookSecret
+
+A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
 
 Create an instance: `local event_webhook_secret = client:EventWebhookSecret(nil)`
 
@@ -652,7 +691,7 @@ Create an instance: `local event_webhook_secret = client:EventWebhookSecret(nil)
 #### Example: List
 
 ```lua
-local event_webhook_secrets, err = client:EventWebhookSecret():list({ event_webhook_id = "example" })
+local event_webhook_secret_list, err = client:EventWebhookSecret():list({ event_webhook_id = "example" })
 ```
 
 #### Example: Create
@@ -665,6 +704,8 @@ local event_webhook_secret, err = client:EventWebhookSecret():create({
 
 
 ### Interaction
+
+One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
 
 Create an instance: `local interaction = client:Interaction(nil)`
 
@@ -729,6 +770,8 @@ local interaction, err = client:Interaction():create({
 
 ### InteractionVariable
 
+A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.
+
 Create an instance: `local interaction_variable = client:InteractionVariable(nil)`
 
 #### Operations
@@ -748,7 +791,7 @@ Create an instance: `local interaction_variable = client:InteractionVariable(nil
 #### Example: List
 
 ```lua
-local interaction_variables, err = client:InteractionVariable():list()
+local interaction_variable_list, err = client:InteractionVariable():list()
 ```
 
 #### Example: Create
@@ -761,6 +804,8 @@ local interaction_variable, err = client:InteractionVariable():create({
 
 
 ### Recording
+
+A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
 
 Create an instance: `local recording = client:Recording(nil)`
 
@@ -794,6 +839,8 @@ local recording, err = client:Recording():create({
 
 ### RecordingUrl
 
+A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.
+
 Create an instance: `local recording_url = client:RecordingUrl(nil)`
 
 #### Operations
@@ -824,6 +871,8 @@ local recording_url, err = client:RecordingUrl():create({
 
 ### Tag
 
+A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
+
 Create an instance: `local tag = client:Tag(nil)`
 
 #### Operations
@@ -851,11 +900,13 @@ local tag, err = client:Tag():load({ id = "tag_id" })
 #### Example: List
 
 ```lua
-local tags, err = client:Tag():list()
+local tag_list, err = client:Tag():list()
 ```
 
 
 ### TagGroup
+
+A group of tags, such as Market or Brand: list them by type, or read one.
 
 Create an instance: `local tag_group = client:TagGroup(nil)`
 
@@ -891,11 +942,13 @@ local tag_group, err = client:TagGroup():load({ id = "tag_group_id" })
 #### Example: List
 
 ```lua
-local tag_groups, err = client:TagGroup():list()
+local tag_group_list, err = client:TagGroup():list()
 ```
 
 
 ### Token
+
+Exchanges an API client ID and secret for a bearer token.
 
 Create an instance: `local token = client:Token(nil)`
 
@@ -961,6 +1014,11 @@ Debug capture.
 | `max` | `100` |
 | `redact` | `['authorization', 'cookie', 'set-cookie', 'api-key', 'apikey', 'x-api-key', 'idempotency-key']` |
 
+| Option | Type |
+|---|---|
+| `now` | function |
+| `onEntry` | function |
+
 Set `feature.debug.active` to enable it, then override any of the options above.
 
 ### idempotency
@@ -974,6 +1032,10 @@ Idempotency.
 | `methods` | `['POST', 'PUT', 'PATCH', 'DELETE']` |
 | `ops` | `['create', 'update', 'remove']` |
 
+| Option | Type |
+|---|---|
+| `keygen` | function |
+
 Set `feature.idempotency.active` to enable it, then override any of the options above.
 
 ### metrics
@@ -983,6 +1045,11 @@ Metrics.
 | Option | Default |
 |---|---|
 | `active` | `false` |
+
+| Option | Type |
+|---|---|
+| `now` | function |
+| `sink` | function |
 
 Set `feature.metrics.active` to enable it, then override any of the options above.
 
@@ -997,8 +1064,14 @@ Paging.
 | `cursorParam` | `'cursor'` |
 | `firstVar` | `'first'` |
 | `limitParam` | `'limit'` |
+| `next` | `'auto'` |
 | `pageParam` | `'page'` |
 | `startPage` | `1` |
+
+| Option | Type |
+|---|---|
+| `limit` | number |
+| `ops` | list |
 
 Set `feature.paging.active` to enable it, then override any of the options above.
 
@@ -1009,8 +1082,13 @@ Rate limiting.
 | Option | Default |
 |---|---|
 | `active` | `false` |
-| `burst` | `5` |
 | `rate` | `5` |
+
+| Option | Type |
+|---|---|
+| `burst` | number |
+| `now` | function |
+| `sleep` | function |
 
 Set `feature.ratelimit.active` to enable it, then override any of the options above.
 
@@ -1031,6 +1109,11 @@ Retry.
 | `retries` | `2` |
 | `statuses` | `[408, 425, 429, 500, 502, 503, 504]` |
 
+| Option | Type |
+|---|---|
+| `jitter` | boolean |
+| `sleep` | function |
+
 Set `feature.retry.active` to enable it, then override any of the options above.
 
 `retry` wraps the transport, so its position among the other
@@ -1045,7 +1128,7 @@ Secrets.
 |---|---|
 | `active` | `false` |
 | `cache` | `true` |
-| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `exchange` | `{active: false, clientid: '', clientsecret: '', grant: 'refresh_token', method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, scope: '', statuses: [401], url: ''}` |
 | `name` | `'apikey'` |
 | `providers` | `[]` |
 
@@ -1063,6 +1146,11 @@ Test transport.
 |---|---|
 | `active` | `false` |
 
+| Option | Type |
+|---|---|
+| `entity` | map |
+| `net` | map |
+
 Set `feature.test.active` to enable it, then override any of the options above.
 
 ### timeout
@@ -1073,6 +1161,12 @@ Timeout.
 |---|---|
 | `active` | `false` |
 | `ms` | `30000` |
+
+| Option | Type |
+|---|---|
+| `clearTimer` | function |
+| `now` | function |
+| `setTimer` | function |
 
 Set `feature.timeout.active` to enable it, then override any of the options above.
 

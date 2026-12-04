@@ -75,6 +75,7 @@ describe("InteractionDirect", function()
       if type(result["data"]) == "table" then
         assert.are.equal("direct01", result["data"]["id"])
       end
+      assert.are.equal(setup.body, result["text"])
       assert.are.equal(1, #setup.calls)
     end
   end)
@@ -90,12 +91,14 @@ function interaction_direct_setup(mockres)
   local env = runner.env_override({
     ["EDGETIER_TEST_INTERACTION_ENTID"] = {},
     ["EDGETIER_TEST_LIVE"] = "FALSE",
+    ["EDGETIER_APIKEY"] = "",
   })
 
   local live = env["EDGETIER_TEST_LIVE"] == "TRUE"
 
   if live then
     local merged_opts = {
+      apikey = env["EDGETIER_APIKEY"],
     }
     -- sdk-test-control.json's test.client.options goes UNDER the generated
     -- fields: it adds to the live client, it does not redirect it.
@@ -114,6 +117,11 @@ function interaction_direct_setup(mockres)
     }
   end
 
+  if mockres == nil then
+    mockres = { id = "direct01" }
+  end
+  local body = json.encode(mockres)
+
   local function mock_fetch(url, init)
     table.insert(calls, { url = url, init = init })
     return {
@@ -121,12 +129,9 @@ function interaction_direct_setup(mockres)
       statusText = "OK",
       headers = {},
       json = function()
-        if mockres ~= nil then
-          return mockres
-        end
-        return { id = "direct01" }
+        return mockres
       end,
-      body = "mock",
+      body = body,
     }, nil
   end
 
@@ -142,5 +147,6 @@ function interaction_direct_setup(mockres)
     calls = calls,
     live = false,
     idmap = {},
+    body = body,
   }
 end

@@ -3,3 +3,6 @@ values:
   - key: base
     value: https://api.edgetier.com
     enabled: true
+  - key: apikey
+    value: ""
+    enabled: true

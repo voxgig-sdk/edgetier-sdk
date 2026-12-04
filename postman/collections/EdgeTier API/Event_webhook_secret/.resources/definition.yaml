@@ -1,0 +1,17 @@
+$kind: collection
+id: c4b7e2ea-528a-5c50-b1f5-c54ad0c230c4
+description: |-
+  A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
+
+  The **event_webhook_secret** entity, which belongs to a event_webhook. Its requests address one record by `{{event_webhook_secret_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `clientId` | string |  |  |
+  | `createDateTime` | string |  |  |
+  | `eventWebhookId` | string |  |  |
+  | `eventWebhookSecretId` | string |  |  |
+  | `id` | string |  |  |
+  | `secretPreview` | string |  |  |
+  | `updateDateTime` | string |  |  |
+order: 5000

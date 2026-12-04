@@ -53,6 +53,7 @@ class InteractionVariableDirectTest < Minitest::Test
       assert_equal 200, Helpers.to_int(result["status"])
       assert result["data"].is_a?(Array)
       assert_equal 2, result["data"].length
+      assert_equal setup[:body], result["text"]
       assert_equal 1, setup[:calls].length
     end
   end
@@ -68,6 +69,7 @@ def interaction_variable_direct_setup(mockres)
   env = Runner.env_override({
     "EDGETIER_TEST_INTERACTION_VARIABLE_ENTID" => {},
     "EDGETIER_TEST_LIVE" => "FALSE",
+    "EDGETIER_APIKEY" => "",
   })
 
   live = env["EDGETIER_TEST_LIVE"] == "TRUE"
@@ -76,6 +78,7 @@ def interaction_variable_direct_setup(mockres)
     # Merged so the generated fields win: sdk-test-control.json's
     # test.client.options adds to the live client, it does not redirect it.
     merged_opts = Runner.live_client_options.merge({
+      "apikey" => env["EDGETIER_APIKEY"],
     })
     client = EdgetierSDK.new(merged_opts)
     idmap = env["EDGETIER_TEST_INTERACTION_VARIABLE_ENTID"]
@@ -87,19 +90,17 @@ def interaction_variable_direct_setup(mockres)
     }
   end
 
+  mockres = { "id" => "direct01" } if mockres.nil?
+  body = JSON.generate(mockres)
+
   mock_fetch = ->(url, init) {
     calls.push({ "url" => url, "init" => init })
     return {
       "status" => 200,
       "statusText" => "OK",
       "headers" => {},
-      "json" => ->() {
-        if !mockres.nil?
-          return mockres
-        end
-        return { "id" => "direct01" }
-      },
-      "body" => "mock",
+      "json" => ->() { mockres },
+      "body" => body,
     }, nil
   }
 
@@ -115,5 +116,6 @@ def interaction_variable_direct_setup(mockres)
     calls: calls,
     live: false,
     idmap: {},
+    body: body,
   }
 end

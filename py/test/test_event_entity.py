@@ -95,6 +95,7 @@ def _event_basic_setup(extra):
         "EDGETIER_TEST_EVENT_ENTID": idmap,
         "EDGETIER_TEST_LIVE": "FALSE",
         "EDGETIER_TEST_EXPLAIN": "FALSE",
+        "EDGETIER_APIKEY": "",
     })
 
     idmap_resolved = helpers.to_map(
@@ -109,6 +110,7 @@ def _event_basic_setup(extra):
             # redirect it.
             runner.live_client_options(),
             {
+                "apikey": env.get("EDGETIER_APIKEY"),
             },
             extra or {},
         ])

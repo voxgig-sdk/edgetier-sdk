@@ -5,7 +5,7 @@ require "json"
 require_relative "../Edgetier_sdk"
 require_relative "runner"
 
-class RecordingUrlEntityTest < Minitest::Test
+class Edgetier::RecordingUrlEntityTest < Minitest::Test
   # main.kit.test.live.strict is true (the default is true): a live
   # request that fails, or a live test missing an input it needs,
   # fails the test.
@@ -28,6 +28,13 @@ class RecordingUrlEntityTest < Minitest::Test
       client.RecordingUrl(nil).create({ "interaction_id" => 1, "fileExtension" => "x" }, nil)
     end
     assert_equal "validate_failed", err.code
+  end
+
+  def test_create_route
+    client = EdgetierSDK.test(nil, nil)
+    [[client.RecordingUrl({ "interaction_id" => "route101" }), {}], [client.RecordingUrl(nil), { "interaction_id" => "route101" }]].each do |ent, data|
+      assert_same ent, ent.create(data, nil)
+    end
   end
 
   def test_basic_flow
@@ -101,6 +108,7 @@ def recording_url_basic_setup(extra)
     "EDGETIER_TEST_RECORDING_URL_ENTID" => idmap,
     "EDGETIER_TEST_LIVE" => "FALSE",
     "EDGETIER_TEST_EXPLAIN" => "FALSE",
+    "EDGETIER_APIKEY" => "",
   })
 
   idmap_resolved = Helpers.to_map(
@@ -115,6 +123,7 @@ def recording_url_basic_setup(extra)
       # test.client.options adds to the live client, it does not redirect it.
       Runner.live_client_options,
       {
+        "apikey" => env["EDGETIER_APIKEY"],
       },
       extra || {},
     ])

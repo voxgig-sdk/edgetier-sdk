@@ -12,7 +12,7 @@ main: kit: feature: test: {
 
   config: {
     # Test mode is off until a client activates it
-    options: active: false
+    options: active: *false | boolean
   }
 
   hook: {

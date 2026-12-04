@@ -30,8 +30,8 @@ const utility_1 = require("../../utility");
         if ((0, utility_1.maybeSkipControl)(t, 'direct', 'direct-load-interaction', setup.live))
             return;
         if (setup.live && 'TRUE' === process.env.VOXGIG_GETONLY_GUARD && null == setup.idmap?.["interaction01"]) {
-            console.log("LIVE STEP {\"id\":\"direct-load-interaction\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs interaction01, which only POST /interactions/{interaction_id}/recordings gives\"}");
-            t.skip("Live coverage incomplete: direct-load-interaction excluded (GET-only live run: needs interaction01, which only POST /interactions/{interaction_id}/recordings gives)");
+            console.log("LIVE STEP {\"id\":\"direct-load-interaction\",\"state\":\"excluded\",\"attempted\":false,\"reason\":\"GET-only live run: needs interaction01, which only POST /interactions gives\"}");
+            t.skip("Live coverage incomplete: direct-load-interaction excluded (GET-only live run: needs interaction01, which only POST /interactions gives)");
             return;
         }
         if ((0, utility_1.skipIfMissingIds)(t, setup, ["interaction01"], LIVE_STRICT))
@@ -64,6 +64,7 @@ const utility_1 = require("../../utility");
             (0, node_assert_1.default)(result.status === 200);
             (0, node_assert_1.default)(null != result.data);
             (0, node_assert_1.default)(result.data.id === 'direct01');
+            (0, node_assert_1.default)(result.text === setup.body);
             (0, node_assert_1.default)(calls.length === 1);
             (0, node_assert_1.default)(calls[0].init.method === 'GET');
             (0, node_assert_1.default)(calls[0].url.includes('direct01'));
@@ -81,6 +82,7 @@ function directSetup(mockres) {
     const env = (0, utility_1.envOverride)({
         'EDGETIER_TEST_INTERACTION_ENTID': {},
         'EDGETIER_TEST_LIVE': 'FALSE',
+        'EDGETIER_APIKEY': '',
     });
     const live = 'TRUE' === env.EDGETIER_TEST_LIVE;
     if (live) {
@@ -88,6 +90,7 @@ function directSetup(mockres) {
         // Merged so the generated fields win: sdk-test-control.json's
         // test.client.options adds to the live client, it does not redirect it.
         const client = new __1.EdgetierSDK(Object.assign({}, (0, utility_1.liveClientOptions)(), { system: { fetch: transport.fetch },
+            apikey: env.EDGETIER_APIKEY,
         }));
         let idmap = env['EDGETIER_TEST_INTERACTION_ENTID'];
         if ('string' === typeof idmap && idmap.startsWith('{')) {
@@ -95,20 +98,21 @@ function directSetup(mockres) {
         }
         return { client, calls, live, idmap, transport };
     }
+    const body = JSON.stringify(null != mockres ? mockres : { id: 'direct01' });
     const mockFetch = async (url, init) => {
         calls.push({ url, init });
         return {
             status: 200,
             statusText: 'OK',
             headers: {},
-            json: async () => (null != mockres ? mockres : { id: 'direct01' }),
+            text: async () => body,
         };
     };
     const client = new __1.EdgetierSDK({
         base: 'http://localhost:8080',
         system: { fetch: mockFetch },
     });
-    return { client, calls, live, idmap: {} };
+    return { client, calls, live, idmap: {}, body };
 }
 // direct() returns the raw response body. List endpoints often wrap the
 // array in an envelope (e.g. { data: [...] }, { entities: [...] },

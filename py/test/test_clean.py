@@ -18,7 +18,7 @@ from test.feature_harness import has_feature
 
 
 # Generated: the credential's wire placement is fixed when the SDK is built.
-AUTH = {"suppressed":True,"where":"header","name":"authorization","basic":False}
+AUTH = {"suppressed":False,"where":"header","name":"authorization","basic":False}
 
 CANARY = {
     "apikey": "CANARY-APIKEY-k9x2m7q4p1",
@@ -573,12 +573,12 @@ class TestClean:
         # The generated config's own clean block is read beside the caller's,
         # and is not changed by it.
         cfgclean = {"keys": "zzsens", "values": CANARY["config"]}
-        built = util.make_options(util.make_context({
+        cfgctx = util.make_context({
             "utility": util,
             "config": {"options": {"clean": cfgclean}},
             "options": {"clean": {"values": CANARY["value"]}},
-        }, None))
-        cfgctx = util.make_context({"options": built}, None)
+        }, None)
+        cfgctx.options = util.make_options(cfgctx)
         seeded = util.clean(cfgctx, "config " + CANARY["config"] + " caller " + CANARY["value"])
         sinks.append(("config-clean", seeded))
         assert seeded == "config " + MASK + " caller " + MASK, seeded
@@ -617,6 +617,13 @@ class TestClean:
         frecord = fclean(froot, "record PLAINRECORD-t5r3e1w9")
         falias = fclean(froot, "alias PLAINALIAS-m2n4b6v8")
         frule = fclean(froot, "rule PLAINRULE-k7j5h3g1")
+
+        # The clean registry holds every credential in plain form, and is no option.
+        held = _construct({"apikey": CANARY["apikey"]}).options_map()
+        optsjson = json.dumps(held, default=str)
+        assert held.get("apikey") == CANARY["apikey"], optsjson
+        assert _leaks(optsjson.replace(json.dumps(CANARY["apikey"]), "", 1)) == [], \
+            "options_map() carries a credential beyond the option the caller set: " + optsjson
 
         leaked = [(name, _leaks(text)) for name, text in sinks]
         leaked = [(name, found) for name, found in leaked if 0 < len(found)]
@@ -747,12 +754,11 @@ class TestClean:
 
         # The positive half: where the body was, what describes it now is. A
         # file object is read before the first attempt, so the spec holds what
-        # was read and the request data the file object.
+        # was read; the body is lifted out of the request data before any
+        # hook sees it.
         desc = {"binary$": "bytes", "size": len(CONTENT_BYTES)}
-        stream = {"binary$": "stream"}
         if isinstance(media, str):
             desc["type"] = media
-            stream["type"] = media
         for carrier in CARRIERS:
             failed = errors.get(carrier + "/notfound/throw")
             assert failed is not None, carrier + ": the 404 scenario must raise"
@@ -760,9 +766,9 @@ class TestClean:
                 carrier + ": the raised spec: " + repr(failed.spec)
             explained = (explains.get(carrier + "/ok/explain") or {}).get("spec") or {}
             assert explained.get("body") == desc, carrier + ": the explain record: " + repr(explained)
-            want = stream if carrier.startswith("file") else desc
-            data = logged.get(carrier + "/notfound/throw") or {}
-            assert data.get("$body") == want, carrier + ": the request data: " + repr(data)
+            data = logged.get(carrier + "/notfound/throw")
+            assert isinstance(data, dict), carrier + ": the request data was not captured"
+            assert "$body" not in data, carrier + ": the request data still holds the body: " +                 repr(data)
 
         assert ruled == {
             "note": desc,

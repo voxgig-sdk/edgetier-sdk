@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent | EdgeTier API</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header class="site-header"><a class="site-title" href="../index.html">EdgeTier API<span>SDK documentation</span></a><div class="site-links"><a class="repo-link" href="https://github.com/voxgig-sdk/edgetier-sdk">voxgig-sdk/edgetier-sdk</a></div></header>
+<div class="site-notice" role="note"></div>
+<div class="shell"><nav class="site-nav" aria-label="Documentation"><div class="search"><label for="search">Search documentation</label><input id="search" type="search" data-base="../" placeholder="Find a guide or reference"><div id="results" aria-live="polite"></div></div><details><summary>Overview</summary><a href="../index.html">EdgeTier API</a></details>
+<details open><summary>API</summary><a href="../api/index.html">API overview</a>
+<a aria-current="page" href="../api/agent.html">Agent</a><div class="nav-sections"><a class="nav-section" href="#post-agents">POST /agents</a>
+<a class="nav-section" href="#get-agents">GET /agents</a>
+<a class="nav-section" href="#get-agentsagent_id">GET /agents/{agent_id}</a>
+<a class="nav-section" href="#patch-agentsagent_id">PATCH /agents/{agent_id}</a></div>
+<a href="../api/contact.html">Contact</a>
+<a href="../api/event.html">Event</a>
+<a href="../api/event_webhook.html">EventWebhook</a>
+<a href="../api/event_webhook_secret.html">EventWebhookSecret</a>
+<a href="../api/interaction.html">Interaction</a>
+<a href="../api/interaction_variable.html">InteractionVariable</a>
+<a href="../api/recording.html">Recording</a>
+<a href="../api/recording_url.html">RecordingUrl</a>
+<a href="../api/tag.html">Tag</a>
+<a href="../api/tag_group.html">TagGroup</a>
+<a href="../api/token.html">Token</a></details>
+<details><summary>Guides</summary><a href="../guides/authentication.html">Authentication</a>
+<a href="../guides/first-call.html">Make your first API call</a>
+<a href="../guides/errors.html">Handle errors</a>
+<a href="../guides/concepts.html">Entities, SDKs, and tools</a></details>
+<details><summary>SDKs</summary><a href="../sdks/go.html">Go</a>
+<a href="../sdks/lua.html">Lua</a>
+<a href="../sdks/php.html">PHP</a>
+<a href="../sdks/postman.html">Postman collections</a>
+<a href="../sdks/py.html">Python</a>
+<a href="../sdks/rb.html">Ruby</a>
+<a href="../sdks/ts.html">TypeScript</a></details>
+<details><summary>Tools</summary><a href="../tools/go-cli.html">Go CLI</a>
+<a href="../tools/go-mcp.html">Go MCP server</a></details>
+<details><summary>Features</summary><a href="../features/debug.html">Debug capture</a>
+<a href="../features/idempotency.html">Idempotency</a>
+<a href="../features/metrics.html">Metrics</a>
+<a href="../features/paging.html">Paging</a>
+<a href="../features/ratelimit.html">Rate limiting</a>
+<a href="../features/retry.html">Retry</a>
+<a href="../features/secrets.html">Secrets</a>
+<a href="../features/test.html">Test transport</a>
+<a href="../features/timeout.html">Timeout</a></details></nav><main id="content"><div class="page-context"><span class="section-dot" aria-hidden="true"></span>API</div><h1 id="agent">Agent</h1>
+<p>A contact-centre agent: list agents by email or external reference, add one, read one, or change one.</p>
+<h2 id="operations">Operations</h2>
+<p>Every route this entity exposes. Each route links to its own reference on this page.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Route</th>
+<th>SDK operation</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><a href="#post-agents"><code>/agents</code></a></td>
+<td><code>create</code></td>
+<td>Successful Response</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><a href="#get-agents"><code>/agents</code></a></td>
+<td><code>list</code></td>
+<td>Successful Response</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><a href="#get-agentsagent_id"><code>/agents/{agent_id}</code></a></td>
+<td><code>load</code></td>
+<td>Successful Response</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><a href="#patch-agentsagent_id"><code>/agents/{agent_id}</code></a></td>
+<td><code>update</code></td>
+<td>Successful Response</td>
+</tr>
+</tbody>
+</table>
+<h2 id="examples">Examples</h2>
+<p>One example per SDK, generated from the API model. The argument names are the parameters and fields of this entity, and the values are placeholders. The examples are not compiled or executed.</p>
+<h3 id="go">Go</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/go.html#set-up-the-client">Go setup</a>, then call the operations:</p>
+<pre><code class="language-go">agents, err := client.Agent(nil).List(nil, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(agents)
+agent, err := client.Agent(nil).Load(map[string]any{&quot;id&quot;: &quot;example_id&quot;}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(agent)
+created, err := client.Agent(nil).Create(map[string]any{&quot;externalReference&quot;: map[string]any{}}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(created)
+updated, err := client.Agent(nil).Update(map[string]any{&quot;id&quot;: &quot;example_id&quot;, &quot;email&quot;: &quot;example&quot;, &quot;externalReference&quot;: map[string]any{}}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(updated)
+</code></pre>
+<h3 id="lua">Lua</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/lua.html#set-up-the-client">Lua setup</a>, then call the operations:</p>
+<pre><code class="language-lua">local agents, err = client:Agent():list()
+local agent, err = client:Agent():load({ id = &quot;example_id&quot; })
+local created, err = client:Agent():create({ externalReference = {} })
+local updated, err = client:Agent():update({ id = &quot;example_id&quot;, email = &quot;example&quot;, externalReference = {} })
+</code></pre>
+<h3 id="php">PHP</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/php.html#set-up-the-client">PHP setup</a>, then call the operations:</p>
+<pre><code class="language-php">$agents = $client-&gt;Agent()-&gt;list();
+$agent = $client-&gt;Agent()-&gt;load([&quot;id&quot; =&gt; &quot;example_id&quot;]);
+$created = $client-&gt;Agent()-&gt;create([&quot;externalReference&quot; =&gt; []]);
+$updated = $client-&gt;Agent()-&gt;update([&quot;id&quot; =&gt; &quot;example_id&quot;, &quot;email&quot; =&gt; &quot;example&quot;, &quot;externalReference&quot; =&gt; []]);
+</code></pre>
+<h3 id="python">Python</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/py.html#set-up-the-client">Python setup</a>, then call the operations:</p>
+<pre><code class="language-py">agents = client.Agent().list()
+agent = client.Agent().load({&quot;id&quot;: &quot;example_id&quot;})
+created = client.Agent().create({ &quot;externalReference&quot;: {} })
+updated = client.Agent().update({&quot;id&quot;: &quot;example_id&quot;, &quot;email&quot;: &quot;example&quot;, &quot;externalReference&quot;: {}})
+</code></pre>
+<h3 id="ruby">Ruby</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/rb.html#set-up-the-client">Ruby setup</a>, then call the operations:</p>
+<pre><code class="language-rb">agents = client.Agent.list()
+agent = client.Agent.load({ &quot;id&quot; =&gt; &quot;example_id&quot; })
+created = client.Agent.create({ &quot;externalReference&quot; =&gt; {} })
+updated = client.Agent.update({ &quot;id&quot; =&gt; &quot;example_id&quot;, &quot;email&quot; =&gt; &quot;example&quot;, &quot;externalReference&quot; =&gt; {} })
+</code></pre>
+<h3 id="typescript">TypeScript</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/ts.html#set-up-the-client">TypeScript setup</a>, then call the operations:</p>
+<pre><code class="language-ts">const agents = await client.Agent().list()
+const agent = await client.Agent().load({ id: &quot;example_id&quot; })
+const created = await client.Agent().create({ externalReference: {} })
+const updated = await client.Agent().update({ id: &quot;example_id&quot;, email: &quot;example&quot;, externalReference: {} })
+</code></pre>
+<h2 id="fields">Fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Agent Id</td>
+</tr>
+<tr>
+<td><code>agentState</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>Agent State</td>
+</tr>
+<tr>
+<td><code>agentStateId</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>ID of the newly assigned agent state.</td>
+</tr>
+<tr>
+<td><code>agentStateUpdateDateTime</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>Time of the latest agent state change.</td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Client Id</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email of the agent.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Agent information coming from the external integration.</td>
+</tr>
+<tr>
+<td><code>isBot</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether the agent is a bot.</td>
+</tr>
+<tr>
+<td><code>lastLoginDateTime</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>Last time the agent logged in.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>Name of the agent.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>array</code></td>
+<td>No</td>
+<td>Tags associated to an agent.</td>
+</tr>
+<tr>
+<td><code>userId</code></td>
+<td><code>one,string,null</code></td>
+<td>No</td>
+<td>User Id</td>
+</tr>
+</tbody>
+</table>
+<h2 id="create">create</h2>
+<h3 id="post-agents" class="operation" data-method="post"><code>POST</code> /agents</h3>
+<p>Operation ID: <code>postAgents</code>.</p>
+<h4 id="request-body">Request body</h4>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>email</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email of the agent.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>object</code></td>
+<td>Yes</td>
+<td>Agent information coming from the external integration.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the agent.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Tags associated to an agent.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses">Responses</h4>
+<h5 id="201-successful-response" class="status" data-status="2xx">201: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>agentState</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>agentStateId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>ID of the newly assigned agent state.</td>
+</tr>
+<tr>
+<td><code>agentStateUpdateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time of the latest agent state change.</td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email of the agent.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Agent information coming from the external integration.</td>
+</tr>
+<tr>
+<td><code>externalReference.agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>externalReference.system</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>isBot</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether the agent is a bot.</td>
+</tr>
+<tr>
+<td><code>lastLoginDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Last time the agent logged in.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the agent.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>Tags associated to an agent. Only tags belonging to a visible tag group are returned.</td>
+</tr>
+<tr>
+<td><code>tags[].tag</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the tag.</td>
+</tr>
+<tr>
+<td><code>tags[].tagGroup</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the group the tag belongs to.</td>
+</tr>
+<tr>
+<td><code>tags[].tagGroupId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>ID of the group the tag belongs to.</td>
+</tr>
+<tr>
+<td><code>tags[].tagId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the tag.</td>
+</tr>
+<tr>
+<td><code>userId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="list">list</h2>
+<h3 id="get-agents" class="operation" data-method="get"><code>GET</code> /agents</h3>
+<p>Operation ID: <code>getAgents</code>.</p>
+<h4 id="parameters">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td><code>query</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Number of results to return in each page.</td>
+</tr>
+<tr>
+<td><code>cursor</code></td>
+<td><code>query</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Pagination cursor.</td>
+</tr>
+<tr>
+<td><code>external_reference</code></td>
+<td><code>query</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>External reference.</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td><code>query</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Agent email.</td>
+</tr>
+<tr>
+<td><code>order_by</code></td>
+<td><code>query</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>How to order the results.</td>
+</tr>
+<tr>
+<td><code>interaction_start_date_time</code></td>
+<td><code>query</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Filter agents that have been active after this date.</td>
+</tr>
+<tr>
+<td><code>interaction_end_date_time</code></td>
+<td><code>query</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Filter agents that have been active before this date.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-1">Responses</h4>
+<h5 id="200-successful-response" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>items</code></td>
+<td><code>array of object</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].agentState</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].agentStateId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].agentStateUpdateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].clientId</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].email</code></td>
+<td><code>string (email)</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].externalReference</code></td>
+<td><code>object</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].externalReference.agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].externalReference.system</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].lastLoginDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].name</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].tags</code></td>
+<td><code>array of string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>items[].userId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pagination</code></td>
+<td><code>object</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pagination.nextPage</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pagination.page</code></td>
+<td><code>integer</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pagination.previousPage</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="load">load</h2>
+<h3 id="get-agentsagent_id" class="operation" data-method="get"><code>GET</code> /agents/{agent_id}</h3>
+<p>Operation ID: <code>getAgent</code>.</p>
+<h4 id="parameters-1">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent_id</code></td>
+<td><code>path</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td>ID of the agent to retrieve.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-2">Responses</h4>
+<h5 id="200-successful-response-1" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>agentState</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>agentStateId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>ID of the newly assigned agent state.</td>
+</tr>
+<tr>
+<td><code>agentStateUpdateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time of the latest agent state change.</td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email of the agent.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Agent information coming from the external integration.</td>
+</tr>
+<tr>
+<td><code>externalReference.agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>externalReference.system</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>isBot</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether the agent is a bot.</td>
+</tr>
+<tr>
+<td><code>lastLoginDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Last time the agent logged in.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the agent.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>Tags associated to an agent. Only tags belonging to a visible tag group are returned.</td>
+</tr>
+<tr>
+<td><code>tags[].tag</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the tag.</td>
+</tr>
+<tr>
+<td><code>tags[].tagGroup</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the group the tag belongs to.</td>
+</tr>
+<tr>
+<td><code>tags[].tagGroupId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>ID of the group the tag belongs to.</td>
+</tr>
+<tr>
+<td><code>tags[].tagId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the tag.</td>
+</tr>
+<tr>
+<td><code>userId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h5 id="404-agent-not-found" class="status" data-status="4xx">404: Agent Not Found</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Human readable error message.</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>More detailed error message.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="update">update</h2>
+<h3 id="patch-agentsagent_id" class="operation" data-method="patch"><code>PATCH</code> /agents/{agent_id}</h3>
+<p>Operation ID: <code>patchAgent</code>.</p>
+<h4 id="parameters-2">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent_id</code></td>
+<td><code>path</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>ID for the agent to update.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="request-body-1">Request body</h4>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>email</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email of the agent.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Agent information coming from the external integration.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the agent.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Tags associated to an agent.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-3">Responses</h4>
+<h5 id="200-successful-response-2" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>agentState</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>agentStateId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>ID of the newly assigned agent state.</td>
+</tr>
+<tr>
+<td><code>agentStateUpdateDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time of the latest agent state change.</td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email of the agent.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Agent information coming from the external integration.</td>
+</tr>
+<tr>
+<td><code>externalReference.agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>externalReference.system</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>isBot</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether the agent is a bot.</td>
+</tr>
+<tr>
+<td><code>lastLoginDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Last time the agent logged in.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the agent.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>Tags associated to an agent. Only tags belonging to a visible tag group are returned.</td>
+</tr>
+<tr>
+<td><code>tags[].tag</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the tag.</td>
+</tr>
+<tr>
+<td><code>tags[].tagGroup</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the group the tag belongs to.</td>
+</tr>
+<tr>
+<td><code>tags[].tagGroupId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>ID of the group the tag belongs to.</td>
+</tr>
+<tr>
+<td><code>tags[].tagId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the tag.</td>
+</tr>
+<tr>
+<td><code>userId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</main></div>
+<script src="../assets/search.js" defer></script></body></html>

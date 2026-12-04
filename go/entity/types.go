@@ -14,6 +14,18 @@ import (
 
 // Agent is the typed data model for the agent entity.
 type Agent struct {
+	AgentId *string `json:"agentId,omitempty"`
+	AgentState *any `json:"agentState,omitempty"`
+	AgentStateId *any `json:"agentStateId,omitempty"`
+	AgentStateUpdateDateTime *any `json:"agentStateUpdateDateTime,omitempty"`
+	ClientId *string `json:"clientId,omitempty"`
+	Email *string `json:"email,omitempty"`
+	ExternalReference *map[string]any `json:"externalReference,omitempty"`
+	IsBot *bool `json:"isBot,omitempty"`
+	LastLoginDateTime *any `json:"lastLoginDateTime,omitempty"`
+	Name *any `json:"name,omitempty"`
+	Tags *[]any `json:"tags,omitempty"`
+	UserId *any `json:"userId,omitempty"`
 }
 
 // AgentLoadMatch is the typed request payload for AgentEntity.LoadTyped.
@@ -51,6 +63,12 @@ type AgentUpdateData struct {
 
 // Contact is the typed data model for the contact entity.
 type Contact struct {
+	ClientId *string `json:"clientId,omitempty"`
+	ContactId *string `json:"contactId,omitempty"`
+	ContactName *any `json:"contactName,omitempty"`
+	EmailAddress *any `json:"emailAddress,omitempty"`
+	ExternalReference *any `json:"externalReference,omitempty"`
+	PhoneNumber *any `json:"phoneNumber,omitempty"`
 }
 
 // ContactLoadMatch is the typed request payload for ContactEntity.LoadTyped.
@@ -68,6 +86,13 @@ type EventCreateData struct {
 
 // EventWebhook is the typed data model for the event_webhook entity.
 type EventWebhook struct {
+	ContactEmailAddress *any `json:"contactEmailAddress,omitempty"`
+	CreateDateTime *string `json:"createDateTime,omitempty"`
+	EventWebhookId *string `json:"eventWebhookId,omitempty"`
+	IsEnabled *bool `json:"isEnabled,omitempty"`
+	Topics *[]any `json:"topics,omitempty"`
+	UpdateDateTime *string `json:"updateDateTime,omitempty"`
+	Url string `json:"url"`
 }
 
 // EventWebhookListMatch is the typed request payload for EventWebhookEntity.ListTyped.
@@ -100,6 +125,13 @@ type EventWebhookRemoveMatch struct {
 
 // EventWebhookSecret is the typed data model for the event_webhook_secret entity.
 type EventWebhookSecret struct {
+	ClientId *string `json:"clientId,omitempty"`
+	CreateDateTime *string `json:"createDateTime,omitempty"`
+	EventWebhookId *string `json:"eventWebhookId,omitempty"`
+	EventWebhookSecretId *string `json:"eventWebhookSecretId,omitempty"`
+	Id *string `json:"id,omitempty"`
+	SecretPreview *string `json:"secretPreview,omitempty"`
+	UpdateDateTime *string `json:"updateDateTime,omitempty"`
 }
 
 // EventWebhookSecretListMatch is the typed request payload for EventWebhookSecretEntity.ListTyped.
@@ -127,6 +159,33 @@ type EventWebhookSecretRemoveMatch struct {
 
 // Interaction is the typed data model for the interaction entity.
 type Interaction struct {
+	AgentId *string `json:"agentId,omitempty"`
+	BlockedDateTime *string `json:"blockedDateTime,omitempty"`
+	ClientId *string `json:"clientId,omitempty"`
+	ContactId *string `json:"contactId,omitempty"`
+	ContentCleaned *string `json:"contentCleaned,omitempty"`
+	ContentPlain *string `json:"contentPlain,omitempty"`
+	EndDateTime *string `json:"endDateTime,omitempty"`
+	EnterQueueDateTime *string `json:"enterQueueDateTime,omitempty"`
+	ExitQueueDateTime *string `json:"exitQueueDateTime,omitempty"`
+	ExternalReference *string `json:"externalReference,omitempty"`
+	HandleDateTime *string `json:"handleDateTime,omitempty"`
+	InteractionId *string `json:"interactionId,omitempty"`
+	InteractionMessages *[]any `json:"interactionMessages,omitempty"`
+	InteractionMetrics *any `json:"interactionMetrics,omitempty"`
+	InteractionState *string `json:"interactionState,omitempty"`
+	InteractionType *string `json:"interactionType,omitempty"`
+	InteractionVariableValues *[]any `json:"interactionVariableValues,omitempty"`
+	LanguageIsoCode *string `json:"languageIsoCode,omitempty"`
+	SenderEmail *string `json:"senderEmail,omitempty"`
+	SenderName *string `json:"senderName,omitempty"`
+	SenderPhoneNumber *string `json:"senderPhoneNumber,omitempty"`
+	SenderReference *string `json:"senderReference,omitempty"`
+	StartDateTime *string `json:"startDateTime,omitempty"`
+	Subject *string `json:"subject,omitempty"`
+	SurveyedInteractionId *string `json:"surveyedInteractionId,omitempty"`
+	Tags *map[string]any `json:"tags,omitempty"`
+	Url *string `json:"url,omitempty"`
 }
 
 // InteractionLoadMatch is the typed request payload for InteractionEntity.LoadTyped.
@@ -187,6 +246,8 @@ type InteractionUpdateData struct {
 
 // InteractionVariable is the typed data model for the interaction_variable entity.
 type InteractionVariable struct {
+	InteractionVariable string `json:"interactionVariable"`
+	InteractionVariableId string `json:"interactionVariableId"`
 }
 
 // InteractionVariableListMatch is the typed request payload for InteractionVariableEntity.ListTyped.
@@ -201,6 +262,12 @@ type InteractionVariableCreateData struct {
 
 // Recording is the typed data model for the recording entity.
 type Recording struct {
+	AgentChannel *int `json:"agentChannel,omitempty"`
+	FileName string `json:"fileName"`
+	LanguageLocale *string `json:"languageLocale,omitempty"`
+	PostTranscriptionSpeakerCorrection *bool `json:"postTranscriptionSpeakerCorrection,omitempty"`
+	PreferDualChannel bool `json:"preferDualChannel"`
+	Region *string `json:"region,omitempty"`
 }
 
 // RecordingCreateData is the typed request payload for RecordingEntity.CreateTyped.
@@ -216,6 +283,11 @@ type RecordingCreateData struct {
 
 // RecordingUrl is the typed data model for the recording_url entity.
 type RecordingUrl struct {
+	ExpiryDateTime *string `json:"expiryDateTime,omitempty"`
+	Fields *map[string]any `json:"fields,omitempty"`
+	FileExtension string `json:"fileExtension"`
+	FileName *string `json:"fileName,omitempty"`
+	Url *string `json:"url,omitempty"`
 }
 
 // RecordingUrlCreateData is the typed request payload for RecordingUrlEntity.CreateTyped.
@@ -226,6 +298,10 @@ type RecordingUrlCreateData struct {
 
 // Tag is the typed data model for the tag entity.
 type Tag struct {
+	Tag *string `json:"tag,omitempty"`
+	TagGroup *string `json:"tagGroup,omitempty"`
+	TagGroupId *string `json:"tagGroupId,omitempty"`
+	TagId *string `json:"tagId,omitempty"`
 }
 
 // TagLoadMatch is the typed request payload for TagEntity.LoadTyped.
@@ -244,6 +320,17 @@ type TagListMatch struct {
 
 // TagGroup is the typed data model for the tag_group entity.
 type TagGroup struct {
+	DefaultExternalTagValue *any `json:"defaultExternalTagValue,omitempty"`
+	FiltersLastUpdateDateTime *any `json:"filtersLastUpdateDateTime,omitempty"`
+	IsCommonFilter *bool `json:"isCommonFilter,omitempty"`
+	IsExternalEnabled *bool `json:"isExternalEnabled,omitempty"`
+	IsTagGroupExternalForMessagesEnabled *bool `json:"isTagGroupExternalForMessagesEnabled,omitempty"`
+	IsUnaryForAgents *bool `json:"isUnaryForAgents,omitempty"`
+	IsUnaryForInteractions *bool `json:"isUnaryForInteractions,omitempty"`
+	TagFilters *[]any `json:"tagFilters,omitempty"`
+	TagGroup *string `json:"tagGroup,omitempty"`
+	TagGroupId *string `json:"tagGroupId,omitempty"`
+	TagGroupType *string `json:"tagGroupType,omitempty"`
 }
 
 // TagGroupLoadMatch is the typed request payload for TagGroupEntity.LoadTyped.
@@ -260,6 +347,12 @@ type TagGroupListMatch struct {
 
 // Token is the typed data model for the token entity.
 type Token struct {
+	AccessToken string `json:"access_token"`
+	ClientId string `json:"client_id"`
+	ClientSecret string `json:"client_secret"`
+	ExpiresIn string `json:"expires_in"`
+	GrantType string `json:"grant_type"`
+	TokenType string `json:"token_type"`
 }
 
 // TokenCreateData is the typed request payload for TokenEntity.CreateTyped.

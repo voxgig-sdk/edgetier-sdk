@@ -14,6 +14,8 @@ type EdgetierError struct {
 	Spec   any
 	// The HTTP status, -1 when there was no response.
 	Status int
+	// The error the caller's own fetcher returned, raw; never serialised.
+	Cause error `json:"-"`
 }
 
 func NewEdgetierError(code string, msg string, ctx *Context) *EdgetierError {
@@ -33,6 +35,10 @@ func (e *EdgetierError) NotFound() bool {
 
 func (e *EdgetierError) Error() string {
 	return e.Msg
+}
+
+func (e *EdgetierError) Unwrap() error {
+	return e.Cause
 }
 
 // What makeError attached is already cleaned; the context is not part of

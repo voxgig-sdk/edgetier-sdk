@@ -31,7 +31,7 @@ class EdgetierTestFeature < EdgetierBaseFeature
   # The entity's declared identity field (`entity.id.field`), where it names
   # one other than the `id` every record already carries.
   def self.declared_id_field(config, entity_name)
-    field = VoxgigStruct.getpath(config, ["entity", entity_name, "id", "field"])
+    field = EdgetierStruct.getpath(config, ["entity", entity_name, "id", "field"])
     field.is_a?(String) && !["", "id"].include?(field) ? field : nil
   end
 
@@ -48,13 +48,13 @@ class EdgetierTestFeature < EdgetierBaseFeature
     @client = ctx.client
     @options = options
 
-    entity = VoxgigStruct.getprop(options, "entity")
+    entity = EdgetierStruct.getprop(options, "entity")
     entity = {} unless entity.is_a?(Hash)
 
     @client.mode = "test"
 
     # Ensure entity ids are correct.
-    VoxgigStruct.walk(entity, ->(key, val, _parent, path) {
+    EdgetierStruct.walk(entity, ->(key, val, _parent, path) {
       if path.length == 2 && val.is_a?(Hash) && key
         val["id"] = key
         id_field = EdgetierTestFeature.declared_id_field(ctx.config, path[0])
@@ -93,88 +93,58 @@ class EdgetierTestFeature < EdgetierBaseFeature
           "status" => status,
           "statusText" => "OK",
           "json" => -> { payload },
-          "body" => "not-used",
+          # Chunks, not text: the mock offers no text.
+          "body" => ["not-used"],
         }
         extra&.each { |k, v| out[k] = v }
         return out, nil
       }
 
       op = fctx.op
-      entmap = VoxgigStruct.getprop(entity, op.entity)
+      entmap = EdgetierStruct.getprop(entity, op.entity)
       entmap = {} unless entmap.is_a?(Hash)
 
-      # For single-entity ops (load, remove) with an empty explicit match, fall
-      # back to the id the entity client already knows from a prior create/load
-      # (in fctx.match / fctx.data). Mirrors the TS mock where param() resolves
-      # the id from that accumulated state.
-      resolve_match = lambda do |explicit|
-        return explicit if explicit.is_a?(Hash) && !explicit.empty?
-        [fctx.match, fctx.data].each do |src|
-          next if src.nil?
-          v = VoxgigStruct.getprop(src, "id")
-          return { "id" => v } if !v.nil? && v != "__UNDEFINED__"
-        end
-        {}
-      end
-
       if op.name == "load"
-        args = test_self.build_args(fctx, op, resolve_match.call(fctx.reqmatch))
-        found = VoxgigStruct.select(entmap, args)
-        ent = VoxgigStruct.getelem(found, 0)
+        args = test_self.build_args(fctx, op, fctx.reqmatch)
+        found = EdgetierStruct.select(entmap, args)
+        ent = EdgetierStruct.getelem(found, 0)
         return respond.call(404, nil, { "statusText" => "Not found" }) unless ent
-        VoxgigStruct.delprop(ent, "$KEY")
-        out = VoxgigStruct.clone(ent)
+        EdgetierStruct.delprop(ent, "$KEY")
+        out = EdgetierStruct.clone(ent)
         respond.call(200, out, nil)
 
       elsif op.name == "list"
         args = test_self.build_args(fctx, op, fctx.reqmatch)
-        found = VoxgigStruct.select(entmap, args)
+        found = EdgetierStruct.select(entmap, args)
         return respond.call(404, nil, { "statusText" => "Not found" }) unless found
         if found.is_a?(Array)
-          found.each { |item| VoxgigStruct.delprop(item, "$KEY") }
+          found.each { |item| EdgetierStruct.delprop(item, "$KEY") }
         end
-        out = VoxgigStruct.clone(found)
+        out = EdgetierStruct.clone(found)
         respond.call(200, out, nil)
 
       elsif op.name == "update" || op.name == "patch"
-        # Match the existing entity by id only (or its alias). reqdata also
-        # contains the new field values, which would otherwise cause select
-        # to filter out the entity we want to update. When reqdata has no id,
-        # fall back to the id the entity client carries from a prior
-        # create/load (in fctx.match / fctx.data), mirroring the TS mock
-        # where param(ctx,'id') resolves from accumulated state.
-        update_match = {}
-        if fctx.reqdata.is_a?(Hash)
-          update_match["id"] = fctx.reqdata["id"] if fctx.reqdata.key?("id")
-          if op.alias_map
-            alias_id = VoxgigStruct.getprop(op.alias_map, "id")
-            if alias_id && fctx.reqdata.key?(alias_id)
-              update_match[alias_id] = fctx.reqdata[alias_id]
-            end
-          end
-        end
-        update_match = resolve_match.call({}) if update_match.empty?
-        args = test_self.build_args(fctx, op, update_match)
-        found = VoxgigStruct.select(entmap, args)
-        ent = VoxgigStruct.getelem(found, 0)
+        args = test_self.build_args(fctx, op, EdgetierTestFeature.record(fctx.reqdata))
+        found = EdgetierStruct.select(entmap, args)
+        ent = EdgetierStruct.getelem(found, 0)
         # update miss: 404, never another record
         return respond.call(404, nil, { "statusText" => "Not found" }) unless ent
         if ent.is_a?(Hash) && fctx.reqdata.is_a?(Hash)
-          VoxgigStruct.merge([ent, EdgetierTestFeature.record(fctx.reqdata)])
+          EdgetierStruct.merge([ent, EdgetierTestFeature.record(fctx.reqdata)])
         end
-        VoxgigStruct.delprop(ent, "$KEY")
-        out = VoxgigStruct.clone(ent)
+        EdgetierStruct.delprop(ent, "$KEY")
+        out = EdgetierStruct.clone(ent)
         respond.call(200, out, nil)
 
       elsif op.name == "remove"
-        args = test_self.build_args(fctx, op, resolve_match.call(fctx.reqmatch))
-        found = VoxgigStruct.select(entmap, args)
-        ent = VoxgigStruct.getelem(found, 0)
+        args = test_self.build_args(fctx, op, fctx.reqmatch)
+        found = EdgetierStruct.select(entmap, args)
+        ent = EdgetierStruct.getelem(found, 0)
         # Remove only the first matched entity. If nothing matches,
         # succeed as a no-op rather than erroring.
         if ent.is_a?(Hash)
-          id = VoxgigStruct.getprop(ent, "id")
-          VoxgigStruct.delprop(entmap, id)
+          id = EdgetierStruct.getprop(ent, "id")
+          EdgetierStruct.delprop(entmap, id)
         end
         respond.call(200, nil, nil)
 
@@ -183,14 +153,14 @@ class EdgetierTestFeature < EdgetierBaseFeature
         id = fctx.utility.param.call(fctx, "id")
         id ||= "%04x%04x%04x%04x" % [rand(0x10000), rand(0x10000), rand(0x10000), rand(0x10000)]
 
-        ent = VoxgigStruct.clone(EdgetierTestFeature.record(fctx.reqdata))
+        ent = EdgetierStruct.clone(EdgetierTestFeature.record(fctx.reqdata))
         if ent.is_a?(Hash)
           ent["id"] = id
           id_field = EdgetierTestFeature.declared_id_field(fctx.config, op.entity)
           ent[id_field] = id if !id_field.nil? && ent[id_field].nil?
           entmap[id.to_s] = ent if id.is_a?(String)
-          VoxgigStruct.delprop(ent, "$KEY")
-          out = VoxgigStruct.clone(ent)
+          EdgetierStruct.delprop(ent, "$KEY")
+          out = EdgetierStruct.clone(ent)
           return respond.call(200, out, nil)
         end
         respond.call(200, ent, nil)
@@ -204,7 +174,7 @@ class EdgetierTestFeature < EdgetierBaseFeature
     # per test via `SDK.test({ "net" => { "latency" => ..., ... } })`. When
     # "net" is absent the mock behaves exactly as before (no wrapping), so
     # existing generated tests are unaffected.
-    net = VoxgigStruct.getprop(options, "net")
+    net = EdgetierStruct.getprop(options, "net")
     net = nil unless net.is_a?(Hash)
     ctx.utility.fetcher = net.nil? ? test_fetcher : make_netsim(net, test_fetcher)
   end
@@ -225,44 +195,37 @@ class EdgetierTestFeature < EdgetierBaseFeature
       max <= min ? min : min + ((max - min) >> 1)
     }
 
-    do_sleep = ->(ms) {
-      next if ms.nil? || ms <= 0
-      if net["sleep"].is_a?(Proc)
-        net["sleep"].call(ms)
-      else
-        sleep(ms / 1000.0)
-      end
-    }
+    do_sleep = ->(ms, fetchdef) { _wait(ms, net["sleep"], fetchdef) }
 
     ->(fctx, fullurl, fetchdef) {
       @netcalls += 1
       call = @netcalls
 
       if net["offline"] == true
-        do_sleep.call(pick_latency.call)
+        return nil, _aborted(fctx) if do_sleep.call(pick_latency.call, fetchdef)
         return nil, fctx.make_error("netsim_offline",
           "Simulated network offline (URL was: \"#{fullurl}\")")
       end
 
       if call <= (net["errorTimes"] || 0).to_i
-        do_sleep.call(pick_latency.call)
+        return nil, _aborted(fctx) if do_sleep.call(pick_latency.call, fetchdef)
         return nil, fctx.make_error("netsim_conn",
           "Simulated connection error (call #{call})")
       end
 
       if call <= (net["failTimes"] || 0).to_i
-        do_sleep.call(pick_latency.call)
+        return nil, _aborted(fctx) if do_sleep.call(pick_latency.call, fetchdef)
         status = net["failStatus"].nil? ? 503 : net["failStatus"]
         return {
           "status" => status,
           "statusText" => "Simulated Failure",
-          "body" => "not-used",
+          "body" => ["not-used"],
           "json" => -> { nil },
           "headers" => {},
         }, nil
       end
 
-      do_sleep.call(pick_latency.call)
+      return nil, _aborted(fctx) if do_sleep.call(pick_latency.call, fetchdef)
       inner.call(fctx, fullurl, fetchdef)
     }
   end
@@ -272,11 +235,11 @@ class EdgetierTestFeature < EdgetierBaseFeature
   def pick_point(points)
     return nil unless points.is_a?(Array) && !points.empty?
     terminal = ->(p) {
-      parts = VoxgigStruct.getprop(p, "parts")
+      parts = EdgetierStruct.getprop(p, "parts")
       parts.is_a?(Array) && !parts.empty? && parts[-1].is_a?(String) && parts[-1].start_with?("{")
     }
     depth = ->(p) {
-      parts = VoxgigStruct.getprop(p, "parts")
+      parts = EdgetierStruct.getprop(p, "parts")
       parts.is_a?(Array) ? parts.length : 0
     }
     point = points[0]
@@ -292,39 +255,57 @@ class EdgetierTestFeature < EdgetierBaseFeature
 
   def build_args(ctx, op, args)
     opname = op.name
-    points = VoxgigStruct.getpath(ctx.config, "entity.#{ctx.entity.get_name}.op.#{opname}.points")
+    points = EdgetierStruct.getpath(ctx.config, "entity.#{ctx.entity.get_name}.op.#{opname}.points")
     point = pick_point(points)
 
     # Path AND query: a path-only read misses a query-addressed record
     # (e.g. GET /result?trace_id=), which has no path param at all.
-    params_path = VoxgigStruct.getpath(point, "args.params")
-    reqd_params = VoxgigStruct.select(params_path, { "reqd" => true })
-    query_path = VoxgigStruct.getpath(point, "args.query")
-    reqd_query = VoxgigStruct.select(query_path, { "reqd" => true })
-    reqd = (VoxgigStruct.transform(reqd_params, ["`$EACH`", "", "`$KEY.name`"]) || []) +
-      (VoxgigStruct.transform(reqd_query, ["`$EACH`", "", "`$KEY.name`"]) || [])
+    params_path = EdgetierStruct.getpath(point, "args.params")
+    reqd_params = EdgetierStruct.select(params_path, { "reqd" => true })
+    query_path = EdgetierStruct.getpath(point, "args.query")
+    reqd_query = EdgetierStruct.select(query_path, { "reqd" => true })
+    reqd = (EdgetierStruct.transform(reqd_params, ["`$EACH`", "", "`$KEY.name`"]) || []) +
+      (EdgetierStruct.transform(reqd_query, ["`$EACH`", "", "`$KEY.name`"]) || [])
 
     qand = []
     q = { "`$AND`" => qand }
 
-    if args
-      keys = VoxgigStruct.keysof(args)
-      if keys
-        keys.each do |key|
-          is_id = (key == "id")
-          selected = VoxgigStruct.select(reqd, key)
-          is_reqd = !VoxgigStruct.isempty(selected)
+    ename = ctx.entity.get_name
+    idfrom = EdgetierStruct.getpath(ctx.config, "entity.#{ename}.id.from")
+    idfrom = {} unless idfrom.is_a?(Hash)
 
-          if is_id || is_reqd
-            v = ctx.utility.param.call(ctx, key)
-            ka = op.alias_map ? VoxgigStruct.getprop(op.alias_map, key) : nil
+    names = args ? (EdgetierStruct.keysof(args) || []).dup : []
 
-            qor = [{ key => v }]
-            qor << { ka => v } if ka.is_a?(String)
-
-            qand << { "`$OR`" => qor }
-          end
+    # With no id in the call, the entity's held id (or composite parts) stands in.
+    if EdgetierStruct.getprop(args, "id").nil?
+      parts = EdgetierStruct.getpath(ctx.config, "entity.#{ename}.id.parts")
+      parts = (opname == "list" ? [] : ["id"]) unless parts.is_a?(Array)
+      parts.each do |part|
+        pname = part.to_s
+        if !names.include?(pname) && (held?(ctx.match, pname) || held?(ctx.data, pname))
+          names << pname
         end
+      end
+    end
+
+    names.each do |key|
+      is_id = (key == "id")
+      selected = EdgetierStruct.select(reqd, key)
+      is_reqd = !EdgetierStruct.isempty(selected)
+
+      if is_id || is_reqd
+        v = ctx.utility.param.call(ctx, key)
+        ka = op.alias_map ? EdgetierStruct.getprop(op.alias_map, key) : nil
+
+        qor = [{ key => v }]
+        qor << { ka => v } if ka.is_a?(String)
+
+        # An alternative, never a replacement: a seed keeping the parameter
+        # flat is still found.
+        kf = idfrom[key]
+        qor << kf.split(".").reverse.reduce(v) { |acc, k| { k => acc } } if kf.is_a?(String) && kf != key
+
+        qand << { "`$OR`" => qor }
       end
     end
 
@@ -332,5 +313,11 @@ class EdgetierTestFeature < EdgetierBaseFeature
     ctx.ctrl.explain["test"] = { "query" => q } if ctx.ctrl.explain
 
     q
+  end
+
+  def held?(src, key)
+    return false if src.nil?
+    v = EdgetierStruct.getprop(src, key)
+    !v.nil? && v != "__UNDEFINED__"
   end
 end

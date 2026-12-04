@@ -1,0 +1,16 @@
+$kind: collection
+id: "5a215076-cdb6-53a5-97d5-8d8de259669f"
+description: |-
+  The customer an interaction was with: read one by its id.
+
+  The **contact** entity. Its requests address one record by `{{contact_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `clientId` | string |  |  |
+  | `contactId` | string |  |  |
+  | `contactName` | string |  |  |
+  | `emailAddress` | string |  |  |
+  | `externalReference` | string |  |  |
+  | `phoneNumber` | string |  |  |
+order: 2000

@@ -22,6 +22,7 @@ import type {
   AgentUpdateData,
 } from '../EdgetierTypes'
 
+
 class AgentEntity extends EdgetierEntityBase<Agent> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -35,6 +36,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
   make(this: AgentEntity) {
     return new AgentEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -56,6 +58,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'load',
@@ -116,6 +119,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -159,6 +163,12 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -181,6 +191,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'list',
@@ -241,6 +252,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -278,6 +290,12 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -299,6 +317,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'create',
@@ -359,6 +378,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -398,6 +418,12 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -420,6 +446,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'update',
@@ -481,6 +508,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -522,6 +550,12 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<AgentEntity> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }

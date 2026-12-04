@@ -16,11 +16,14 @@ them changes the API's data.
 # 1. Build a native binary (-> dist/<os>-<arch>/edgetier-mcp)
 make build
 
-# 2a. Install into Claude Code over stdio (most common)
+# 2. Provide credentials via the environment
+export EDGETIER_APIKEY=apikey_xxx
+
+# 3a. Install into Claude Code over stdio (most common)
 claude mcp add --scope user edgetier \
   -- /absolute/path/to/edgetier-mcp -transport stdio
 
-# 2b. …or run a shared HTTP server instead
+# 3b. …or run a shared HTTP server instead
 ./edgetier-mcp -transport http -addr :8080
 ```
 
@@ -46,29 +49,36 @@ Tool-call arguments (what an agent sends):
    make build          # -> dist/<os>-<arch>/edgetier-mcp
    ```
 
-2. **Install it into Claude Code** (stdio transport):
+2. **Set your API key:**
+
+   ```sh
+   export EDGETIER_APIKEY=apikey_xxx
+   ```
+
+3. **Install it into Claude Code** (stdio transport):
 
    ```sh
    claude mcp add --scope user edgetier \
      -- "$PWD"/dist/*/edgetier-mcp -transport stdio
    ```
 
-3. **Restart Claude Code.** The `edgetier_list` and `edgetier_load` tools now appear in new
+4. **Restart Claude Code.** The `edgetier_list` and `edgetier_load` tools now appear in new
    sessions. Ask the agent to *"list agent using edgetier"*
    and it calls `edgetier_list` with `{"entity":"agent"}`.
 
 ## How-to guides
 
-### Choose an environment
+### Authenticate and choose an environment
 
 Configuration is read from the environment — nothing is written to disk:
 
 ```sh
+export EDGETIER_APIKEY=apikey_xxx             # API key
 export EDGETIER_BASE=https://api.example.com  # optional: override the API base URL
 ```
 
-Set it in the shell that launches the server (or in the `claude mcp add`
-environment) so every tool call reaches the API.
+Set these in the shell that launches the server (or in the `claude mcp add`
+environment) so every tool call is authenticated.
 
 ### Run as a shared HTTP server
 
@@ -82,7 +92,7 @@ default) spawns a fresh process per client.
 ### Call the `edgetier_list` tool
 
 Args: `entity` (required), `query` (optional: filter map; event_webhook_secret needs one naming the parent, and for the others omit it for the first page).
-Returns the first page of records as JSON:
+Returns the first page of records under `items` as JSON:
 
 ```jsonc
 { "entity": "agent" }
@@ -112,14 +122,29 @@ make build       # native binary for this machine
 make build-all   # linux/darwin/windows x amd64/arm64, under dist/<os>-<arch>/
 ```
 
+### Install with go install
+
+Once this module's release tag is on its repository, Go builds and installs the
+binary without a clone:
+
+```sh
+go install github.com/voxgig-sdk/edgetier-sdk/go-mcp@latest   # -> $(go env GOPATH)/bin/go-mcp
+```
+
+The binary takes the module's last path element as its name, `go-mcp`.
+
 ## Reference
 
 ### Tools
 
 | Tool | Args | Returns | MCP hints |
 |------|------|---------|-----------|
-| `edgetier_list` | `entity`, `query` (optional map) | The first page of records as JSON | read-only |
+| `edgetier_list` | `entity`, `query` (optional map) | The first page of records under `items` as JSON | read-only |
 | `edgetier_load` | `entity`, `query` (required map) | The record as JSON | read-only |
+
+A list tool returns an object, `{ "items": [...] }`, as MCP requires a tool's
+`structuredContent` to be a JSON object; every other tool returns the record
+itself. The same JSON is the result's text content.
 
 On error, a tool returns an MCP error result (`isError: true`) whose text is the
 failure message (e.g. unknown entity, or an API error).
@@ -150,6 +175,7 @@ any other before it runs a call.
 
 | Variable | Purpose |
 |----------|---------|
+| `EDGETIER_APIKEY` | API key sent with every request. |
 | `EDGETIER_BASE` | Optional override of the API base URL. |
 
 ### Smoke test via HTTP (raw JSON-RPC)
@@ -181,7 +207,16 @@ curl -sN -X POST http://localhost:18080 \
 one tool per operation the SDK's entities have. Each dispatches on the
 `entity` argument to the matching entity in the sibling Go SDK at `../go`,
 calls its operation, unwraps the `Entity` wrappers to plain data, and returns
-it as pretty-printed JSON.
+it as pretty-printed JSON, a list under `items`.
+
+### How the SDK is resolved
+
+`go.mod` requires `github.com/voxgig-sdk/edgetier-sdk/go` at `v0.0.1`, the SDK's own release
+tag, with no `replace`, so `go install` and the Go module proxy can resolve it.
+`make build` first writes a `go.work`, which git ignores, that replaces the SDK
+with the sibling Go SDK at `../go`, so a local build reads the SDK
+checkout instead of the release. The release tag of this module is cut
+only once the SDK's own `v0.0.1` tag is on the repository.
 
 ### Why two transports
 

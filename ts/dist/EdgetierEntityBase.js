@@ -16,14 +16,25 @@ class EdgetierEntityBase {
     _match;
     _entctx;
     _deleted;
-    constructor(client, entopts) {
-        entopts = entopts || {};
+    // `active` is the one entity option; any other member of the accessor's
+    // argument starts the match, so `client.Moon({ planet_id })` names the parent.
+    constructor(client, entarg) {
+        const entopts = {};
+        const match = {};
+        for (const [key, val] of Object.entries(entarg || {})) {
+            if ('active' === key) {
+                entopts[key] = val;
+            }
+            else {
+                match[key] = val;
+            }
+        }
         entopts.active = false !== entopts.active;
         this._client = client;
         this._entopts = entopts;
         this._utility = client.utility();
         this._data = {};
-        this._match = {};
+        this._match = this._utility.struct.clone(match);
         this._deleted = false;
         const makeContext = this._utility.makeContext;
         this._entctx = makeContext({
@@ -88,8 +99,16 @@ class EdgetierEntityBase {
             data: this._data,
             ...(args || {}),
         }, this._entctx);
+        let predone = false;
         try {
             const failed = await this._streamSteps(ctx);
+            if (null == failed) {
+                predone = true;
+                const fres = featureHook(ctx, 'PreDone');
+                if (fres instanceof Promise) {
+                    await fres;
+                }
+            }
             const result = ctx.result;
             // Inbound: prefer the streaming feature's incremental iterator; else
             // fall back to the materialised items so `stream` always yields.
@@ -134,8 +153,13 @@ class EdgetierEntityBase {
                 throw e;
             }
         }
+        finally {
+            if (!predone) {
+                await this._lateDone(ctx);
+            }
+        }
     }
-    // The steps an operation runs, with their hooks; the first that fails
+    // The steps before PreDone, with their hooks; the first that fails
     // hands back its error.
     async _streamSteps(ctx) {
         const { featureHook, makePoint, makeSpec, makeRequest, makeResponse, makeResult, } = this._utility;
@@ -180,9 +204,21 @@ class EdgetierEntityBase {
         if (ctx.out.result instanceof Error) {
             return ctx.out.result;
         }
-        fres = featureHook(ctx, 'PreDone');
-        if (fres instanceof Promise) {
-            await fres;
+    }
+    // PreDone on an exit that left before it. What the hook throws leaves
+    // cleaned, in place of the error already on its way out.
+    async _lateDone(ctx) {
+        try {
+            const fres = this._utility.featureHook(ctx, 'PreDone');
+            if (fres instanceof Promise) {
+                await fres;
+            }
+        }
+        catch (err) {
+            const e = this._unexpected(ctx, err);
+            if (e) {
+                throw e;
+            }
         }
     }
     toJSON() {

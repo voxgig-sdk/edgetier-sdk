@@ -40,6 +40,9 @@ class Context {
   entopts: Record<string, any>
   options: Record<string, any>
 
+  // The clean registry, which holds every registered credential in plain form.
+  cleancfg?: any
+
   opmap: Record<string, Operation>
 
   response?: Response
@@ -50,6 +53,9 @@ class Context {
   reqdata?: any
   match?: any
   reqmatch?: any
+
+  // The values of the point's binary fields, lifted out of reqdata.
+  sources?: Record<string, any>
 
   entity?: any
 
@@ -73,6 +79,7 @@ class Context {
     this.config = getprop(ctxmap, 'config', getprop(basectx, 'config'))
     this.entopts = getprop(ctxmap, 'entopts', getprop(basectx, 'entopts'))
     this.options = getprop(ctxmap, 'options', getprop(basectx, 'options'))
+    this.cleancfg = getprop(ctxmap, 'cleancfg', getprop(basectx, 'cleancfg'))
 
     this.entity = getprop(ctxmap, 'entity', getprop(basectx, 'entity'))
     this.shared = getprop(ctxmap, 'shared', getprop(basectx, 'shared'))

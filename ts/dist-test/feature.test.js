@@ -330,6 +330,16 @@ function skipWithout(name) {
                 (0, node_assert_1.strictEqual)(m.total.err, 1);
                 (0, node_assert_1.strictEqual)(m.ops['widget.load'].count, 2);
             });
+            (0, node_test_1.test)('the sink gets the counters once per operation', async () => {
+                const seen = [];
+                const h = (0, harness_1.makeClient)({ features: [
+                        { name: 'metrics', options: { sink: (m) => seen.push(m) } },
+                    ] });
+                await h.op({ op: 'load' });
+                await h.op({ op: 'list' });
+                (0, node_assert_1.deepStrictEqual)(seen.map((m) => m.total.count), [1, 2]);
+                (0, node_assert_1.strictEqual)(seen[1].ops['widget.list'].count, 1);
+            });
         });
     // --- telemetry ------------------------------------------------------------
     if ((0, harness_1.hasFeature)('telemetry'))
@@ -396,6 +406,139 @@ function skipWithout(name) {
                 (0, node_assert_1.strictEqual)(sink.length, 2);
             });
         });
+    // --- action keys ----------------------------------------------------------
+    // A custom action is `$action` in the request argument, and its keys name
+    // it: `<entity>.<op>:<action>`, most specific first.
+    (0, node_test_1.describe)('action-keys', () => {
+        const AUDIO = { $action: 'audio', id: 'e1' };
+        const RECORD = { id: 'e1' };
+        (0, node_test_1.test)('rbac: the record is granted and the action refused', { skip: skipWithout('rbac') }, async () => {
+            const rec = recordingServer();
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'rbac', options: {
+                            rules: { 'episode.load': 'read', 'episode.load:audio': 'audio' }, permissions: ['read']
+                        } }],
+                server: rec.server });
+            (0, node_assert_1.strictEqual)((await h.op({ entity: 'episode', op: 'load', reqmatch: RECORD })).ok, true);
+            const res = await h.op({ entity: 'episode', op: 'load', reqmatch: AUDIO });
+            (0, node_assert_1.strictEqual)(res.error.code, 'rbac_denied');
+            (0, node_assert_1.strictEqual)(rec.calls.length, 1);
+            (0, node_assert_1.strictEqual)(h.client._rbac.last.action, 'audio');
+        });
+        (0, node_test_1.test)('rbac: the action is granted and the record refused', { skip: skipWithout('rbac') }, async () => {
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'rbac', options: {
+                            rules: { 'episode.load': 'read', 'episode.load:audio': 'audio' }, permissions: ['audio']
+                        } }] });
+            (0, node_assert_1.strictEqual)((await h.op({ entity: 'episode', op: 'load', reqmatch: RECORD })).error.code, 'rbac_denied');
+            (0, node_assert_1.strictEqual)((await h.op({ entity: 'episode', op: 'load', reqmatch: AUDIO })).ok, true);
+        });
+        (0, node_test_1.test)('rbac: with no action rule an action falls back to its operation', { skip: skipWithout('rbac') }, async () => {
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'rbac', options: {
+                            rules: { 'episode.load': 'read' }, permissions: []
+                        } }] });
+            (0, node_assert_1.strictEqual)((await h.op({ entity: 'episode', op: 'load', reqmatch: AUDIO })).error.code, 'rbac_denied');
+        });
+        (0, node_test_1.test)('metrics: an action is counted apart from its operation', { skip: skipWithout('metrics') }, async () => {
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'metrics' }] });
+            await h.op({ entity: 'episode', op: 'load', reqmatch: RECORD });
+            await h.op({ entity: 'episode', op: 'load', reqmatch: AUDIO });
+            await h.op({ entity: 'episode', op: 'load', reqmatch: AUDIO });
+            (0, node_assert_1.strictEqual)(h.client._metrics.total.count, 3);
+            (0, node_assert_1.strictEqual)(h.client._metrics.ops['episode.load'].count, 1);
+            (0, node_assert_1.strictEqual)(h.client._metrics.ops['episode.load:audio'].count, 2);
+        });
+        (0, node_test_1.test)('audit: a record names its action, and a plain one has none', { skip: skipWithout('audit') }, async () => {
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'audit' }] });
+            await h.op({ entity: 'episode', op: 'load', reqmatch: RECORD });
+            await h.op({ entity: 'episode', op: 'load', reqmatch: AUDIO });
+            const recs = h.client._audit.records;
+            (0, node_assert_1.ok)(!('action' in recs[0]));
+            (0, node_assert_1.strictEqual)(recs[0].op, 'load');
+            (0, node_assert_1.strictEqual)(recs[1].action, 'audio');
+            (0, node_assert_1.strictEqual)(recs[1].op, 'load');
+        });
+        (0, node_test_1.test)('cost: an action is priced and attributed apart from its operation', { skip: skipWithout('cost') }, async () => {
+            const sink = [];
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'cost', options: {
+                            rates: { 'episode.load': 1, 'episode.load:audio': 5 },
+                            sink: (r) => sink.push(r)
+                        } }] });
+            await h.op({ entity: 'episode', op: 'load', reqmatch: RECORD });
+            await h.op({ entity: 'episode', op: 'load', reqmatch: AUDIO });
+            (0, node_assert_1.strictEqual)(h.client._cost.total.amount, 6);
+            (0, node_assert_1.deepStrictEqual)(h.client._cost.ops['episode.load'], { calls: 1, amount: 1 });
+            (0, node_assert_1.deepStrictEqual)(h.client._cost.ops['episode.load:audio'], { calls: 1, amount: 5 });
+            (0, node_assert_1.strictEqual)(h.client._cost.last.action, 'audio');
+            (0, node_assert_1.strictEqual)(sink.length, 2);
+            (0, node_assert_1.ok)(!('action' in sink[0]));
+            (0, node_assert_1.strictEqual)(sink[1].action, 'audio');
+        });
+    });
+    // A registered secret as the action: what a consumer reads carries it
+    // cleaned, and a rule naming the raw action still decides.
+    (0, node_test_1.describe)('action-keys-clean', () => {
+        const SECRET = 'act10n-s3cret-canary';
+        const SECRET_CALL = { $action: SECRET, id: 'e1' };
+        const withSecret = (h) => { h.utility.cleanAdd(h.rootctx, SECRET); return h; };
+        const leaks = (bucket) => Object.keys(bucket).filter((k) => k.includes(SECRET));
+        (0, node_test_1.test)('rbac: the record carries the action cleaned', { skip: skipWithout('rbac') }, async () => {
+            const h = withSecret((0, harness_1.makeClient)({ features: [{ name: 'rbac', options: {
+                            rules: { ['episode.load:' + SECRET]: 'never' }, permissions: []
+                        } }] }));
+            (0, node_assert_1.strictEqual)((await h.op({ entity: 'episode', op: 'load', reqmatch: SECRET_CALL })).error.code, 'rbac_denied');
+            (0, node_assert_1.strictEqual)(h.client._rbac.last.action, '[redacted]');
+            (0, node_assert_1.ok)(!JSON.stringify(h.client._rbac.last).includes(SECRET));
+        });
+        (0, node_test_1.test)('metrics: a bucket name carries the action cleaned', { skip: skipWithout('metrics') }, async () => {
+            const h = withSecret((0, harness_1.makeClient)({ features: [{ name: 'metrics' }] }));
+            await h.op({ entity: 'episode', op: 'load', reqmatch: SECRET_CALL });
+            (0, node_assert_1.deepStrictEqual)(leaks(h.client._metrics.ops), []);
+            (0, node_assert_1.strictEqual)(h.client._metrics.ops['episode.load:[redacted]'].count, 1);
+        });
+        (0, node_test_1.test)('cost: a bucket name carries the action cleaned, priced by the raw action', { skip: skipWithout('cost') }, async () => {
+            const h = withSecret((0, harness_1.makeClient)({ features: [{ name: 'cost', options: {
+                            rates: { ['episode.load:' + SECRET]: 7, 'episode.load': 1 }
+                        } }] }));
+            await h.op({ entity: 'episode', op: 'load', reqmatch: SECRET_CALL });
+            (0, node_assert_1.deepStrictEqual)(leaks(h.client._cost.ops), []);
+            (0, node_assert_1.deepStrictEqual)(h.client._cost.ops['episode.load:[redacted]'], { calls: 1, amount: 7 });
+        });
+        (0, node_test_1.test)('an action under a sensitive key name is filed and recorded under the mask', {
+            skip: skipWithout('metrics') || skipWithout('cost') || skipWithout('rbac'),
+        }, async () => {
+            const h = (0, harness_1.makeClient)({ options: { clean: { keys: 'action' } }, features: [
+                    { name: 'metrics' },
+                    { name: 'cost', options: { rates: { 'episode.load:audio': 5, 'episode.load': 1 } } },
+                    { name: 'rbac', options: { rules: { 'episode.load:audio': 'audio' }, permissions: ['audio'] } },
+                ] });
+            (0, node_assert_1.strictEqual)((await h.op({ entity: 'episode', op: 'load', reqmatch: { $action: 'audio', id: 'e1' } })).ok, true);
+            (0, node_assert_1.strictEqual)(h.client._rbac.last.required, 'audio');
+            (0, node_assert_1.strictEqual)(h.client._rbac.last.action, '[redacted]');
+            (0, node_assert_1.deepStrictEqual)(Object.keys(h.client._metrics.ops), ['episode.load:[redacted]']);
+            (0, node_assert_1.deepStrictEqual)(h.client._cost.ops['episode.load:[redacted]'], { calls: 1, amount: 5 });
+            (0, node_assert_1.ok)(null == h.client._cost.ops['episode.load:audio']);
+        });
+        (0, node_test_1.test)('with clean off the action is kept as given', { skip: skipWithout('metrics') }, async () => {
+            const h = withSecret((0, harness_1.makeClient)({ features: [{ name: 'metrics' }] }));
+            h.rootctx.cleancfg.active = false;
+            await h.op({ entity: 'episode', op: 'load', reqmatch: SECRET_CALL });
+            (0, node_assert_1.strictEqual)(h.client._metrics.ops['episode.load:' + SECRET].count, 1);
+        });
+    });
+    // --- one call, one id -----------------------------------------------------
+    if ((0, harness_1.hasFeature)('telemetry') && (0, harness_1.hasFeature)('debug') && (0, harness_1.hasFeature)('audit')) {
+        (0, node_test_1.test)('telemetry, debug and audit carry one call\'s context id', async () => {
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'telemetry' }, { name: 'debug' }, { name: 'audit' }] });
+            await h.op({ op: 'load' });
+            await h.op({ op: 'list' });
+            const ids = (recs) => recs.map((rec) => rec.correlationId);
+            const calls = ids(h.client._audit.records);
+            (0, node_assert_1.strictEqual)(calls.length, 2);
+            (0, node_assert_1.ok)(calls.every((id) => 'string' === typeof id && '' !== id), JSON.stringify(calls));
+            (0, node_assert_1.ok)(calls[0] !== calls[1]);
+            (0, node_assert_1.deepStrictEqual)(ids(h.client._telemetry.spans), calls);
+            (0, node_assert_1.deepStrictEqual)(ids(h.client._debug.entries), calls);
+        });
+    }
     // --- clienttrack ----------------------------------------------------------
     if ((0, harness_1.hasFeature)('clienttrack'))
         (0, node_test_1.describe)('clienttrack', () => {
@@ -651,7 +794,9 @@ function skipWithout(name) {
             (0, node_test_1.test)('default id generation and no exporter', async () => {
                 const h = (0, harness_1.makeClient)({ features: [{ name: 'telemetry' }] });
                 await h.op({ op: 'load' });
-                (0, node_assert_1.ok)(/^t/.test(h.client._telemetry.spans[0].traceId));
+                const span = h.client._telemetry.spans[0];
+                (0, node_assert_1.ok)(/^[0-9a-f]{32}$/.test(span.traceId) && !/^0+$/.test(span.traceId), span.traceId);
+                (0, node_assert_1.ok)(/^[0-9a-f]{16}$/.test(span.spanId) && !/^0+$/.test(span.spanId), span.spanId);
             });
         });
     if ((0, harness_1.hasFeature)('streaming'))

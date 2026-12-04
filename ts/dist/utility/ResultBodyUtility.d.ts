@@ -7,5 +7,6 @@ type Unreadable = {
     failed?: any;
 };
 declare function resultBody(ctx: Context): Promise<import("../Result").Result | undefined>;
+declare function noBody(status: any, headers: any): boolean;
 declare function unreadableBody(ctx: Context, res: Unreadable): any;
-export { resultBody, unreadableBody, };
+export { noBody, resultBody, unreadableBody, };

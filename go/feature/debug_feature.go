@@ -46,8 +46,9 @@ func (f *DebugFeature) PreRequest(ctx *core.Context) {
 	}
 
 	entry := map[string]any{
-		"op":    entity + "." + opname,
-		"start": foptNow(f.options)(),
+		"op":            entity + "." + opname,
+		"correlationId": ctx.Id,
+		"start":         foptNow(f.options)(),
 	}
 	if ctx.Spec != nil {
 		entry["method"] = ctx.Spec.Method
@@ -121,9 +122,7 @@ func (f *DebugFeature) finish(ctx *core.Context, ok bool) {
 		f.Entries = f.Entries[1:]
 	}
 
-	if onEntry, ok := f.options["onEntry"].(func(map[string]any)); ok {
-		onEntry(entry)
-	}
+	fsink(f.options["onEntry"], entry)
 }
 
 // The core clean rules apply (clean.keys, every registered value); the

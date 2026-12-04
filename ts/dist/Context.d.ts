@@ -20,6 +20,7 @@ declare class Context {
     config: Record<string, any>;
     entopts: Record<string, any>;
     options: Record<string, any>;
+    cleancfg?: any;
     opmap: Record<string, Operation>;
     response?: Response;
     result?: Result;
@@ -28,6 +29,7 @@ declare class Context {
     reqdata?: any;
     match?: any;
     reqmatch?: any;
+    sources?: Record<string, any>;
     entity?: any;
     shared: WeakMap<String, any>;
     constructor(ctxmap: Record<string, any>, basectx?: Context);

@@ -13,7 +13,7 @@ declare class EdgetierEntityBase<D = any> {
     _match: Partial<D>;
     _entctx: Context;
     _deleted: boolean;
-    constructor(client: EdgetierSDK, entopts: any);
+    constructor(client: EdgetierSDK, entarg: any);
     markDeleted(this: any): void;
     deleted(this: any): boolean;
     entopts(): any;
@@ -22,6 +22,7 @@ declare class EdgetierEntityBase<D = any> {
     match(this: any, match?: Partial<D>): Partial<D>;
     stream(this: any, action: string, args?: any, callopts?: any): AsyncGenerator<any>;
     _streamSteps(this: any, ctx: Context): Promise<Error | undefined>;
+    _lateDone(this: any, ctx: Context): Promise<void>;
     toJSON(): any;
     toString(): string;
     [inspect.custom](): string;

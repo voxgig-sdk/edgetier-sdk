@@ -121,6 +121,7 @@ func eventBasicSetup(extra map[string]any) *entityTestSetup {
 		"EDGETIER_TEST_EVENT_ENTID": idmap,
 		"EDGETIER_TEST_LIVE":      "FALSE",
 		"EDGETIER_TEST_EXPLAIN":   "FALSE",
+		"EDGETIER_APIKEY":         "",
 	})
 
 	idmapResolved := core.ToMapAny(env["EDGETIER_TEST_EVENT_ENTID"])
@@ -143,6 +144,7 @@ func eventBasicSetup(extra map[string]any) *entityTestSetup {
 			// client, it does not redirect it.
 			liveClientOptions(),
 			map[string]any{
+				"apikey": env["EDGETIER_APIKEY"],
 			},
 			extraOpts,
 		})

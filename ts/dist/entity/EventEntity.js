@@ -18,6 +18,7 @@ class EventEntity extends EdgetierEntityBase_1.EdgetierEntityBase {
         // The registry name is `makeError`; `error` is the local alias.
         makeError: error, featureHook, makePoint, makeRequest, makeResponse, makeResult, makeSpec, } = utility;
         let fres = undefined;
+        let predone = false;
         let ctx = makeContext({
             opname: 'create',
             ctrl,
@@ -66,6 +67,7 @@ class EventEntity extends EdgetierEntityBase_1.EdgetierEntityBase {
             if (ctx.out.result instanceof Error) {
                 return error(ctx, ctx.out.result);
             }
+            predone = true;
             fres = featureHook(ctx, 'PreDone');
             if (fres instanceof Promise) {
                 await fres;
@@ -100,6 +102,12 @@ class EventEntity extends EdgetierEntityBase_1.EdgetierEntityBase {
                 // Off-happy-path (throw disabled): typed as any so the method's
                 // Promise<EventEntity> return stays clean under strict null checks.
                 return undefined;
+            }
+        }
+        finally {
+            // A refusal, a failed step or a throw left before PreDone.
+            if (!predone) {
+                await this._lateDone(ctx);
             }
         }
     }

@@ -220,6 +220,7 @@ def _tag_group_basic_setup(extra):
         "EDGETIER_TEST_TAG_GROUP_ENTID": idmap,
         "EDGETIER_TEST_LIVE": "FALSE",
         "EDGETIER_TEST_EXPLAIN": "FALSE",
+        "EDGETIER_APIKEY": "",
     })
 
     idmap_resolved = helpers.to_map(
@@ -234,6 +235,7 @@ def _tag_group_basic_setup(extra):
             # redirect it.
             runner.live_client_options(),
             {
+                "apikey": env.get("EDGETIER_APIKEY"),
             },
             extra or {},
         ])

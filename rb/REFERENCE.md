@@ -20,6 +20,7 @@ Create a new SDK client instance.
 | Name | Type | Description |
 | --- | --- | --- |
 | `options` | `Hash` | SDK configuration options. |
+| `options["apikey"]` | `String` | API key for authentication. |
 | `options["base"]` | `String` | Base URL of the API server. |
 | `options["prefix"]` | `String` | URL path prefix prepended to all requests. |
 | `options["suffix"]` | `String` | URL path suffix appended to all requests. |
@@ -27,6 +28,7 @@ Create a new SDK client instance.
 | `options["feature"]` | `Hash` | Feature activation flags. |
 | `options["extend"]` | `Array` | Additional feature instances to load. |
 | `options["system"]` | `Hash` | System overrides, such as a custom fetch function. |
+| `options["tls"]` | `Hash` | Trust for the transport's TLS: `fingerprint`, the server certificate's SHA-256, bare or colon-paired, or `ca`, a PEM trusted as the authority. Verification stays on. |
 
 
 ### Static Methods
@@ -44,51 +46,75 @@ client = EdgetierSDK.test
 
 #### `Agent(data = nil)`
 
-Create a new `Agent` entity instance. Pass `nil` for no initial data.
+Create a new `Agent` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Contact(data = nil)`
 
-Create a new `Contact` entity instance. Pass `nil` for no initial data.
+Create a new `Contact` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Event(data = nil)`
 
-Create a new `Event` entity instance. Pass `nil` for no initial data.
+Create a new `Event` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `EventWebhook(data = nil)`
 
-Create a new `EventWebhook` entity instance. Pass `nil` for no initial data.
+Create a new `EventWebhook` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `EventWebhookSecret(data = nil)`
 
-Create a new `EventWebhookSecret` entity instance. Pass `nil` for no initial data.
+Create a new `EventWebhookSecret` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Interaction(data = nil)`
 
-Create a new `Interaction` entity instance. Pass `nil` for no initial data.
+Create a new `Interaction` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `InteractionVariable(data = nil)`
 
-Create a new `InteractionVariable` entity instance. Pass `nil` for no initial data.
+Create a new `InteractionVariable` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Recording(data = nil)`
 
-Create a new `Recording` entity instance. Pass `nil` for no initial data.
+Create a new `Recording` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `RecordingUrl(data = nil)`
 
-Create a new `RecordingUrl` entity instance. Pass `nil` for no initial data.
+Create a new `RecordingUrl` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Tag(data = nil)`
 
-Create a new `Tag` entity instance. Pass `nil` for no initial data.
+Create a new `Tag` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `TagGroup(data = nil)`
 
-Create a new `TagGroup` entity instance. Pass `nil` for no initial data.
+Create a new `TagGroup` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Token(data = nil)`
 
-Create a new `Token` entity instance. Pass `nil` for no initial data.
+Create a new `Token` entity instance. Pass `nil` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `options_map -> Hash`
 
@@ -101,7 +127,7 @@ Return a copy of the SDK utility object.
 #### `direct(fetchargs = {}) -> Hash`
 
 Make a direct HTTP request to any API endpoint. Returns a result hash
-(`{ "ok" => ..., "status" => ..., "data" => ..., "err" => ... }`); it
+(`{ "ok" => ..., "status" => ..., "data" => ..., "text" => ..., "err" => ... }`); it
 does not raise — inspect `result["ok"]`.
 
 **Parameters:**
@@ -129,6 +155,8 @@ same parameters as `direct()`. Raises on error.
 ---
 
 ## AgentEntity
+
+A contact-centre agent: list agents by email or external reference, add one, read one, or change one.
 
 ```ruby
 agent = client.Agent
@@ -240,6 +268,8 @@ Return the entity name.
 
 ## ContactEntity
 
+The customer an interaction was with: read one by its id.
+
 ```ruby
 contact = client.Contact
 ```
@@ -297,6 +327,8 @@ Return the entity name.
 
 ## EventEntity
 
+One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
 ```ruby
 event = client.Event
 ```
@@ -343,6 +375,8 @@ Return the entity name.
 ---
 
 ## EventWebhookEntity
+
+An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
 
 ```ruby
 event_webhook = client.EventWebhook
@@ -444,6 +478,8 @@ Return the entity name.
 
 ## EventWebhookSecretEntity
 
+A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
+
 ```ruby
 event_webhook_secret = client.EventWebhookSecret
 ```
@@ -520,6 +556,8 @@ Return the entity name.
 ---
 
 ## InteractionEntity
+
+One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
 
 ```ruby
 interaction = client.Interaction
@@ -656,6 +694,8 @@ Return the entity name.
 
 ## InteractionVariableEntity
 
+A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.
+
 ```ruby
 interaction_variable = client.InteractionVariable
 ```
@@ -720,6 +760,8 @@ Return the entity name.
 
 ## RecordingEntity
 
+A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
+
 ```ruby
 recording = client.Recording
 ```
@@ -781,6 +823,8 @@ Return the entity name.
 
 ## RecordingUrlEntity
 
+A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.
+
 ```ruby
 recording_url = client.RecordingUrl
 ```
@@ -839,6 +883,8 @@ Return the entity name.
 ---
 
 ## TagEntity
+
+A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
 
 ```ruby
 tag = client.Tag
@@ -903,6 +949,8 @@ Return the entity name.
 ---
 
 ## TagGroupEntity
+
+A group of tags, such as Market or Brand: list them by type, or read one.
 
 ```ruby
 tag_group = client.TagGroup
@@ -974,6 +1022,8 @@ Return the entity name.
 ---
 
 ## TokenEntity
+
+Exchanges an API client ID and secret for a bearer token.
 
 ```ruby
 token = client.Token
@@ -1166,6 +1216,7 @@ Metrics.
 | Option | Type |
 |---|---|
 | `now` | function |
+| `sink` | function |
 
 These take no default: the feature behaves one way when you supply them and
 another when you do not.
@@ -1194,6 +1245,7 @@ Paging.
 | `cursorParam` | `'cursor'` |
 | `firstVar` | `'first'` |
 | `limitParam` | `'limit'` |
+| `next` | `'auto'` |
 | `pageParam` | `'page'` |
 | `startPage` | `1` |
 
@@ -1225,11 +1277,11 @@ Rate limiting.
 | Option | Default |
 |---|---|
 | `active` | `false` |
-| `burst` | `5` |
 | `rate` | `5` |
 
 | Option | Type |
 |---|---|
+| `burst` | number |
 | `now` | function |
 | `sleep` | function |
 
@@ -1291,7 +1343,7 @@ Secrets.
 |---|---|
 | `active` | `false` |
 | `cache` | `true` |
-| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `exchange` | `{active: false, clientid: '', clientsecret: '', grant: 'refresh_token', method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, scope: '', statuses: [401], url: ''}` |
 | `name` | `'apikey'` |
 | `providers` | `[]` |
 

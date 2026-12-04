@@ -3,13 +3,14 @@
 from __future__ import annotations
 import base64
 import json
-import urllib.error
+import time
 import urllib.parse
-import urllib.request
 
 from edgetier_sdk.utility.voxgig_struct import voxgig_struct as vs
 from edgetier_sdk.feature.base_feature import EdgetierBaseFeature
 from edgetier_sdk.feature.secrets.voxgig_sekreto import Sekreto, envkey
+from edgetier_sdk.utility.fetcher import _getonly_refusal, fetcher_util
+from edgetier_sdk.core.error import EdgetierError
 # The plugin DEFINITIONS the model selected for this feature, emitted by
 # config generically from the catalogue's active `plugin.def` entries.
 # Upstream sekreto's contract since the registry was retired: a kind not
@@ -66,12 +67,13 @@ def _provider_entry(p):
 # from a token endpoint; the access token is what every request carries,
 # and it expires. `exchange.active` turns that round trip on: the resolved
 # secret is POSTed to `exchange.path` (relative to options.base), the
-# access token from the response is written to options.apikey, and a
-# response in `exchange.statuses` (401) buys another and retries once.
+# access token from the response is held by this feature, and a response
+# in `exchange.statuses` (401) buys another and retries once. A token past
+# the `expires_in` its purchase stated is renewed before it is sent.
 #
-# That last part is why this feature wraps the transport. Expiry is only
-# ever discovered from a RESPONSE, and the transport is the one place a
-# response can be seen before the operation pipeline turns it into a
+# The refusal is why this feature wraps the transport. A spent token is
+# only ever discovered from a RESPONSE, and the transport is the one place
+# a response can be seen before the operation pipeline turns it into a
 # result. With the exchange off, nothing is wrapped.
 #
 # WHERE ts RESOLVES ASYNCHRONOUSLY, PYTHON IS SYNC THROUGHOUT: sekreto's
@@ -81,9 +83,13 @@ def _provider_entry(p):
 # op while caching is on, `cache: False` asks the chain again each time,
 # and a provider ERROR raises and fails the op - sekreto's miss-vs-error
 # rule: never fall through to an unauthenticated request because a store
-# was broken. prepare_auth itself is untouched: PreSpec runs before
-# make_spec on every entity op, so the resolved value lands in the live
-# options where prepare_auth already looks.
+# was broken. PreSpec runs before make_spec on every entity op, so the
+# credential is held in time for prepare_auth, which reads it through
+# credential().
+#
+# The credential is never written into the options, so options_map()
+# returns what the caller set. Every value this feature resolves or buys is
+# still registered with clean, which masks it in whatever the SDK emits.
 class EdgetierSecretsFeature(EdgetierBaseFeature):
     def __init__(self):
         super().__init__()
@@ -97,13 +103,21 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
         self._sekreto = None
         self._secretname = "apikey"
         self._resolved = False
-        self._lastset = None
         self._cache = True
 
+        # The credential prepare_auth places: what the chain resolved or,
+        # when exchanging, the access token bought.
+        self._cred = None
+
         # Exchange state. `_exchange` is the resolved config (None when
-        # off) and `_refresh` the credential the chain gave us.
+        # off) and `_refresh` the credential the chain gave us; the client
+        # grant holds the client's pair instead. `_renewat` is when a token
+        # that stated its life is bought again, in epoch seconds.
         self._exchange = None
         self._refresh = None
+        self._clientid = None
+        self._clientsecret = None
+        self._renewat = None
 
     # Sync by contract: build the chain only, never look anything up here.
     def init(self, ctx, fopts):
@@ -129,14 +143,20 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
         xopts = fopts.get("exchange")
         if isinstance(xopts, dict) and xopts.get("active") is True:
             self._exchange = {
+                "grant": _GRANT_CLIENT
+                if _GRANT_CLIENT == xopts.get("grant") else "refresh_token",
                 "path": xopts.get("path")
                 if isinstance(xopts.get("path"), str) else "auth/token",
+                "url": xopts.get("url")
+                if isinstance(xopts.get("url"), str) else "",
                 "method": xopts.get("method")
                 if isinstance(xopts.get("method"), str) else "POST",
                 "request": xopts.get("request")
                 if isinstance(xopts.get("request"), str) else "refresh_token",
                 "response": xopts.get("response")
                 if isinstance(xopts.get("response"), str) else "access_token",
+                "scope": xopts.get("scope")
+                if isinstance(xopts.get("scope"), str) else "",
                 "statuses": xopts.get("statuses")
                 if isinstance(xopts.get("statuses"), list) else [401],
                 "retries": xopts.get("retries")
@@ -159,19 +179,25 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
         # `apikey` means the opposite thing - an access token the caller
         # already holds - so the explicit seat belongs to
         # `exchange.refresh`, and apikey is left alone to serve as the
-        # starting access token (see _resolve_once below).
-        if self._exchange is None:
-            explicit = options.get("apikey")
-        else:
-            explicit = xopts.get("refresh") if isinstance(xopts, dict) else None
+        # starting access token (see _resolve_once below). The client grant
+        # seats its client id and secret there instead.
+        given = {}
 
-        if isinstance(explicit, str) and "" != explicit:
-            self._register(explicit)
-            providers.append({
-                "kind": "memory",
-                "name": "options",
-                "values": {envkey(self._secretname): explicit},
-            })
+        def give(name, value):
+            if isinstance(value, str) and "" != value:
+                self._register(value)
+                given[envkey(name)] = value
+
+        if self._exchange is None:
+            give(self._secretname, options.get("apikey"))
+        elif _GRANT_CLIENT == self._exchange["grant"]:
+            give(_CLIENT_ID, xopts.get("clientid"))
+            give(_CLIENT_SECRET, xopts.get("clientsecret"))
+        else:
+            give(self._secretname, xopts.get("refresh"))
+
+        if given:
+            providers.append({"kind": "memory", "name": "options", "values": given})
 
         for p in (fopts.get("providers") or []):
             providers.append(_provider_entry(p))
@@ -182,6 +208,8 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
             "providers": providers,
             "plugins": FEATURE_PLUGINS.get(self.name) or [],
             "cache": self._cache,
+            # A vault provider's own requests meet the GET-only guard too.
+            "refuse": lambda method, url: _getonly_refusal(url, method),
         })
 
         # Seam for EdgetierSDK.prepare() (no feature hooks on that
@@ -211,6 +239,12 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
     # that has to stay live to be worth anything.
     def sekreto(self):
         return self._sekreto
+
+    # The credential this feature holds (None when none): the state
+    # prepare_auth places. Tests and callers read it here, as the options
+    # never carry it.
+    def credential(self):
+        return self._cred
 
     # prepare_auth's decision: auth the config declares, not suppressed by
     # `auth: None`.
@@ -243,9 +277,20 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
     # late - would never be picked up for the life of the client. `cache`
     # is about caching a HIT; it was never a promise to keep saying no.
     def resolve(self):
-        if self._resolved and self._cache:
+        if not (self._resolved and self._cache):
+            self._resolved = self._resolve_once()
+        self._renew()
+
+    # A token past the life its purchase stated is replaced before it is
+    # placed. A failed purchase leaves it held for the API to judge, as a
+    # failed purchase on a refusal does.
+    def _renew(self):
+        if self._renewat is None or time.time() < self._renewat:
             return
-        self._resolved = self._resolve_once()
+        try:
+            self._cred = self._buy()
+        except Exception:
+            pass
 
     # Resolve once, reporting whether a credential came out of it. That
     # bool is the whole of what resolve() needs to tell a cacheable HIT
@@ -254,6 +299,13 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
         if self._sekreto is None or not self._authon():
             return False
 
+        # The client-credentials grant asks the chain for the client's pair,
+        # not for `name`.
+        if self._exchange is not None and _GRANT_CLIENT == self._exchange["grant"]:
+            self._clientid = self._secret(_CLIENT_ID)
+            self._clientsecret = self._secret(_CLIENT_SECRET)
+            return self._hold()
+
         # Miss-vs-error: `try_` answers None for "no store has it" and
         # RAISES for "a store could not answer" - only the miss falls
         # through.
@@ -261,25 +313,12 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
         self._register(found)
 
         if self._exchange is None:
-            if found is not None:
-                # The same live-mutation seam the test feature uses for
-                # the transport: prepare_auth reads
-                # ctx.client.options_map() (a clone of options), so the
-                # resolved value lands where the sync auth path already
-                # looks.
-                self._client.options["apikey"] = found
-                self._lastset = found
-            elif self._lastset:
-                # An UNCACHED miss after an earlier hit is a revocation:
-                # the chain now says no provider has the secret, so the
-                # value this feature wrote must not keep going out on the
-                # wire. Only the feature's own write is retracted - an
-                # explicit apikey seats FIRST in the chain as a memory
-                # provider, so the chain HITS while one is set and this
-                # branch is never reached.
-                if self._client.options.get("apikey") == self._lastset:
-                    self._client.options["apikey"] = ""
-                self._lastset = None
+            # An UNCACHED miss after an earlier hit is a revocation: the
+            # chain now says no provider has the secret, so the value it
+            # gave before must not keep going out on the wire. (An explicit
+            # apikey OPTION is never lost here: it seats FIRST in the chain
+            # as a memory provider, so the chain HITS while one is set.)
+            self._cred = found
             return found is not None
 
         # Exchanging: what the chain resolved is the REFRESH token, kept
@@ -288,18 +327,28 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
         # what gets to say whether it does.
         self._refresh = None if found is None else str(found)
 
-        apikey = self._client.options.get("apikey")
-        if isinstance(apikey, str) and "" != apikey:
-            # A starting access token was supplied. Spend it: if it is
-            # stale the API answers 401 and the transport wrapper buys
-            # another, which is the same path expiry takes anyway.
+        return self._hold()
+
+    def _secret(self, name):
+        found = self._sekreto.try_(name)
+        self._register(found)
+        return None if found is None else str(found)
+
+    def _hold(self):
+        if isinstance(self._cred, str) and "" != self._cred:
             return True
 
-        self._client.options["apikey"] = self._buy()
+        # A starting access token was supplied. Spend it: if it is stale
+        # the API answers 401 and the transport wrapper buys another, which
+        # is the same path expiry takes anyway. It is read from the options,
+        # and held here, so a token bought later never lands in them.
+        apikey = self._client.options.get("apikey")
+        self._cred = apikey if isinstance(apikey, str) and "" != apikey \
+            else self._buy()
 
         return True
 
-    # Buy an access token with the refresh token. (ts shares one in-flight
+    # Buy an access token by the exchange's grant. (ts shares one in-flight
     # purchase between concurrent async callers; python resolves
     # synchronously, so the sharing that remains observable is the
     # spend-what-is-current rule in _with_refresh.)
@@ -320,8 +369,18 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
 
     def _buy_once(self):
         x = self._exchange
+        client = _GRANT_CLIENT == x["grant"]
 
-        if self._refresh is None or "" == self._refresh:
+        if client:
+            for value, name, option in (
+                    (self._clientid, _CLIENT_ID, "clientid"),
+                    (self._clientsecret, _CLIENT_SECRET, "clientsecret")):
+                if value is None or "" == value:
+                    raise Exception(
+                        "secrets: no client credentials: the provider chain has no '"
+                        + name + "', and feature.secrets.exchange." + option
+                        + " is unset")
+        elif self._refresh is None or "" == self._refresh:
             raise Exception(
                 "secrets: no refresh token: the provider chain has no '"
                 + self._secretname
@@ -329,34 +388,34 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
 
         options = self._client.options_map()
 
-        # The token endpoint is RELATIVE to the base, which already
-        # carries whatever account or tenant segment the server URL
-        # declares.
+        # Without exchange.url the token endpoint is RELATIVE to the base,
+        # which already carries whatever account or tenant segment the
+        # server URL declares.
         base = str(options.get("base") or "").rstrip("/")
-        url = base + "/" + str(x["path"]).lstrip("/")
+        url = x["url"] or base + "/" + str(x["path"]).lstrip("/")
 
-        fetch = vs.getpath(options, "system.fetch")
+        # The SDK's own transport, beneath every feature's wrapper: it holds
+        # the test feature's block and the GET-only guard, and the wrapped
+        # one would recurse on the first 401.
+        rootctx = getattr(self._client, "_rootctx", None)
 
-        if not callable(fetch):
-            # No custom transport supplied - the ordinary case.
-            # make_options leaves system.fetch unset, so the exchange
-            # gets its own raw HTTP path (stdlib urllib, mirroring the ts
-            # reference whose system.fetch is initialized from the
-            # platform fetcher). Local and minimal on purpose: see the
-            # NOT-the-SDK-transport note below.
-            fetch = _raw_exchange_fetch
+        def fetch(at, fd):
+            return fetcher_util(rootctx, at, fd)
 
-        # Deliberately NOT the SDK transport. The transport is what this
-        # feature wraps, and sending the token request back through it
-        # would recurse on the first 401 - and would route the exchange
-        # through the test mock, which knows nothing about it.
         fetchdef = {
             "method": x["method"],
-            "headers": {"content-type": "application/json"},
-            "body": json.dumps({x["request"]: self._refresh}),
+            "headers": {
+                "content-type": "application/x-www-form-urlencoded",
+                "authorization": "Basic " + self._clientpair(),
+            } if client else {"content-type": "application/json"},
+            "body": self._grantbody() if client
+            else json.dumps({x["request"]: self._refresh}),
             # Never followed by the client: a redirect would carry the
             # refresh token on.
             "redirect": "manual",
+            # Seconds; its own bound, as the timeout feature's wrapper is
+            # above this call.
+            "timeout": 30,
         }
 
         res, err = fetch(url, fetchdef)
@@ -373,6 +432,8 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
             res, err = fetch(at, fetchdef)
             hops += 1
 
+        if isinstance(err, EdgetierError):
+            raise err
         if err is not None:
             raise Exception(
                 "secrets: token exchange failed: " + str(err) + " from " + url)
@@ -403,8 +464,22 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
                 + "' field from " + url)
 
         self._register(token)
+        self._renewat = _expiry(body.get("expires_in"))
 
         return token
+
+    # RFC 6749 section 2.3.1: each half form-encoded before the pair is joined.
+    def _clientpair(self):
+        pair = base64.b64encode(
+            (_form_part(self._clientid) + ":" + _form_part(self._clientsecret))
+            .encode("ascii")).decode("ascii")
+        self._register(pair)
+        return pair
+
+    def _grantbody(self):
+        scope = self._exchange["scope"]
+        return "grant_type=" + _GRANT_CLIENT + \
+            ("" if "" == scope else "&scope=" + _form_part(scope))
 
     # Buy a token and try the request again when the API says the current
     # one is spent. Wraps the transport; installed only when exchanging.
@@ -429,7 +504,7 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
             # The credential THIS attempt goes out with, captured before
             # it leaves: it is what tells a stale refusal apart from a
             # fresh one.
-            used = self._client.options.get("apikey")
+            used = self._cred
 
             res, err = inner(ctx, url, fetchdef)
 
@@ -441,7 +516,7 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
             # exchange for a token that is already current is wasted, and
             # on a provider that invalidates the previous credential on
             # issuance, one that breaks the first request's own retry.
-            current = self._client.options.get("apikey")
+            current = self._cred
 
             if isinstance(current, str) and "" != current and current != used:
                 token = current
@@ -455,7 +530,7 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
                     # the exchange error is a symptom.
                     return res, err
 
-                self._client.options["apikey"] = token
+                self._cred = token
 
             self._reauth(fetchdef, token)
 
@@ -502,6 +577,40 @@ class EdgetierSecretsFeature(EdgetierBaseFeature):
 
 _REDIRECT_MAX = 5
 
+_GRANT_CLIENT = "client_credentials"
+
+# An env store holds these as CLIENT_ID and CLIENT_SECRET.
+_CLIENT_ID = "client.id"
+_CLIENT_SECRET = "client.secret"
+
+
+def _expiry(expires):
+    """Renewed a minute early, as sekreto renews its own tokens, and never
+    within a second of the purchase. No expires_in sets no expiry."""
+    try:
+        seconds = float(expires)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(expires, bool) or not 0 < seconds:
+        return None
+    return time.time() + max(seconds - 60, 1)
+
+
+def _form_part(value):
+    """The form codec's serialisation, repeated: that codec ships only with
+    a model whose points send a form body, and the grant is chosen at run
+    time."""
+    out = []
+    for byte in str(value).encode("utf-8"):
+        char = chr(byte)
+        if char.isascii() and (char.isalnum() or char in "*-._"):
+            out.append(char)
+        elif 0x20 == byte:
+            out.append("+")
+        else:
+            out.append("%%%02X" % byte)
+    return "".join(out)
+
 
 def _origin(parts):
     port = parts.port or {"http": 80, "https": 443}.get(parts.scheme)
@@ -527,52 +636,3 @@ def _moved(url, at, res):
     except ValueError:
         return None
     return nxt if same else None
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-# A 3xx then surfaces as HTTPError, the exchange's own failed answer.
-_NO_REDIRECT = urllib.request.build_opener(_NoRedirect)
-
-
-def _raw_exchange_fetch(fullurl, fetchdef):
-    """Token-exchange transport of last resort: stdlib urllib, answering
-    the same (res, err) shape the system.fetch seam promises. Exists so an
-    exchange works with ordinary SDK options - requiring a custom
-    transport for the COMMON case would reject every live token purchase
-    before a request was made."""
-    try:
-        body = fetchdef.get("body")
-        data = body.encode("utf-8") if isinstance(body, str) and body else None
-        req = urllib.request.Request(
-            fullurl,
-            data=data,
-            method=str(fetchdef.get("method") or "POST"),
-        )
-        for k, v in (fetchdef.get("headers") or {}).items():
-            if isinstance(v, str):
-                req.add_header(k, v)
-        with _NO_REDIRECT.open(req, timeout=30) as res:
-            raw = res.read()
-            status = res.status
-            headers = {k.lower(): v for k, v in res.headers.items()}
-
-        def _json():
-            try:
-                return json.loads(raw.decode("utf-8"))
-            except Exception:
-                return None
-
-        return {"status": status, "headers": headers, "json": _json}, None
-    except urllib.error.HTTPError as e:
-        # A non-2xx answer IS a response: hand back its status so the
-        # caller reports "token exchange failed: <status>" rather than a
-        # transport error.
-        headers = {k.lower(): v for k, v in (e.headers or {}).items()}
-        return {"status": e.code, "headers": headers,
-                "json": lambda: None}, None
-    except Exception as e:
-        return None, e

@@ -1,0 +1,10 @@
+$kind: collection
+id: ff68bbc6-8926-598d-b18c-d6e9baf7c68f
+description: |-
+  One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
+  The **event** entity. Its requests address one record by `{{event_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+order: 3000

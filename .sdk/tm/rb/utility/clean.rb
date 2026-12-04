@@ -44,14 +44,13 @@ module EdgetierUtilities
       n.nil? || n.nan? || n.infinite? || n < 0 ? dflt : n.floor
     end
 
-    # The derived block make_options builds; a context without options
-    # (make_error is reached with a bare one) falls back to the schema
-    # defaults, so nothing leaves raw for want of a constructor. A Hash
-    # stands in for a context before one exists (make_options).
+    # The registry make_options builds; a context without one (make_error is
+    # reached with a bare one) falls back to the schema defaults, so nothing
+    # leaves raw for want of a constructor. A Hash stands in for a context
+    # before one exists (make_options).
     def self.config(ctx)
-      opts = ctx.respond_to?(:options) ? ctx.options : (ctx.is_a?(Hash) ? ctx["options"] : nil)
-      derived = opts.is_a?(Hash) ? VoxgigStruct.getpath(opts, "__derived__.clean") : nil
-      return derived if derived.is_a?(Hash)
+      cfg = ctx.respond_to?(:cleancfg) ? ctx.cleancfg : (ctx.is_a?(Hash) ? ctx["cleancfg"] : nil)
+      return cfg if cfg.is_a?(Hash)
       make_config(EdgetierSchema::OPTSPEC["clean"])
     end
 
@@ -126,8 +125,9 @@ module EdgetierUtilities
       cfg["keys"].any? { |k| nk.include?(k) }
     end
 
-    # The request body of a point the model marks binary, and a response
-    # body that is bytes, each with its type. A response read as text does
+    # The request body of a point the model marks binary, an encoded body
+    # that carries a file, and a response body that is bytes, each with its
+    # type. A response read as text does
     # not say how many bytes it was, so it is not sized.
     def self.binary_bodies(ctx)
       # A String shorter than the registry accepts is not told from ordinary text.
@@ -136,15 +136,33 @@ module EdgetierUtilities
       point = ctx.respond_to?(:point) ? ctx.point : nil
       bodies = []
 
-      body = VoxgigStruct.getprop(point, "body")
-      if VoxgigStruct.getprop(body, "kind") == "raw" && VoxgigStruct.getprop(body, "binary") == true
+      body = EdgetierStruct.getprop(point, "body")
+      if EdgetierStruct.getprop(body, "kind") == "raw" && EdgetierStruct.getprop(body, "binary") == true
         spec = ctx.respond_to?(:spec) ? ctx.spec : nil
         reqdata = ctx.respond_to?(:reqdata) ? ctx.reqdata : nil
-        media = VoxgigStruct.getprop(body, "media")
+        sources = ctx.respond_to?(:sources) ? ctx.sources : nil
+        raw = sources.is_a?(Hash) ? sources[RAW_BODY] : nil
+        raw = reqdata[RAW_BODY] if raw.nil? && reqdata.is_a?(Hash)
+        media = EdgetierStruct.getprop(body, "media")
         bodies << {
-          "live" => [spec.respond_to?(:body) ? spec.body : nil,
-            reqdata.is_a?(Hash) ? reqdata[RAW_BODY] : nil].select(&known),
+          "live" => [spec.respond_to?(:body) ? spec.body : nil, raw,
+            raw.respond_to?(:data) ? raw.data : nil].select(&known),
           "type" => media.is_a?(String) ? media : nil,
+          "sized" => true,
+        }
+      end
+
+      # An encoded multipart body, and a form body that carries a file.
+      kind = EdgetierStruct.getprop(body, "kind")
+      fields = EdgetierStruct.getprop(body, "fields")
+      files = fields.is_a?(Array) && fields.any? { |f| f.is_a?(Hash) && true == f["binary"] }
+      if kind == "multipart" || (kind == "form" && files)
+        spec = ctx.respond_to?(:spec) ? ctx.spec : nil
+        type = EdgetierUtilities.header_value(spec.respond_to?(:headers) ? spec.headers : nil,
+          "content-type")
+        bodies << {
+          "live" => [spec.respond_to?(:body) ? spec.body : nil].select(&known),
+          "type" => type.empty? ? nil : type,
           "sized" => true,
         }
       end
@@ -153,7 +171,9 @@ module EdgetierUtilities
       if response.respond_to?(:body) && response.respond_to?(:headers)
         type = EdgetierUtilities.header_value(response.headers, "content-type")
         if EdgetierUtilities.binary_response?(point, type)
-          bodies << { "live" => [response.body].select(&known),
+          result = ctx.respond_to?(:result) ? ctx.result : nil
+          text = result.respond_to?(:text) ? result.text : nil
+          bodies << { "live" => [response.body, text].select(&known),
             "type" => type.empty? ? nil : type, "sized" => false }
         end
       end

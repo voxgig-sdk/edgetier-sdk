@@ -64,6 +64,9 @@ func TestAgentDirect(t *testing.T) {
 			if core.ToInt(result["status"]) != 200 {
 				t.Fatalf("expected status 200, got %v", result["status"])
 			}
+			if result["text"] != setup.body {
+				t.Fatalf("expected text to be the body sent, got %v", result["text"])
+			}
 		}
 
 		if !setup.live {
@@ -159,6 +162,9 @@ func TestAgentDirect(t *testing.T) {
 			if result["data"] == nil {
 				t.Fatal("expected data to be non-nil")
 			}
+			if result["text"] != setup.body {
+				t.Fatalf("expected text to be the body sent, got %v", result["text"])
+			}
 		}
 
 		if !setup.live {
@@ -192,6 +198,7 @@ type agentDirectSetupResult struct {
 	calls  *[]map[string]any
 	live   bool
 	idmap  map[string]any
+	body   string
 }
 
 func agentDirectSetup(mockres any) *agentDirectSetupResult {
@@ -202,6 +209,7 @@ func agentDirectSetup(mockres any) *agentDirectSetupResult {
 	env := envOverride(map[string]any{
 		"EDGETIER_TEST_AGENT_ENTID": map[string]any{},
 		"EDGETIER_TEST_LIVE":    "FALSE",
+		"EDGETIER_APIKEY":       "",
 	})
 
 	live := env["EDGETIER_TEST_LIVE"] == "TRUE"
@@ -214,6 +222,7 @@ func agentDirectSetup(mockres any) *agentDirectSetupResult {
 			mergedOpts[k] = v
 		}
 		for k, v := range map[string]any{
+			"apikey": env["EDGETIER_APIKEY"],
 		} {
 			mergedOpts[k] = v
 		}
@@ -231,18 +240,20 @@ func agentDirectSetup(mockres any) *agentDirectSetupResult {
 		return &agentDirectSetupResult{client: client, calls: calls, live: true, idmap: idmap}
 	}
 
+	if mockres == nil {
+		mockres = map[string]any{"id": "direct01"}
+	}
+	sent, _ := json.Marshal(mockres)
+	body := string(sent)
+
 	mockFetch := func(url string, init map[string]any) (map[string]any, error) {
 		*calls = append(*calls, map[string]any{"url": url, "init": init})
 		return map[string]any{
 			"status":     200,
 			"statusText": "OK",
 			"headers":    map[string]any{},
-			"json": (func() any)(func() any {
-				if mockres != nil {
-					return mockres
-				}
-				return map[string]any{"id": "direct01"}
-			}),
+			"json":       (func() any)(func() any { return mockres }),
+			"body":       body,
 		}, nil
 	}
 
@@ -253,7 +264,7 @@ func agentDirectSetup(mockres any) *agentDirectSetupResult {
 		},
 	})
 
-	return &agentDirectSetupResult{client: client, calls: calls, live: false, idmap: map[string]any{}}
+	return &agentDirectSetupResult{client: client, calls: calls, live: false, idmap: map[string]any{}, body: body}
 }
 
 var _ = os.Getenv

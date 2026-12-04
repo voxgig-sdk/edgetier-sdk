@@ -1,8 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.makePoint = makePoint;
+const BinaryUtility_1 = require("./BinaryUtility");
 const ParamUtility_1 = require("./ParamUtility");
 const PrepareMethodUtility_1 = require("./PrepareMethodUtility");
+const OpKeyUtility_1 = require("./OpKeyUtility");
 function terminalParam(point) {
     const parts = point.parts;
     const last = 0 < parts.length ? parts[parts.length - 1] : '';
@@ -35,15 +37,40 @@ function unfilled(ctx, point) {
     }
     return missing;
 }
+// The fields the points' select.exist lists that neither the call nor the
+// entity holds, each named once.
+function absent(getprop, reqselector, selector, points) {
+    const missing = [];
+    for (const cand of points) {
+        for (const key of (cand.select?.exist || [])) {
+            if (undefined === getprop(reqselector, key) && undefined === getprop(selector, key) &&
+                !missing.includes(key)) {
+                missing.push(key);
+            }
+        }
+    }
+    return missing;
+}
+// Once the point is known, a body of bytes it answers is refused and the
+// sources its binary fields carry are lifted out of the data.
 function makePoint(ctx) {
+    const point = selectPoint(ctx);
+    if (point instanceof Error) {
+        return point;
+    }
+    return (0, BinaryUtility_1.bytesRefused)(ctx) ?? (0, BinaryUtility_1.liftSources)(ctx) ?? point;
+}
+function selectPoint(ctx) {
     if (ctx.out.point) {
         return ctx.point = ctx.out.point;
     }
     const getprop = ctx.utility.struct.getprop;
     const op = ctx.op;
     const options = ctx.options;
-    if (!(0, PrepareMethodUtility_1.allowed)(options.allow.op, op.name)) {
+    if (!(0, OpKeyUtility_1.opKeys)(ctx).some((key) => (0, PrepareMethodUtility_1.allowed)(options.allow.op, key))) {
+        const action = (0, OpKeyUtility_1.opAction)(ctx);
         return ctx.error('point_op_allow', 'Operation "' + op.name +
+            (null == action ? '' : ':' + action) +
             '" not allowed by SDK option allow.op value: "' + options.allow.op + '"');
     }
     if (0 === op.points.length) {
@@ -87,8 +114,14 @@ function makePoint(ctx) {
         }
         if (!matched) {
             if (null != reqselector.$action) {
-                return ctx.error('point_action_invalid', 'Operation "' + op.name +
-                    '" action "' + reqselector.$action + '" is not valid.');
+                const acting = op.points.filter((cand) => reqselector.$action === cand.select?.$action);
+                if (0 === acting.length) {
+                    return ctx.error('point_action_invalid', 'Operation "' + op.name +
+                        '" action "' + reqselector.$action + '" is not valid.');
+                }
+                return ctx.error('point_no_match', 'Operation "' + op.name + '" action "' +
+                    reqselector.$action + '" has no endpoint whose required fields are all given (missing: ' +
+                    absent(getprop, reqselector, selector, acting).join(', ') + ').');
             }
             // A call without an action falls back to a point without one, as
             // generation does, and only to a route the call can fill.

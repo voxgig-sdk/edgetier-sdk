@@ -1,0 +1,14 @@
+$kind: collection
+id: "52a75ca8-ee31-5910-afb8-ad56bdb51404"
+description: |-
+  A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
+
+  The **tag** entity. Its requests address one record by `{{tag_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `tag` | string |  |  |
+  | `tagGroup` | string |  |  |
+  | `tagGroupId` | string |  |  |
+  | `tagId` | string |  |  |
+order: 10000

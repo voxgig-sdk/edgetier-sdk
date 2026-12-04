@@ -20,6 +20,7 @@ Create a new SDK client instance.
 | Name | Type | Description |
 | --- | --- | --- |
 | `$options` | `array` | SDK configuration options. |
+| `$options["apikey"]` | `string` | API key for authentication. |
 | `$options["base"]` | `string` | Base URL of the API server. |
 | `$options["prefix"]` | `string` | URL path prefix prepended to all requests. |
 | `$options["suffix"]` | `string` | URL path suffix appended to all requests. |
@@ -27,6 +28,7 @@ Create a new SDK client instance.
 | `$options["feature"]` | `array` | Feature activation flags. |
 | `$options["extend"]` | `array` | Additional feature instances to load. |
 | `$options["system"]` | `array` | System overrides, such as a custom fetch function. |
+| `$options["tls"]` | `array` | Trust for the transport's TLS: `fingerprint`, the server certificate's SHA-256, bare or colon-paired, or `ca`, a PEM trusted as the authority. Verification stays on. |
 
 
 ### Static Methods
@@ -44,51 +46,75 @@ $client = EdgetierSDK::test();
 
 #### `Agent($data = null)`
 
-Create a new `AgentEntity` instance. Pass `null` for no initial data.
+Create a new `AgentEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Contact($data = null)`
 
-Create a new `ContactEntity` instance. Pass `null` for no initial data.
+Create a new `ContactEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Event($data = null)`
 
-Create a new `EventEntity` instance. Pass `null` for no initial data.
+Create a new `EventEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `EventWebhook($data = null)`
 
-Create a new `EventWebhookEntity` instance. Pass `null` for no initial data.
+Create a new `EventWebhookEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `EventWebhookSecret($data = null)`
 
-Create a new `EventWebhookSecretEntity` instance. Pass `null` for no initial data.
+Create a new `EventWebhookSecretEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Interaction($data = null)`
 
-Create a new `InteractionEntity` instance. Pass `null` for no initial data.
+Create a new `InteractionEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `InteractionVariable($data = null)`
 
-Create a new `InteractionVariableEntity` instance. Pass `null` for no initial data.
+Create a new `InteractionVariableEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Recording($data = null)`
 
-Create a new `RecordingEntity` instance. Pass `null` for no initial data.
+Create a new `RecordingEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `RecordingUrl($data = null)`
 
-Create a new `RecordingUrlEntity` instance. Pass `null` for no initial data.
+Create a new `RecordingUrlEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Tag($data = null)`
 
-Create a new `TagEntity` instance. Pass `null` for no initial data.
+Create a new `TagEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `TagGroup($data = null)`
 
-Create a new `TagGroupEntity` instance. Pass `null` for no initial data.
+Create a new `TagGroupEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `Token($data = null)`
 
-Create a new `TokenEntity` instance. Pass `null` for no initial data.
+Create a new `TokenEntity` instance. Pass `null` for none.
+Its `active` member is an entity option; any other member starts the
+entity's match, such as a parent path parameter.
 
 #### `options_map(): array`
 
@@ -102,7 +128,7 @@ Return a copy of the SDK utility object.
 
 Make a direct HTTP request to any API endpoint. This is the raw-HTTP escape
 hatch: it does **not** throw. It returns a result array
-`["ok" => bool, "status" => int, "headers" => array, "data" => mixed]`, or
+`["ok" => bool, "status" => int, "headers" => array, "data" => mixed, "text" => string]`, or
 `["ok" => false, "err" => \Exception]` on failure. Branch on `$result["ok"]`.
 
 **Parameters:**
@@ -128,6 +154,8 @@ Prepare a fetch definition without sending the request. Returns the
 ---
 
 ## AgentEntity
+
+A contact-centre agent: list agents by email or external reference, add one, read one, or change one.
 
 ```php
 $agent = $client->Agent();
@@ -191,7 +219,7 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->Agent()->create([
-  "externalReference" => null, // array
+  "externalReference" => [], // array
 ]);
 ```
 
@@ -237,6 +265,8 @@ Return the entity name.
 ---
 
 ## ContactEntity
+
+The customer an interaction was with: read one by its id.
 
 ```php
 $contact = $client->Contact();
@@ -295,6 +325,8 @@ Return the entity name.
 
 ## EventEntity
 
+One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
 ```php
 $event = $client->Event();
 ```
@@ -342,6 +374,8 @@ Return the entity name.
 
 ## EventWebhookEntity
 
+An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
+
 ```php
 $event_webhook = $client->EventWebhook();
 ```
@@ -386,7 +420,7 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->EventWebhook()->create([
-  "url" => null, // string
+  "url" => "example_url", // string
 ]);
 ```
 
@@ -441,6 +475,8 @@ Return the entity name.
 
 ## EventWebhookSecretEntity
 
+A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
+
 ```php
 $event_webhook_secret = $client->EventWebhookSecret();
 ```
@@ -473,7 +509,7 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->EventWebhookSecret()->create([
-  "event_webhook_id" => null, // string
+  "event_webhook_id" => "example_event_webhook_id", // string
 ]);
 ```
 
@@ -516,6 +552,8 @@ Return the entity name.
 ---
 
 ## InteractionEntity
+
+One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
 
 ```php
 $interaction = $client->Interaction();
@@ -601,11 +639,11 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->Interaction()->create([
-  "externalReference" => null, // string
-  "interactionType" => null, // string
-  "startDateTime" => null, // string
-  "subject" => null, // string
-  "url" => null, // string
+  "externalReference" => "example_externalReference", // string
+  "interactionType" => "example_interactionType", // string
+  "startDateTime" => "example_startDateTime", // string
+  "subject" => "example_subject", // string
+  "url" => "example_url", // string
 ]);
 ```
 
@@ -652,6 +690,8 @@ Return the entity name.
 
 ## InteractionVariableEntity
 
+A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.
+
 ```php
 $interaction_variable = $client->InteractionVariable();
 ```
@@ -679,7 +719,7 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->InteractionVariable()->create([
-  "interactionVariable" => null, // string
+  "interactionVariable" => "example_interactionVariable", // string
 ]);
 ```
 
@@ -715,6 +755,8 @@ Return the entity name.
 
 ## RecordingEntity
 
+A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
+
 ```php
 $recording = $client->Recording();
 ```
@@ -738,9 +780,9 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->Recording()->create([
-  "interaction_id" => null, // string
-  "fileName" => null, // string
-  "preferDualChannel" => null, // bool
+  "interaction_id" => "example_interaction_id", // string
+  "fileName" => "example_fileName", // string
+  "preferDualChannel" => true, // bool
 ]);
 ```
 
@@ -776,6 +818,8 @@ Return the entity name.
 
 ## RecordingUrlEntity
 
+A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.
+
 ```php
 $recording_url = $client->RecordingUrl();
 ```
@@ -798,8 +842,8 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->RecordingUrl()->create([
-  "interaction_id" => null, // string
-  "fileExtension" => null, // string
+  "interaction_id" => "example_interaction_id", // string
+  "fileExtension" => "example_fileExtension", // string
 ]);
 ```
 
@@ -834,6 +878,8 @@ Return the entity name.
 ---
 
 ## TagEntity
+
+A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
 
 ```php
 $tag = $client->Tag();
@@ -897,6 +943,8 @@ Return the entity name.
 ---
 
 ## TagGroupEntity
+
+A group of tags, such as Market or Brand: list them by type, or read one.
 
 ```php
 $tag_group = $client->TagGroup();
@@ -968,6 +1016,8 @@ Return the entity name.
 
 ## TokenEntity
 
+Exchanges an API client ID and secret for a bearer token.
+
 ```php
 $token = $client->Token();
 ```
@@ -991,9 +1041,9 @@ Create a new entity with the given data. Returns the created entity and throws o
 
 ```php
 $result = $client->Token()->create([
-  "client_id" => null, // string
-  "client_secret" => null, // string
-  "grant_type" => null, // string
+  "client_id" => "example_client_id", // string
+  "client_secret" => "example_client_secret", // string
+  "grant_type" => "example_grant_type", // string
 ]);
 ```
 
@@ -1159,6 +1209,7 @@ Metrics.
 | Option | Type |
 |---|---|
 | `now` | function |
+| `sink` | function |
 
 These take no default: the feature behaves one way when you supply them and
 another when you do not.
@@ -1187,6 +1238,7 @@ Paging.
 | `cursorParam` | `'cursor'` |
 | `firstVar` | `'first'` |
 | `limitParam` | `'limit'` |
+| `next` | `'auto'` |
 | `pageParam` | `'page'` |
 | `startPage` | `1` |
 
@@ -1218,11 +1270,11 @@ Rate limiting.
 | Option | Default |
 |---|---|
 | `active` | `false` |
-| `burst` | `5` |
 | `rate` | `5` |
 
 | Option | Type |
 |---|---|
+| `burst` | number |
 | `now` | function |
 | `sleep` | function |
 
@@ -1284,7 +1336,7 @@ Secrets.
 |---|---|
 | `active` | `false` |
 | `cache` | `true` |
-| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `exchange` | `{active: false, clientid: '', clientsecret: '', grant: 'refresh_token', method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, scope: '', statuses: [401], url: ''}` |
 | `name` | `'apikey'` |
 | `providers` | `[]` |
 

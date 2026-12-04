@@ -1,0 +1,1208 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Interaction | EdgeTier API</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header class="site-header"><a class="site-title" href="../index.html">EdgeTier API<span>SDK documentation</span></a><div class="site-links"><a class="repo-link" href="https://github.com/voxgig-sdk/edgetier-sdk">voxgig-sdk/edgetier-sdk</a></div></header>
+<div class="site-notice" role="note"></div>
+<div class="shell"><nav class="site-nav" aria-label="Documentation"><div class="search"><label for="search">Search documentation</label><input id="search" type="search" data-base="../" placeholder="Find a guide or reference"><div id="results" aria-live="polite"></div></div><details><summary>Overview</summary><a href="../index.html">EdgeTier API</a></details>
+<details open><summary>API</summary><a href="../api/index.html">API overview</a>
+<a href="../api/agent.html">Agent</a>
+<a href="../api/contact.html">Contact</a>
+<a href="../api/event.html">Event</a>
+<a href="../api/event_webhook.html">EventWebhook</a>
+<a href="../api/event_webhook_secret.html">EventWebhookSecret</a>
+<a aria-current="page" href="../api/interaction.html">Interaction</a><div class="nav-sections"><a class="nav-section" href="#post-interactions">POST /interactions</a>
+<a class="nav-section" href="#get-interactionsinteraction_id">GET /interactions/{interaction_id}</a>
+<a class="nav-section" href="#patch-interactionsinteraction_id">PATCH /interactions/{interaction_id}</a></div>
+<a href="../api/interaction_variable.html">InteractionVariable</a>
+<a href="../api/recording.html">Recording</a>
+<a href="../api/recording_url.html">RecordingUrl</a>
+<a href="../api/tag.html">Tag</a>
+<a href="../api/tag_group.html">TagGroup</a>
+<a href="../api/token.html">Token</a></details>
+<details><summary>Guides</summary><a href="../guides/authentication.html">Authentication</a>
+<a href="../guides/first-call.html">Make your first API call</a>
+<a href="../guides/errors.html">Handle errors</a>
+<a href="../guides/concepts.html">Entities, SDKs, and tools</a></details>
+<details><summary>SDKs</summary><a href="../sdks/go.html">Go</a>
+<a href="../sdks/lua.html">Lua</a>
+<a href="../sdks/php.html">PHP</a>
+<a href="../sdks/postman.html">Postman collections</a>
+<a href="../sdks/py.html">Python</a>
+<a href="../sdks/rb.html">Ruby</a>
+<a href="../sdks/ts.html">TypeScript</a></details>
+<details><summary>Tools</summary><a href="../tools/go-cli.html">Go CLI</a>
+<a href="../tools/go-mcp.html">Go MCP server</a></details>
+<details><summary>Features</summary><a href="../features/debug.html">Debug capture</a>
+<a href="../features/idempotency.html">Idempotency</a>
+<a href="../features/metrics.html">Metrics</a>
+<a href="../features/paging.html">Paging</a>
+<a href="../features/ratelimit.html">Rate limiting</a>
+<a href="../features/retry.html">Retry</a>
+<a href="../features/secrets.html">Secrets</a>
+<a href="../features/test.html">Test transport</a>
+<a href="../features/timeout.html">Timeout</a></details></nav><main id="content"><div class="page-context"><span class="section-dot" aria-hidden="true"></span>API</div><h1 id="interaction">Interaction</h1>
+<p>One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.</p>
+<h2 id="operations">Operations</h2>
+<p>Every route this entity exposes. Each route links to its own reference on this page.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Route</th>
+<th>SDK operation</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><a href="#post-interactions"><code>/interactions</code></a></td>
+<td><code>create</code></td>
+<td>Successful Response</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><a href="#get-interactionsinteraction_id"><code>/interactions/{interaction_id}</code></a></td>
+<td><code>load</code></td>
+<td>Successful Response</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><a href="#patch-interactionsinteraction_id"><code>/interactions/{interaction_id}</code></a></td>
+<td><code>update</code></td>
+<td>Successful Response</td>
+</tr>
+</tbody>
+</table>
+<h2 id="examples">Examples</h2>
+<p>One example per SDK, generated from the API model. The argument names are the parameters and fields of this entity, and the values are placeholders. The examples are not compiled or executed.</p>
+<h3 id="go">Go</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/go.html#set-up-the-client">Go setup</a>, then call the operations:</p>
+<pre><code class="language-go">interaction, err := client.Interaction(nil).Load(map[string]any{&quot;id&quot;: &quot;example_id&quot;}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(interaction)
+created, err := client.Interaction(nil).Create(map[string]any{&quot;externalReference&quot;: &quot;example&quot;, &quot;interactionType&quot;: &quot;example&quot;, &quot;startDateTime&quot;: &quot;example&quot;, &quot;subject&quot;: &quot;example&quot;, &quot;url&quot;: &quot;example&quot;}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(created)
+updated, err := client.Interaction(nil).Update(map[string]any{&quot;id&quot;: &quot;example_id&quot;, &quot;agentId&quot;: &quot;example&quot;, &quot;blockedDateTime&quot;: &quot;example&quot;}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(updated)
+</code></pre>
+<h3 id="lua">Lua</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/lua.html#set-up-the-client">Lua setup</a>, then call the operations:</p>
+<pre><code class="language-lua">local interaction, err = client:Interaction():load({ id = &quot;example_id&quot; })
+local created, err = client:Interaction():create({ externalReference = &quot;example&quot;, interactionType = &quot;example&quot;, startDateTime = &quot;example&quot;, subject = &quot;example&quot;, url = &quot;example&quot; })
+local updated, err = client:Interaction():update({ id = &quot;example_id&quot;, agentId = &quot;example&quot;, blockedDateTime = &quot;example&quot; })
+</code></pre>
+<h3 id="php">PHP</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/php.html#set-up-the-client">PHP setup</a>, then call the operations:</p>
+<pre><code class="language-php">$interaction = $client-&gt;Interaction()-&gt;load([&quot;id&quot; =&gt; &quot;example_id&quot;]);
+$created = $client-&gt;Interaction()-&gt;create([&quot;externalReference&quot; =&gt; &quot;example&quot;, &quot;interactionType&quot; =&gt; &quot;example&quot;, &quot;startDateTime&quot; =&gt; &quot;example&quot;, &quot;subject&quot; =&gt; &quot;example&quot;, &quot;url&quot; =&gt; &quot;example&quot;]);
+$updated = $client-&gt;Interaction()-&gt;update([&quot;id&quot; =&gt; &quot;example_id&quot;, &quot;agentId&quot; =&gt; &quot;example&quot;, &quot;blockedDateTime&quot; =&gt; &quot;example&quot;]);
+</code></pre>
+<h3 id="python">Python</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/py.html#set-up-the-client">Python setup</a>, then call the operations:</p>
+<pre><code class="language-py">interaction = client.Interaction().load({&quot;id&quot;: &quot;example_id&quot;})
+created = client.Interaction().create({ &quot;externalReference&quot;: &quot;example&quot;, &quot;interactionType&quot;: &quot;example&quot;, &quot;startDateTime&quot;: &quot;example&quot;, &quot;subject&quot;: &quot;example&quot;, &quot;url&quot;: &quot;example&quot; })
+updated = client.Interaction().update({&quot;id&quot;: &quot;example_id&quot;, &quot;agentId&quot;: &quot;example&quot;, &quot;blockedDateTime&quot;: &quot;example&quot;})
+</code></pre>
+<h3 id="ruby">Ruby</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/rb.html#set-up-the-client">Ruby setup</a>, then call the operations:</p>
+<pre><code class="language-rb">interaction = client.Interaction.load({ &quot;id&quot; =&gt; &quot;example_id&quot; })
+created = client.Interaction.create({ &quot;externalReference&quot; =&gt; &quot;example&quot;, &quot;interactionType&quot; =&gt; &quot;example&quot;, &quot;startDateTime&quot; =&gt; &quot;example&quot;, &quot;subject&quot; =&gt; &quot;example&quot;, &quot;url&quot; =&gt; &quot;example&quot; })
+updated = client.Interaction.update({ &quot;id&quot; =&gt; &quot;example_id&quot;, &quot;agentId&quot; =&gt; &quot;example&quot;, &quot;blockedDateTime&quot; =&gt; &quot;example&quot; })
+</code></pre>
+<h3 id="typescript">TypeScript</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/ts.html#set-up-the-client">TypeScript setup</a>, then call the operations:</p>
+<pre><code class="language-ts">const interaction = await client.Interaction().load({ id: &quot;example_id&quot; })
+const created = await client.Interaction().create({ externalReference: &quot;example&quot;, interactionType: &quot;example&quot;, startDateTime: &quot;example&quot;, subject: &quot;example&quot;, url: &quot;example&quot; })
+const updated = await client.Interaction().update({ id: &quot;example_id&quot;, agentId: &quot;example&quot;, blockedDateTime: &quot;example&quot; })
+</code></pre>
+<h2 id="fields">Fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Agent that handled the interaction.</td>
+</tr>
+<tr>
+<td><code>blockedDateTime</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Time at which an interaction entered a blocked or snoozed state.</td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Client Id</td>
+</tr>
+<tr>
+<td><code>contactId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Contact Id</td>
+</tr>
+<tr>
+<td><code>contentCleaned</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Content Cleaned</td>
+</tr>
+<tr>
+<td><code>contentPlain</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Content Plain</td>
+</tr>
+<tr>
+<td><code>endDateTime</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Time at which the interaction ended.</td>
+</tr>
+<tr>
+<td><code>enterQueueDateTime</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Time at which the interaction entered the queue.</td>
+</tr>
+<tr>
+<td><code>exitQueueDateTime</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Time at which the interaction exited the queue, and was routed to an agent or abandoned.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>JSON object containing enough information to match the interaction with the external system it is coming from.</td>
+</tr>
+<tr>
+<td><code>handleDateTime</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Time at which the agent/bot finished handling the interaction.</td>
+</tr>
+<tr>
+<td><code>interactionId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Interaction Id</td>
+</tr>
+<tr>
+<td><code>interactionMessages</code></td>
+<td><code>array</code></td>
+<td>No</td>
+<td>Messages sent on an interaction.</td>
+</tr>
+<tr>
+<td><code>interactionMetrics</code></td>
+<td><code>any</code></td>
+<td>No</td>
+<td>Metrics associated to an interaction.</td>
+</tr>
+<tr>
+<td><code>interactionState</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Interaction State</td>
+</tr>
+<tr>
+<td><code>interactionType</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Whether the interaction is a call, chat email...</td>
+</tr>
+<tr>
+<td><code>interactionVariableValues</code></td>
+<td><code>array</code></td>
+<td>No</td>
+<td>Values for interaction variables.</td>
+</tr>
+<tr>
+<td><code>languageIsoCode</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Language ISO code of the interaction.</td>
+</tr>
+<tr>
+<td><code>senderEmail</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email address of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>senderName</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>senderPhoneNumber</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Customer phone number</td>
+</tr>
+<tr>
+<td><code>senderReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Identifier of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>startDateTime</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Time at which the interaction started.</td>
+</tr>
+<tr>
+<td><code>subject</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email subject line or chat context.</td>
+</tr>
+<tr>
+<td><code>surveyedInteractionId</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>For Survey interactions, parent interaction that started this survey.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Tags associated to an interaction.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>URL from the external source.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="create">create</h2>
+<h3 id="post-interactions" class="operation" data-method="post"><code>POST</code> /interactions</h3>
+<p>Operation ID: <code>postInteraction</code>.</p>
+<h4 id="request-body">Request body</h4>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Agent that handled the interaction.</td>
+</tr>
+<tr>
+<td><code>blockedDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which an interaction entered a blocked or snoozed state.</td>
+</tr>
+<tr>
+<td><code>endDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the interaction ended.</td>
+</tr>
+<tr>
+<td><code>enterQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the interaction entered the queue.</td>
+</tr>
+<tr>
+<td><code>exitQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the interaction exited the queue, and was routed to an agent or abandoned.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>JSON object containing enough information to match the interaction with the external system it is coming from.</td>
+</tr>
+<tr>
+<td><code>handleDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the agent/bot finished handling the interaction.</td>
+</tr>
+<tr>
+<td><code>interactionMessages</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>Messages sent on an interaction.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Agent that sent the message.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].direction</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Direction of the message (Inbound/Outbound).</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].externalReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>External reference of the integration message.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].isBot</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Flag that indicates if the message was produced by a BOT.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].message</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Content of the message.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].messageType</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Type of message (Status/Standard).</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].order</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Order of the message, used in case multiple messages are sent at the same time</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].sendDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>Yes</td>
+<td>Time at which the message was send.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].tags</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Tags associated with an interaction message.</td>
+</tr>
+<tr>
+<td><code>interactionMetrics</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Metrics associated to an interaction.</td>
+</tr>
+<tr>
+<td><code>interactionType</code></td>
+<td><code>enum: chat, email, call, survey, messaging, social_media</code></td>
+<td>Yes</td>
+<td>Whether the interaction is a call, chat email...</td>
+</tr>
+<tr>
+<td><code>interactionVariableValues</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>Values for interaction variables.</td>
+</tr>
+<tr>
+<td><code>interactionVariableValues[].interactionVariableId</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td>The interaction variable owner of the interaction variable value.</td>
+</tr>
+<tr>
+<td><code>interactionVariableValues[].value</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Value to save</td>
+</tr>
+<tr>
+<td><code>languageIsoCode</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Language ISO code of the interaction.</td>
+</tr>
+<tr>
+<td><code>senderEmail</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email address of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>senderName</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>senderPhoneNumber</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Customer phone number</td>
+</tr>
+<tr>
+<td><code>senderReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Identifier of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>startDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>Yes</td>
+<td>Time at which the interaction started.</td>
+</tr>
+<tr>
+<td><code>subject</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Email subject line or chat context.</td>
+</tr>
+<tr>
+<td><code>surveyedInteractionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>For Survey interactions, parent interaction that started this survey.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Tags associated to an interaction.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>URL from the external source.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses">Responses</h4>
+<h5 id="201-successful-response" class="status" data-status="2xx">201: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>blockedDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contactId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contentCleaned</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contentPlain</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>endDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>enterQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>exitQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>handleDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionState</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionType</code></td>
+<td><code>enum: chat, email, call, survey, messaging, social_media</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>languageIsoCode</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderEmail</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderName</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>startDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>subject</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>surveyedInteractionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="load">load</h2>
+<h3 id="get-interactionsinteraction_id" class="operation" data-method="get"><code>GET</code> /interactions/{interaction_id}</h3>
+<p>Operation ID: <code>getInteraction</code>.</p>
+<h4 id="parameters">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>interaction_id</code></td>
+<td><code>path</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>ID of the interaction to retrieve.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-1">Responses</h4>
+<h5 id="200-successful-response" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>blockedDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contactId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contentCleaned</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contentPlain</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>endDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>enterQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>exitQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>handleDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionState</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionType</code></td>
+<td><code>enum: chat, email, call, survey, messaging, social_media</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>languageIsoCode</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderEmail</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderName</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>startDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>subject</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>surveyedInteractionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="update">update</h2>
+<h3 id="patch-interactionsinteraction_id" class="operation" data-method="patch"><code>PATCH</code> /interactions/{interaction_id}</h3>
+<p>Operation ID: <code>patchInteraction</code>.</p>
+<h4 id="parameters-1">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>interaction_id</code></td>
+<td><code>path</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>ID for the interaction to update.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="request-body-1">Request body</h4>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Agent that handled the interaction.</td>
+</tr>
+<tr>
+<td><code>blockedDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which an interaction entered a blocked or snoozed state.</td>
+</tr>
+<tr>
+<td><code>endDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the interaction ended.</td>
+</tr>
+<tr>
+<td><code>enterQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the interaction entered the queue.</td>
+</tr>
+<tr>
+<td><code>exitQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the interaction exited the queue, and was routed to an agent or abandoned.</td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>JSON object containing enough information to match the interaction with the external system it is coming from.</td>
+</tr>
+<tr>
+<td><code>handleDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the agent/bot finished handling the interaction.</td>
+</tr>
+<tr>
+<td><code>interactionMessages</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>Messages sent on an interaction.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Agent that sent the message.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].direction</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Direction of the message (Inbound/Outbound).</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].externalReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>External reference of the integration message.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].isBot</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Flag that indicates if the message was produced by a BOT.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].message</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Content of the message.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].messageType</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Type of message (Status/Standard).</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].order</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Order of the message, used in case multiple messages are sent at the same time</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].sendDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>Yes</td>
+<td>Time at which the message was send.</td>
+</tr>
+<tr>
+<td><code>interactionMessages[].tags</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Tags associated with an interaction message.</td>
+</tr>
+<tr>
+<td><code>interactionMetrics</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Metrics associated to an interaction.</td>
+</tr>
+<tr>
+<td><code>interactionType</code></td>
+<td><code>enum: chat, email, call, survey, messaging, social_media</code></td>
+<td>No</td>
+<td>Whether the interaction is a call, chat, email...</td>
+</tr>
+<tr>
+<td><code>interactionVariableValues</code></td>
+<td><code>array of object</code></td>
+<td>No</td>
+<td>Values for interaction variables.</td>
+</tr>
+<tr>
+<td><code>interactionVariableValues[].interactionVariableId</code></td>
+<td><code>string (uuid)</code></td>
+<td>Yes</td>
+<td>The interaction variable owner of the interaction variable value.</td>
+</tr>
+<tr>
+<td><code>interactionVariableValues[].value</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Value to save</td>
+</tr>
+<tr>
+<td><code>languageIsoCode</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Language ISO code of the interaction.</td>
+</tr>
+<tr>
+<td><code>senderEmail</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email address of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>senderName</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>senderPhoneNumber</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Customer phone number</td>
+</tr>
+<tr>
+<td><code>senderReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Identifier of the customer that submitted the interaction.</td>
+</tr>
+<tr>
+<td><code>startDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Time at which the interaction started.</td>
+</tr>
+<tr>
+<td><code>subject</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Email subject line or chat context.</td>
+</tr>
+<tr>
+<td><code>surveyedInteractionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>For Survey interactions, parent interaction that started this survey.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>object</code></td>
+<td>No</td>
+<td>Tags associated to an interaction.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>URL from the external source.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses-2">Responses</h4>
+<h5 id="200-successful-response-1" class="status" data-status="2xx">200: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>blockedDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contactId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contentCleaned</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contentPlain</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>endDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>enterQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>exitQueueDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>externalReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>handleDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionState</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>interactionType</code></td>
+<td><code>enum: chat, email, call, survey, messaging, social_media</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>languageIsoCode</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderEmail</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderName</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>senderReference</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>startDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>subject</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>surveyedInteractionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</main></div>
+<script src="../assets/search.js" defer></script></body></html>

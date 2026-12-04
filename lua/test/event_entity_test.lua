@@ -95,6 +95,7 @@ function event_basic_setup(extra)
     ["EDGETIER_TEST_EVENT_ENTID"] = idmap,
     ["EDGETIER_TEST_LIVE"] = "FALSE",
     ["EDGETIER_TEST_EXPLAIN"] = "FALSE",
+    ["EDGETIER_APIKEY"] = "",
   })
 
   local idmap_resolved = helpers.to_map(
@@ -109,6 +110,7 @@ function event_basic_setup(extra)
       -- test.client.options adds to the live client, it does not redirect it.
       runner.live_client_options(),
       {
+        apikey = env["EDGETIER_APIKEY"],
       },
       extra or {},
     })

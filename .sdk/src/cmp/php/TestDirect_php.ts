@@ -21,6 +21,7 @@ import {
   pointIsGraphql,
   graphqlDirectSkip,
   liveExampleIds,
+  directPoint,
   liveQueryExamples,
   liveEntity,
   liveDirectGetOnly, liveExcludedLines, liveExcludedSummary, LIVE_GETONLY_ENV,
@@ -135,7 +136,7 @@ const TestDirect = cmp(function TestDirect(props: any) {
   const loadOp = entity.op?.load
   const listOp = entity.op?.list
 
-  const loadPoint = loadOp?.points?.[0]
+  const loadPoint = directPoint(entity, 'load')
   const loadPath = loadPoint ? normalizePathParams(pointParts(loadPoint), loadPoint?.g?.params || [], loadPoint?.r?.param) + pointSlash(loadPoint) : ''
   const allLoadParams = loadPoint?.g?.params || []
   // Some upstream OpenAPI specs declare a parameter as `in: path` even when
@@ -155,7 +156,7 @@ const TestDirect = cmp(function TestDirect(props: any) {
   const loadParams = allLoadParams.filter((p: any) =>
     _renamedPlaceholders.has(p.n) || _renamedPlaceholders.has(p.or))
 
-  const listPoint = listOp?.points?.[0]
+  const listPoint = directPoint(entity, 'list')
   const listPath = listPoint ? normalizePathParams(pointParts(listPoint), listPoint?.g?.params || [], listPoint?.r?.param) + pointSlash(listPoint) : ''
   const listParams = listPoint?.g?.params || []
 
@@ -259,6 +260,7 @@ ${listLiveQueryLines ? '        if ($setup["live"]) {\n' + listLiveQueryLines + 
             $this->assertEquals(200, Helpers::to_int($result["status"]));
             $this->assertIsArray($result["data"]);
             $this->assertCount(2, $result["data"]);
+            $this->assertSame($setup["body"], $result["text"]);
             $this->assertCount(1, $setup["calls"]);
         }
     }
@@ -370,6 +372,7 @@ ${loadLiveQueryLines ? loadLiveQueryLines + '\n' : ''}`)
             if (is_array($result["data"]) && isset($result["data"]["id"])) {
                 $this->assertEquals("direct01", $result["data"]["id"]);
             }
+            $this->assertSame($setup["body"], $result["text"]);
             $this->assertCount(1, $setup["calls"]);
         }
     }
@@ -411,7 +414,10 @@ ${0 === exampleIds.length ? '' : `        // A path parameter's example stands i
         ];
     }
 
-    $mock_fetch = function ($url, $init) use ($calls, $mockres) {
+    $mockres = $mockres ?? ["id" => "direct01"];
+    $body = json_encode($mockres);
+
+    $mock_fetch = function ($url, $init) use ($calls, $mockres, $body) {
         $calls[] = ["url" => $url, "init" => $init];
         return [
             [
@@ -419,12 +425,9 @@ ${0 === exampleIds.length ? '' : `        // A path parameter's example stands i
                 "statusText" => "OK",
                 "headers" => [],
                 "json" => function () use ($mockres) {
-                    if ($mockres !== null) {
-                        return $mockres;
-                    }
-                    return ["id" => "direct01"];
+                    return $mockres;
                 },
-                "body" => "mock",
+                "body" => $body,
             ],
             null,
         ];
@@ -442,6 +445,7 @@ ${0 === exampleIds.length ? '' : `        // A path parameter's example stands i
         "calls" => $calls,
         "live" => false,
         "idmap" => [],
+        "body" => $body,
     ];
 }
 `)

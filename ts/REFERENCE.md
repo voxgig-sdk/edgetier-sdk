@@ -18,6 +18,7 @@ Create a new SDK client instance.
 | Name | Type | Description |
 | --- | --- | --- |
 | `options` | `object` | SDK configuration options. |
+| `options.apikey` | `string` | API key for authentication. |
 | `options.base` | `string` | Base URL of the API server. |
 | `options.prefix` | `string` | URL path prefix prepended to all requests. |
 | `options.suffix` | `string` | URL path suffix appended to all requests. |
@@ -25,6 +26,7 @@ Create a new SDK client instance.
 | `options.feature` | `object` | Feature activation flags. |
 | `options.extend` | `Feature[]` | Additional feature instances to load. |
 | `options.system` | `object` | System overrides, such as a custom fetch function. |
+| `options.tls` | `object` | Trust for the transport's TLS: `fingerprint`, the server certificate's SHA-256, bare or colon-paired, or `ca`, a PEM trusted as the authority. Verification stays on. |
 
 
 ### Static Methods
@@ -57,7 +59,7 @@ Create a new `Agent` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `AgentEntity` instance.
 
@@ -69,7 +71,7 @@ Create a new `Contact` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `ContactEntity` instance.
 
@@ -81,7 +83,7 @@ Create a new `Event` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `EventEntity` instance.
 
@@ -93,7 +95,7 @@ Create a new `EventWebhook` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `EventWebhookEntity` instance.
 
@@ -105,7 +107,7 @@ Create a new `EventWebhookSecret` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `EventWebhookSecretEntity` instance.
 
@@ -117,7 +119,7 @@ Create a new `Interaction` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `InteractionEntity` instance.
 
@@ -129,7 +131,7 @@ Create a new `InteractionVariable` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `InteractionVariableEntity` instance.
 
@@ -141,7 +143,7 @@ Create a new `Recording` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `RecordingEntity` instance.
 
@@ -153,7 +155,7 @@ Create a new `RecordingUrl` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `RecordingUrlEntity` instance.
 
@@ -165,7 +167,7 @@ Create a new `Tag` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `TagEntity` instance.
 
@@ -177,7 +179,7 @@ Create a new `TagGroup` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `TagGroupEntity` instance.
 
@@ -189,7 +191,7 @@ Create a new `Token` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `data` | `object` | Entity option `active`; any other member starts the entity's match, such as a parent path parameter. |
 
 **Returns:** `TokenEntity` instance.
 
@@ -222,7 +224,7 @@ Make a direct HTTP request to any API endpoint.
 | `fetchargs.ctrl` | `object` | Control options (e.g. `{ explain: true }`). |
 | `fetchargs.ctrl.signal` | `AbortSignal` | Aborts the request in flight: `ok` is then `false` and `err.code` is `request_aborted`. |
 
-**Returns:** `Promise<{ ok, status, headers, data }>`. On a failure
+**Returns:** `Promise<{ ok, status, headers, data, text }>`. On a failure
 `ok` is `false` and `err` holds the error.
 
 #### `prepare(fetchargs?: object)`
@@ -251,6 +253,8 @@ as `callopts.signal`, and ends when it aborts.
 ---
 
 ## AgentEntity
+
+A contact-centre agent: list agents by email or external reference, add one, read one, or change one.
 
 ```ts
 const agent = client.Agent()
@@ -359,6 +363,8 @@ Return a copy of the entity options.
 
 ## ContactEntity
 
+The customer an interaction was with: read one by its id.
+
 ```ts
 const contact = client.Contact()
 ```
@@ -414,6 +420,8 @@ Return a copy of the entity options.
 
 ## EventEntity
 
+One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.
+
 ```ts
 const event = client.Event()
 ```
@@ -458,6 +466,8 @@ Return a copy of the entity options.
 ---
 
 ## EventWebhookEntity
+
+An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
 
 ```ts
 const event_webhook = client.EventWebhook()
@@ -556,6 +566,8 @@ Return a copy of the entity options.
 
 ## EventWebhookSecretEntity
 
+A webhook's signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.
+
 ```ts
 const event_webhook_secret = client.EventWebhookSecret()
 ```
@@ -629,6 +641,8 @@ Return a copy of the entity options.
 ---
 
 ## InteractionEntity
+
+One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.
 
 ```ts
 const interaction = client.Interaction()
@@ -763,6 +777,8 @@ Return a copy of the entity options.
 
 ## InteractionVariableEntity
 
+A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.
+
 ```ts
 const interaction_variable = client.InteractionVariable()
 ```
@@ -824,6 +840,8 @@ Return a copy of the entity options.
 
 ## RecordingEntity
 
+A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.
+
 ```ts
 const recording = client.Recording()
 ```
@@ -883,6 +901,8 @@ Return a copy of the entity options.
 
 ## RecordingUrlEntity
 
+A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.
+
 ```ts
 const recording_url = client.RecordingUrl()
 ```
@@ -939,6 +959,8 @@ Return a copy of the entity options.
 ---
 
 ## TagEntity
+
+A label in a tag group, applied to interactions and agents: list them by group or type, or read one.
 
 ```ts
 const tag = client.Tag()
@@ -1000,6 +1022,8 @@ Return a copy of the entity options.
 ---
 
 ## TagGroupEntity
+
+A group of tags, such as Market or Brand: list them by type, or read one.
 
 ```ts
 const tag_group = client.TagGroup()
@@ -1068,6 +1092,8 @@ Return a copy of the entity options.
 ---
 
 ## TokenEntity
+
+Exchanges an API client ID and secret for a bearer token.
 
 ```ts
 const token = client.Token()
@@ -1258,6 +1284,7 @@ Metrics.
 | Option | Type |
 |---|---|
 | `now` | function |
+| `sink` | function |
 
 These take no default: the feature behaves one way when you supply them and
 another when you do not.
@@ -1286,6 +1313,7 @@ Paging.
 | `cursorParam` | `'cursor'` |
 | `firstVar` | `'first'` |
 | `limitParam` | `'limit'` |
+| `next` | `'auto'` |
 | `pageParam` | `'page'` |
 | `startPage` | `1` |
 
@@ -1317,11 +1345,11 @@ Rate limiting.
 | Option | Default |
 |---|---|
 | `active` | `false` |
-| `burst` | `5` |
 | `rate` | `5` |
 
 | Option | Type |
 |---|---|
+| `burst` | number |
 | `now` | function |
 | `sleep` | function |
 
@@ -1383,7 +1411,7 @@ Secrets.
 |---|---|
 | `active` | `false` |
 | `cache` | `true` |
-| `exchange` | `{active: false, method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, statuses: [401]}` |
+| `exchange` | `{active: false, clientid: '', clientsecret: '', grant: 'refresh_token', method: 'POST', path: 'auth/token', redirect: 'refuse', refresh: '', request: 'refresh_token', response: 'access_token', retries: 1, scope: '', statuses: [401], url: ''}` |
 | `name` | `'apikey'` |
 | `providers` | `[]` |
 

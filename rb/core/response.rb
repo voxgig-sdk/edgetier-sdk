@@ -7,16 +7,16 @@ class EdgetierResponse
 
   def initialize(resmap = {})
     resmap ||= {}
-    s = VoxgigStruct.getprop(resmap, "status")
+    s = EdgetierStruct.getprop(resmap, "status")
     @status = s.is_a?(Numeric) ? s.to_i : -1
-    st = VoxgigStruct.getprop(resmap, "statusText")
+    st = EdgetierStruct.getprop(resmap, "statusText")
     @status_text = st.is_a?(String) ? st : ""
-    @headers = VoxgigStruct.getprop(resmap, "headers")
-    jf = VoxgigStruct.getprop(resmap, "json")
+    @headers = EdgetierStruct.getprop(resmap, "headers")
+    jf = EdgetierStruct.getprop(resmap, "json")
     @json_func = jf.is_a?(Proc) ? jf : nil
-    @body = VoxgigStruct.getprop(resmap, "body")
-    @err = VoxgigStruct.getprop(resmap, "err")
+    @body = EdgetierStruct.getprop(resmap, "body")
+    @err = EdgetierStruct.getprop(resmap, "err")
     # Set by a transport that could not read a non-blank body as JSON.
-    @unreadable = true == VoxgigStruct.getprop(resmap, "unreadable")
+    @unreadable = true == EdgetierStruct.getprop(resmap, "unreadable")
   end
 end

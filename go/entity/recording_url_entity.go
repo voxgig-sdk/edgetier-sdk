@@ -20,9 +20,18 @@ type RecordingUrlEntity struct {
 	deleted bool
 }
 
-func NewRecordingUrlEntity(client *core.EdgetierSDK, entopts map[string]any) *RecordingUrlEntity {
-	if entopts == nil {
-		entopts = map[string]any{}
+// `active` is the one entity option; any other member of the accessor's
+// argument starts the match, so `client.Moon(map[string]any{"planet_id": ...})`
+// names the parent.
+func NewRecordingUrlEntity(client *core.EdgetierSDK, entarg map[string]any) *RecordingUrlEntity {
+	entopts := map[string]any{}
+	match := map[string]any{}
+	for k, v := range entarg {
+		if k == "active" {
+			entopts[k] = v
+		} else {
+			match[k] = v
+		}
 	}
 	if _, ok := entopts["active"]; !ok {
 		entopts["active"] = true
@@ -38,7 +47,10 @@ func NewRecordingUrlEntity(client *core.EdgetierSDK, entopts map[string]any) *Re
 		utility: client.GetUtility(),
 		entopts: entopts,
 		data:    map[string]any{},
-		match:   map[string]any{},
+		match:   match,
+	}
+	if cloned := core.ToMapAny(vs.Clone(match)); cloned != nil {
+		e.match = cloned
 	}
 
 	e.entctx = e.utility.MakeContext(map[string]any{
@@ -94,6 +106,7 @@ func (e *RecordingUrlEntity) Make() core.Entity {
 	}
 	return NewRecordingUrlEntity(e.client, opts)
 }
+
 
 func (e *RecordingUrlEntity) Data(args ...any) any {
 	if len(args) > 0 && args[0] != nil {
@@ -210,11 +223,18 @@ func (e *RecordingUrlEntity) Stream(action string, args map[string]any, callopts
 	go func() {
 		defer close(out)
 
+		predone := false
+
 		// A panicking hook or stream function leaves through MakeError, as
 		// runOp's does. A goroutine the stream function starts is out of reach.
 		defer func() {
 			if r := recover(); r != nil {
 				sendData(e.recovered(ctx, r))
+			}
+			if !predone {
+				if herr := e.lateDone(ctx); herr != nil {
+					send(core.StreamItem{Err: herr})
+				}
 			}
 		}()
 
@@ -223,6 +243,9 @@ func (e *RecordingUrlEntity) Stream(action string, args map[string]any, callopts
 			sendData(utility.MakeError(ctx, err))
 			return
 		}
+
+		predone = true
+		utility.FeatureHook(ctx, "PreDone")
 
 		// Inbound: prefer the streaming feature's incremental iterator; else
 		// fall back to the materialised items so Stream always yields.
@@ -243,7 +266,7 @@ func (e *RecordingUrlEntity) Stream(action string, args map[string]any, callopts
 	return out
 }
 
-// The steps an operation runs, with their hooks; the first that fails hands
+// The steps before PreDone, with their hooks; the first that fails hands
 // back its error.
 func (e *RecordingUrlEntity) streamSteps(ctx *core.Context) error {
 	utility := e.utility
@@ -283,7 +306,6 @@ func (e *RecordingUrlEntity) streamSteps(ctx *core.Context) error {
 		return err
 	}
 
-	utility.FeatureHook(ctx, "PreDone")
 	return nil
 }
 
@@ -351,9 +373,17 @@ func (e *RecordingUrlEntity) Remove(_ map[string]any, _ map[string]any) (any, er
 func (e *RecordingUrlEntity) runOp(ctx *core.Context, postDone func()) (out any, err error) {
 	utility := e.utility
 
+	predone := false
+
 	defer func() {
 		if r := recover(); r != nil {
 			out, err = e.recovered(ctx, r)
+		}
+		// A refusal, a failed step or a panic left before PreDone.
+		if !predone {
+			if herr := e.lateDone(ctx); herr != nil {
+				out, err = nil, herr
+			}
 		}
 	}()
 
@@ -392,6 +422,7 @@ func (e *RecordingUrlEntity) runOp(ctx *core.Context, postDone func()) (out any,
 		return utility.MakeError(ctx, err)
 	}
 
+	predone = true
 	utility.FeatureHook(ctx, "PreDone")
 	postDone()
 
@@ -413,6 +444,28 @@ func (e *RecordingUrlEntity) runOp(ctx *core.Context, postDone func()) (out any,
 	}
 
 	return out, nil
+}
+
+// PreDone on an exit that left before it. What the hook panics with leaves
+// cleaned, in place of the error already on its way out; nil under
+// `throw: false`.
+func (e *RecordingUrlEntity) lateDone(ctx *core.Context) (herr error) {
+	defer func() {
+		if r := recover(); r != nil {
+			var ok bool
+			if herr, ok = r.(error); !ok {
+				herr = fmt.Errorf("%v", r)
+			}
+			if cerr, ok := e.utility.Clean(ctx, herr).(error); ok {
+				herr = cerr
+			}
+			if ctx.Ctrl.Throw != nil && !*ctx.Ctrl.Throw {
+				herr = nil
+			}
+		}
+	}()
+	e.utility.FeatureHook(ctx, "PreDone")
+	return nil
 }
 
 // A hook, fetcher or parser that panics never reached MakeError, and its

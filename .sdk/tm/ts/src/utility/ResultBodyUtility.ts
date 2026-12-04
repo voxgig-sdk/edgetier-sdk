@@ -21,10 +21,17 @@ async function resultBody(ctx: Context) {
   const result = ctx.result
 
   if (result) {
+    const raw = ctx.utility.codec?.raw
+    if (null != response && 'raw' === ctx.point?.response?.kind && 'function' === typeof raw &&
+      null == result.err && null == response.err && result.status < 400) {
+      await raw(ctx)
+      return result
+    }
     if (response && response.json && null != response.body) {
       try {
         const json = await response.json()
         result.body = json
+        result.text = await bodyText(response)
       }
       catch (err: any) {
         if ('SyntaxError' !== err?.name) {
@@ -34,15 +41,40 @@ async function resultBody(ctx: Context) {
           result.err = result.err ?? bodyReadError(ctx, result, err)
           return result
         }
+        result.text = await bodyText(response)
         result.err = unreadableBody(ctx, {
           status: result.status, headers: result.headers, text: err.text,
           sent: ctx.spec?.headers, failed: result.err,
         })
       }
     }
+    if (null != response && noBody(result.status, response.headers)) {
+      result.text = ''
+    }
   }
 
   return result
+}
+
+
+// A response that has no body: a 204, a 304, or a zero content-length.
+function noBody(status: any, headers: any): boolean {
+  return 204 === status || 304 === status || '0' === headerValue(headers, 'content-length')
+}
+
+
+// The text the body was parsed from, which the response read once.
+async function bodyText(response: any): Promise<string | undefined> {
+  if ('function' !== typeof response.text) {
+    return undefined
+  }
+  try {
+    const text = await response.text()
+    return 'string' === typeof text ? text : undefined
+  }
+  catch (_e) {
+    return undefined
+  }
 }
 
 
@@ -91,6 +123,7 @@ function preview(ctx: Context, text: any): string {
 
 
 export {
+  noBody,
   resultBody,
   unreadableBody,
 }

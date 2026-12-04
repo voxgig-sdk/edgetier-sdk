@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MetricsFeature = void 0;
 const BaseFeature_1 = require("../base/BaseFeature");
+const OpKeyUtility_1 = require("../../utility/OpKeyUtility");
 class MetricsFeature extends BaseFeature_1.BaseFeature {
     version = '0.0.1';
     name = 'metrics';
@@ -18,7 +19,7 @@ class MetricsFeature extends BaseFeature_1.BaseFeature {
         if (null == client._metrics) {
             client._metrics = {
                 total: { count: 0, ok: 0, err: 0, totalMs: 0, maxMs: 0 },
-                ops: {},
+                ops: Object.create(null),
             };
         }
     }
@@ -45,13 +46,20 @@ class MetricsFeature extends BaseFeature_1.BaseFeature {
         this._starts.delete(ctx);
         const client = this._client;
         const m = client._metrics;
-        const key = ((ctx.op && ctx.op.entity) || '_') + '.' + ((ctx.op && ctx.op.name) || '_');
+        const key = (0, OpKeyUtility_1.opFileKey)(ctx);
         let op = m.ops[key];
         if (null == op) {
             op = m.ops[key] = { count: 0, ok: 0, err: 0, totalMs: 0, maxMs: 0 };
         }
         this._bump(m.total, ok, dur);
         this._bump(op, ok, dur);
+        const sink = this._options.sink;
+        if ('function' === typeof sink) {
+            try {
+                sink(ctx.utility.clean(ctx, m));
+            }
+            catch (_e) { }
+        }
     }
     _bump(bucket, ok, dur) {
         bucket.count++;

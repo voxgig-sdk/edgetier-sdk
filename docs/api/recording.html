@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recording | EdgeTier API</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header class="site-header"><a class="site-title" href="../index.html">EdgeTier API<span>SDK documentation</span></a><div class="site-links"><a class="repo-link" href="https://github.com/voxgig-sdk/edgetier-sdk">voxgig-sdk/edgetier-sdk</a></div></header>
+<div class="site-notice" role="note"></div>
+<div class="shell"><nav class="site-nav" aria-label="Documentation"><div class="search"><label for="search">Search documentation</label><input id="search" type="search" data-base="../" placeholder="Find a guide or reference"><div id="results" aria-live="polite"></div></div><details><summary>Overview</summary><a href="../index.html">EdgeTier API</a></details>
+<details open><summary>API</summary><a href="../api/index.html">API overview</a>
+<a href="../api/agent.html">Agent</a>
+<a href="../api/contact.html">Contact</a>
+<a href="../api/event.html">Event</a>
+<a href="../api/event_webhook.html">EventWebhook</a>
+<a href="../api/event_webhook_secret.html">EventWebhookSecret</a>
+<a href="../api/interaction.html">Interaction</a>
+<a href="../api/interaction_variable.html">InteractionVariable</a>
+<a aria-current="page" href="../api/recording.html">Recording</a><div class="nav-sections"><a class="nav-section" href="#post-interactionsinteraction_idrecordings">POST /interactions/{interaction_id}/recordings</a></div>
+<a href="../api/recording_url.html">RecordingUrl</a>
+<a href="../api/tag.html">Tag</a>
+<a href="../api/tag_group.html">TagGroup</a>
+<a href="../api/token.html">Token</a></details>
+<details><summary>Guides</summary><a href="../guides/authentication.html">Authentication</a>
+<a href="../guides/first-call.html">Make your first API call</a>
+<a href="../guides/errors.html">Handle errors</a>
+<a href="../guides/concepts.html">Entities, SDKs, and tools</a></details>
+<details><summary>SDKs</summary><a href="../sdks/go.html">Go</a>
+<a href="../sdks/lua.html">Lua</a>
+<a href="../sdks/php.html">PHP</a>
+<a href="../sdks/postman.html">Postman collections</a>
+<a href="../sdks/py.html">Python</a>
+<a href="../sdks/rb.html">Ruby</a>
+<a href="../sdks/ts.html">TypeScript</a></details>
+<details><summary>Tools</summary><a href="../tools/go-cli.html">Go CLI</a>
+<a href="../tools/go-mcp.html">Go MCP server</a></details>
+<details><summary>Features</summary><a href="../features/debug.html">Debug capture</a>
+<a href="../features/idempotency.html">Idempotency</a>
+<a href="../features/metrics.html">Metrics</a>
+<a href="../features/paging.html">Paging</a>
+<a href="../features/ratelimit.html">Rate limiting</a>
+<a href="../features/retry.html">Retry</a>
+<a href="../features/secrets.html">Secrets</a>
+<a href="../features/test.html">Test transport</a>
+<a href="../features/timeout.html">Timeout</a></details></nav><main id="content"><div class="page-context"><span class="section-dot" aria-hidden="true"></span>API</div><h1 id="recording">Recording</h1>
+<p>A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.</p>
+<h2 id="operations">Operations</h2>
+<p>Every route this entity exposes. Each route links to its own reference on this page.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Route</th>
+<th>SDK operation</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><a href="#post-interactionsinteraction_idrecordings"><code>/interactions/{interaction_id}/recordings</code></a></td>
+<td><code>create</code></td>
+<td>Successful Response</td>
+</tr>
+</tbody>
+</table>
+<h2 id="examples">Examples</h2>
+<p>One example per SDK, generated from the API model. The argument names are the parameters and fields of this entity, and the values are placeholders. The examples are not compiled or executed.</p>
+<h3 id="go">Go</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/go.html#set-up-the-client">Go setup</a>, then call the operations:</p>
+<pre><code class="language-go">created, err := client.Recording(nil).Create(map[string]any{&quot;interaction_id&quot;: &quot;example&quot;, &quot;fileName&quot;: &quot;example&quot;, &quot;preferDualChannel&quot;: true}, nil)
+if err != nil {
+    panic(err)
+}
+fmt.Println(created)
+</code></pre>
+<h3 id="lua">Lua</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/lua.html#set-up-the-client">Lua setup</a>, then call the operations:</p>
+<pre><code class="language-lua">local created, err = client:Recording():create({ interaction_id = &quot;example&quot;, fileName = &quot;example&quot;, preferDualChannel = true })
+</code></pre>
+<h3 id="php">PHP</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/php.html#set-up-the-client">PHP setup</a>, then call the operations:</p>
+<pre><code class="language-php">$created = $client-&gt;Recording()-&gt;create([&quot;interaction_id&quot; =&gt; &quot;example&quot;, &quot;fileName&quot; =&gt; &quot;example&quot;, &quot;preferDualChannel&quot; =&gt; true]);
+</code></pre>
+<h3 id="python">Python</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/py.html#set-up-the-client">Python setup</a>, then call the operations:</p>
+<pre><code class="language-py">created = client.Recording().create({ &quot;interaction_id&quot;: &quot;example&quot;, &quot;fileName&quot;: &quot;example&quot;, &quot;preferDualChannel&quot;: True })
+</code></pre>
+<h3 id="ruby">Ruby</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/rb.html#set-up-the-client">Ruby setup</a>, then call the operations:</p>
+<pre><code class="language-rb">created = client.Recording.create({ &quot;interaction_id&quot; =&gt; &quot;example&quot;, &quot;fileName&quot; =&gt; &quot;example&quot;, &quot;preferDualChannel&quot; =&gt; true })
+</code></pre>
+<h3 id="typescript">TypeScript</h3>
+<p>Construct <code>client</code> as shown in the <a href="../sdks/ts.html#set-up-the-client">TypeScript setup</a>, then call the operations:</p>
+<pre><code class="language-ts">const created = await client.Recording().create({ interaction_id: &quot;example&quot;, fileName: &quot;example&quot;, preferDualChannel: true })
+</code></pre>
+<h2 id="fields">Fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentChannel</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Channel number for agent audio in dual channel recordings.</td>
+</tr>
+<tr>
+<td><code>fileName</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Name of file on S3.</td>
+</tr>
+<tr>
+<td><code>languageLocale</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Optional language/locale.</td>
+</tr>
+<tr>
+<td><code>postTranscriptionSpeakerCorrection</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether to apply post-transcription speaker correction, that is</td>
+</tr>
+<tr>
+<td><code>preferDualChannel</code></td>
+<td><code>boolean</code></td>
+<td>Yes</td>
+<td>Try to transcribe as a dual channel call, if supported for the given language.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Region for transcription processing, for example</td>
+</tr>
+</tbody>
+</table>
+<h2 id="create">create</h2>
+<h3 id="post-interactionsinteraction_idrecordings" class="operation" data-method="post"><code>POST</code> /interactions/{interaction_id}/recordings</h3>
+<p>Operation ID: <code>postInteractionRecording</code>.</p>
+<h4 id="parameters">Parameters</h4>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>interaction_id</code></td>
+<td><code>path</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>The ID of the interaction to add a recording to.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="request-body">Request body</h4>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentChannel</code></td>
+<td><code>integer</code></td>
+<td>No</td>
+<td>Channel number for agent audio in dual channel recordings.</td>
+</tr>
+<tr>
+<td><code>fileName</code></td>
+<td><code>string</code></td>
+<td>Yes</td>
+<td>Name of file on S3. Returned from POST /interactions/{<code>interaction_id</code>}/recordings/urls</td>
+</tr>
+<tr>
+<td><code>languageLocale</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Optional language/locale. If not provided, the language of the interaction will be used. This can be used for more accurate language for example 'en-GB' rather than just 'en'.</td>
+</tr>
+<tr>
+<td><code>postTranscriptionSpeakerCorrection</code></td>
+<td><code>boolean</code></td>
+<td>No</td>
+<td>Whether to apply post-transcription speaker correction, that is detect who is speaking using an LLM.</td>
+</tr>
+<tr>
+<td><code>preferDualChannel</code></td>
+<td><code>boolean</code></td>
+<td>Yes</td>
+<td>Try to transcribe as a dual channel call, if supported for the given language.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Region for transcription processing, for example &quot;eu&quot;, &quot;us&quot;.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="responses">Responses</h4>
+<h5 id="201-successful-response" class="status" data-status="2xx">201: Successful Response</h5>
+<p><code>application/json</code></p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clientId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td></td>
+</tr>
+<tr>
+<td><code>fileName</code></td>
+<td><code>string</code></td>
+<td>No</td>
+<td>Name of the recording file on S3.</td>
+</tr>
+<tr>
+<td><code>interactionId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>ID of the interaction this recording belongs to.</td>
+</tr>
+<tr>
+<td><code>interactionStartDateTime</code></td>
+<td><code>string (date-time)</code></td>
+<td>No</td>
+<td>Start date and time of the interaction.</td>
+</tr>
+<tr>
+<td><code>recordingId</code></td>
+<td><code>string (uuid)</code></td>
+<td>No</td>
+<td>Unique identifier for the recording.</td>
+</tr>
+</tbody>
+</table>
+<h5 id="409-a-recording-for-this-interaction-already-exists" class="status" data-status="4xx">409: A recording for this interaction already exists</h5>
+</main></div>
+<script src="../assets/search.js" defer></script></body></html>

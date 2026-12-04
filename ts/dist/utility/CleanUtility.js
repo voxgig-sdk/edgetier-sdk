@@ -41,7 +41,7 @@ function count(val, dflt) {
 // A context without options (makeError accepts a bare one) still masks by
 // the schema defaults.
 function cleanConfig(ctx) {
-    const derived = ctx?.options?.__derived__?.clean;
+    const derived = ctx?.cleancfg;
     if (null != derived) {
         return derived;
     }
@@ -133,16 +133,26 @@ function binaryBodies(ctx, cfg) {
     const bodies = [];
     const body = ctx?.point?.body;
     if ('raw' === body?.kind && true === body.binary) {
+        const raw = ctx.sources?.[MediaUtility_1.RAW_BODY] ?? ctx.reqdata?.[MediaUtility_1.RAW_BODY];
         bodies.push({
-            live: [ctx.spec?.body, ctx.reqdata?.[MediaUtility_1.RAW_BODY]].filter(known),
+            live: [ctx.spec?.body, raw, raw?.data].filter(known),
             type: 'string' === typeof body.media ? body.media : undefined,
+            sized: true,
+        });
+    }
+    // An encoded multipart body, and a form body that carries a file.
+    const files = Array.isArray(body?.fields) && body.fields.some((f) => true === f?.binary);
+    if ('multipart' === body?.kind || ('form' === body?.kind && files)) {
+        bodies.push({
+            live: [ctx.spec?.body].filter(known),
+            type: (0, MediaUtility_1.headerValue)(ctx.spec?.headers, 'content-type') || undefined,
             sized: true,
         });
     }
     const response = ctx?.response;
     const type = (0, MediaUtility_1.headerValue)(response?.headers, 'content-type');
     if (null != response && (0, MediaUtility_1.isBinaryResponse)(ctx.point, type)) {
-        bodies.push({ live: [response.body].filter(known), type: '' === type ? undefined : type, sized: false });
+        bodies.push({ live: [response.body, ctx.result?.text].filter(known), type: '' === type ? undefined : type, sized: false });
     }
     return bodies.filter((bin) => 0 < bin.live.length);
 }

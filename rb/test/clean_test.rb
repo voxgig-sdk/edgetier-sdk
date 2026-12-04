@@ -16,7 +16,7 @@ require_relative "../Edgetier_sdk"
 class EdgetierCleanTest < Minitest::Test
   # Generated: the credential's wire placement is fixed when the SDK is built.
   AUTH = {
-    "suppressed" => true,
+    "suppressed" => false,
     "where" => "header",
     "name" => "authorization",
     "basic" => false,
@@ -276,7 +276,7 @@ class EdgetierCleanTest < Minitest::Test
     capture = ->(name) { ->(rec) { sinks.concat(Sweep.forms(name, rec)) } }
     feature = {}
     feature["log"] = { "active" => true, "logger" => CaptureLogger.new(sinks) } if has_feature?("log")
-    feature["debug"] = { "active" => true, "on_entry" => capture.call("debug") } if has_feature?("debug")
+    feature["debug"] = { "active" => true, "onEntry" => capture.call("debug") } if has_feature?("debug")
     feature["audit"] = { "active" => true, "sink" => capture.call("audit") } if has_feature?("audit")
     feature["telemetry"] = { "active" => true, "exporter" => capture.call("telemetry") } if has_feature?("telemetry")
     feature["cost"] = { "active" => true, "sink" => capture.call("cost") } if has_feature?("cost")
@@ -504,12 +504,12 @@ class EdgetierCleanTest < Minitest::Test
     # and is not changed by it.
     util = hooked.get_utility
     cfgclean = { "keys" => "zzsens", "values" => CANARY["config"] }
-    built = util.make_options.call(util.make_context.call({
+    cfgctx = util.make_context.call({
       "utility" => util,
       "config" => { "options" => { "clean" => cfgclean } },
       "options" => { "clean" => { "values" => CANARY["value"] } },
-    }, nil))
-    cfgctx = util.make_context.call({ "options" => built }, nil)
+    }, nil)
+    cfgctx.options = util.make_options.call(cfgctx)
     seeded = util.clean.call(cfgctx, "config #{CANARY['config']} caller #{CANARY['value']}")
     sinks << { "name" => "config-clean", "text" => seeded.to_s }
     assert_equal "config #{MASK} caller #{MASK}", seeded
@@ -547,6 +547,13 @@ class EdgetierCleanTest < Minitest::Test
     frecord = fclean.call(featured.get_root_ctx, "record PLAINRECORD-t5r3e1w9")
     falias = fclean.call(featured.get_root_ctx, "alias PLAINALIAS-m2n4b6v8")
     frule = fclean.call(featured.get_root_ctx, "rule PLAINRULE-k7j5h3g1")
+
+    # The clean registry holds every credential in plain form, and is no option.
+    held = construct({ "apikey" => CANARY["apikey"] }).options_map
+    heldjson = JSON.generate(held) rescue held.inspect
+    assert_equal CANARY["apikey"], held["apikey"]
+    assert_equal [], Sweep.leaks(heldjson.sub(CANARY["apikey"].to_json, "")),
+      "options_map carries a credential beyond the option the caller set: #{heldjson}"
 
     leaked = sinks
       .map { |s| [s["name"], Sweep.leaks(s["text"])] }
@@ -678,15 +685,17 @@ class EdgetierCleanTest < Minitest::Test
       assert_equal desc, explained.dig("spec", "body"), "#{carrier}: the explain record"
       assert_equal desc, explained.dig("fetchdef", "body"), "#{carrier}: the explained fetch definition"
 
-      # The request data holds what the caller gave: an IO is a stream
-      # there, and an equal copy of the bytes is the body wherever it sits.
+      # The sources lifted from the request data hold what the caller gave:
+      # an IO is a stream there, and an equal copy of the bytes is the body
+      # wherever it sits.
       ctx = failed.ctx
       body = given["#{carrier}/notfound/throw"]
-      held = ctx.utility.clean.call(ctx, { "reqdata" => ctx.reqdata, "copy" => CONTENT.b })
-      assert_equal body.is_a?(String) ? desc : stream, held["reqdata"]["$body"],
+      held = ctx.utility.clean.call(ctx, { "sources" => ctx.sources, "copy" => CONTENT.b })
+      assert_equal body.is_a?(String) ? desc : stream, held["sources"]["$body"],
         "#{carrier}: the request data"
       assert_equal desc, held["copy"], "#{carrier}: an equal copy"
-      assert_same body, ctx.reqdata["$body"], "#{carrier}: the live request data"
+      assert_same body, ctx.sources["$body"], "#{carrier}: the live request data"
+      refute ctx.reqdata.key?("$body"), "#{carrier}: the body is lifted out of the request data"
     end
   end
 

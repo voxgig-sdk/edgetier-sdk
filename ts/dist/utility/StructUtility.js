@@ -1,6 +1,6 @@
 "use strict";
-// VENDORED: @voxgig/struct 0.4.0 (typescript/src/StructUtility.ts)
-// Source: https://github.com/voxgig/struct @ 358af9d51c90b589a295a70b2165dbe4629eaf8e  [tag: sdk-20261125-1959-0]
+// VENDORED: @voxgig/struct 0.5.1 (typescript/src/StructUtility.ts)
+// Source: https://github.com/voxgig/struct @ 35235a3fca3a6d54b9db0df98366ac0ac33cf1ed  [tag: sdk-20261130-1801-0]
 // License: MIT (c) voxgig - see repository LICENSE. Do not edit: resync from upstream.
 /* Copyright (c) 2025-2026 Voxgig Ltd. MIT LICENSE. */
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -103,6 +103,7 @@ const S_OS = '[';
 const S_SP = ' ';
 const S_CM = ',';
 const S_VIZ = ': ';
+const S_FUNCVIZ = '<function>';
 let t = 31;
 const T_any = (1 << t--) - 1;
 exports.T_any = T_any;
@@ -659,6 +660,10 @@ function stringify(val, maxlen, pretty) {
     else {
         try {
             valstr = JSON.stringify(val, function (_key, val) {
+                // JSON.stringify would drop a function-valued key, so name the value.
+                if (S_function === typeof val) {
+                    return S_FUNCVIZ;
+                }
                 if (val !== null && typeof val === 'object' && !Array.isArray(val)) {
                     // Emit map keys in sorted order (deterministic output). Building the
                     // sorted copy directly avoids the intermediate key/tuple arrays that

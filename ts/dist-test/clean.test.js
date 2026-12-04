@@ -6,7 +6,7 @@ const node_util_1 = require("node:util");
 const __1 = require("..");
 const harness_1 = require("./feature/harness");
 // Generated: the credential's wire placement is fixed when the SDK is built.
-const AUTH = { "suppressed": true, "where": "header", "name": "authorization", "basic": false };
+const AUTH = { "suppressed": false, "where": "header", "name": "authorization", "basic": false };
 const CANARY = {
     apikey: 'CANARY-APIKEY-k9x2m7q4p1',
     secret: 'CANARY-SECRET-w3e8r5t2y6',
@@ -112,13 +112,15 @@ function response(status, data, headers) {
         },
     };
 }
-// A response of bytes under the type it declares, read into text.
+// A response of bytes under the type it declares, read into text, which
+// result.text keeps.
 function bytesResponse(status, type) {
     const h = { 'content-type': type };
     return {
         status,
         statusText: status < 400 ? 'OK' : 'ERR',
-        body: RESPONSE,
+        // As fetch's: the body is a stream, and only the text holds the bytes.
+        body: new Blob([RESPONSE]).stream(),
         text: async () => RESPONSE,
         headers: {
             get(key) { return h[String(key).toLowerCase()]; },
@@ -426,9 +428,10 @@ async function drive(sdk, target, ctrl, sinks, data) {
         // and is not changed by it.
         const util = makeSdk(SCENARIOS[0], sinks).utility();
         const cfgclean = { keys: 'zzsens', values: CANARY.config };
-        const built = util.makeOptions({ utility: util, config: { options: { clean: cfgclean } },
-            options: { clean: { values: CANARY.value } } });
-        const seeded = util.clean({ options: built }, 'config ' + CANARY.config + ' caller ' + CANARY.value);
+        const built = { utility: util, config: { options: { clean: cfgclean } },
+            options: { clean: { values: CANARY.value } } };
+        built.options = util.makeOptions(built);
+        const seeded = util.clean(built, 'config ' + CANARY.config + ' caller ' + CANARY.value);
         sinks.push({ name: 'config-clean', text: seeded });
         // A feature's name is not a field name: only the sensitive names inside
         // its settings register. An entity block, of per-entity settings or seeded
@@ -440,7 +443,7 @@ async function drive(sdk, target, ctrl, sinks, data) {
                 rbac: { active: false, rules: { 'zztoken.load': 'PLAINRULE-k7j5h3g1' } },
                 test: { active: false, entity: { zztoken: { ZZTOKEN01: { note: 'PLAINRECORD-t5r3e1w9' } } } },
             }, entity: { zztoken: { alias: { zzkey: 'PLAINALIAS-m2n4b6v8' } } } });
-        const fctx = { options: featured._options };
+        const fctx = featured._rootctx;
         // The raw path returns its failure rather than throwing it, a
         // DOMException's included.
         const timedout = await makeSdk(SCENARIOS[SCENARIOS.length - 1], sinks).direct({ path: 'raw' });
@@ -449,6 +452,11 @@ async function drive(sdk, target, ctrl, sinks, data) {
         const raw = await makeSdk(SCENARIOS[3], sinks).direct({ path: 'raw' });
         (0, node_assert_1.ok)(false === raw.ok && null != raw.err, 'a transport failure should fail direct()');
         sinks.push(...forms('direct', raw.err));
+        // The clean registry holds every credential in plain form, and is no option.
+        const held = construct({ apikey: CANARY.apikey }).options();
+        const optsjson = JSON.stringify(held);
+        (0, node_assert_1.equal)(held.apikey, CANARY.apikey);
+        (0, node_assert_1.deepStrictEqual)(leaks(optsjson.replace(JSON.stringify(CANARY.apikey), '')), [], 'options() carries a credential beyond the option the caller set: ' + optsjson);
         const leaked = sinks
             .map((s) => ({ name: s.name, found: leaks(s.text) }))
             .filter((s) => 0 < s.found.length);
@@ -476,7 +484,7 @@ async function drive(sdk, target, ctrl, sinks, data) {
         }
         (0, node_assert_1.equal)(header(notfound.spec.headers, 'x-custom-token'), MASK);
         (0, node_assert_1.equal)(seeded, 'config ' + MASK + ' caller ' + MASK);
-        (0, node_assert_1.deepStrictEqual)(util.clean({ options: built }, { my_zzsens: 'x', other: 'y' }), { my_zzsens: MASK, other: 'y' });
+        (0, node_assert_1.deepStrictEqual)(util.clean(built, { my_zzsens: 'x', other: 'y' }), { my_zzsens: MASK, other: 'y' });
         (0, node_assert_1.deepStrictEqual)(cfgclean, { keys: 'zzsens', values: CANARY.config });
         (0, node_assert_1.equal)(featured.utility().clean(fctx, 'kind PLAINSETTING-q8w2e4r6'), 'kind PLAINSETTING-q8w2e4r6');
         (0, node_assert_1.equal)(featured.utility().clean(fctx, 'token FEATTOKEN-z9y8x7w6'), 'token ' + MASK);

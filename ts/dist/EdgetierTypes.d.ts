@@ -86,11 +86,26 @@ export interface EventWebhookSecret {
     createDateTime?: string;
     eventWebhookId?: string;
     eventWebhookSecretId?: string;
+    id?: string;
     secretPreview?: string;
     updateDateTime?: string;
 }
 export interface EventWebhookSecretListMatch {
     event_webhook_id: string;
+}
+export interface EventWebhookSecretCreateData {
+    event_webhook_id: string;
+    clientId?: string;
+    createDateTime?: string;
+    eventWebhookId?: string;
+    eventWebhookSecretId?: string;
+    id?: string;
+    secretPreview?: string;
+    updateDateTime?: string;
+}
+export interface EventWebhookSecretRemoveMatch {
+    event_webhook_id: string;
+    id: string;
 }
 export interface Interaction {
     agentId?: string;
@@ -146,8 +161,6 @@ export interface InteractionCreateData {
     surveyedInteractionId?: string;
     tags?: Record<string, any>;
     url: string;
-    $action?: string;
-    [action: string]: any;
 }
 export interface InteractionUpdateData {
     id: string;
@@ -183,16 +196,33 @@ export interface InteractionVariableListMatch {
 export interface InteractionVariableCreateData {
     interactionVariable: string;
 }
-export interface Secret {
-    id?: string;
+export interface Recording {
+    agentChannel?: number;
+    fileName: string;
+    languageLocale?: string;
+    postTranscriptionSpeakerCorrection?: boolean;
+    preferDualChannel: boolean;
+    region?: string;
 }
-export interface SecretCreateData {
-    event_webhook_id: string;
-    id?: string;
+export interface RecordingCreateData {
+    interaction_id: string;
+    agentChannel?: number;
+    fileName: string;
+    languageLocale?: string;
+    postTranscriptionSpeakerCorrection?: boolean;
+    preferDualChannel: boolean;
+    region?: string;
 }
-export interface SecretRemoveMatch {
-    event_webhook_id: string;
-    id: string;
+export interface RecordingUrl {
+    expiryDateTime?: string;
+    fields?: Record<string, any>;
+    fileExtension: string;
+    fileName?: string;
+    url?: string;
+}
+export interface RecordingUrlCreateData {
+    interaction_id: string;
+    fileExtension: string;
 }
 export interface Tag {
     tag?: string;

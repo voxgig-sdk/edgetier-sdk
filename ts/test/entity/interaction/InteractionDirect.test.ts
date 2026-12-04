@@ -78,6 +78,7 @@ describe('InteractionDirect', async () => {
       assert(result.status === 200)
       assert(null != result.data)
       assert(result.data.id === 'direct01')
+      assert(result.text === setup.body)
       assert(calls.length === 1)
       assert(calls[0].init.method === 'GET')
       assert(calls[0].url.includes('direct01'))
@@ -101,6 +102,7 @@ function directSetup(mockres?: any) {
   const env = envOverride({
     'EDGETIER_TEST_INTERACTION_ENTID': {},
     'EDGETIER_TEST_LIVE': 'FALSE',
+    'EDGETIER_APIKEY': '',
   })
 
   const live = 'TRUE' === env.EDGETIER_TEST_LIVE
@@ -111,6 +113,7 @@ function directSetup(mockres?: any) {
     // test.client.options adds to the live client, it does not redirect it.
     const client = new EdgetierSDK(
       Object.assign({}, liveClientOptions(), { system: { fetch: transport.fetch },
+      apikey: env.EDGETIER_APIKEY,
       }))
 
     let idmap: any = env['EDGETIER_TEST_INTERACTION_ENTID']
@@ -121,13 +124,14 @@ function directSetup(mockres?: any) {
     return { client, calls, live, idmap, transport }
   }
 
+  const body = JSON.stringify(null != mockres ? mockres : { id: 'direct01' })
   const mockFetch = async (url: string, init: any) => {
     calls.push({ url, init })
     return {
       status: 200,
       statusText: 'OK',
       headers: {},
-      json: async () => (null != mockres ? mockres : { id: 'direct01' }),
+      text: async () => body,
     }
   }
 
@@ -136,7 +140,7 @@ function directSetup(mockres?: any) {
     system: { fetch: mockFetch },
   })
 
-  return { client, calls, live, idmap: {} as any }
+  return { client, calls, live, idmap: {} as any, body }
 }
 
 // direct() returns the raw response body. List endpoints often wrap the

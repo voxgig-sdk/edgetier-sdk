@@ -1,3 +1,5 @@
 /dist/
 /edgetier-mcp
 /go-mcp
+/go.work
+/go.work.sum

@@ -40,6 +40,14 @@ class EventWebhookSecretEntityTest extends TestCase
         $this->assertSame('validate_failed', $err->sdk_code ?? null);
     }
 
+    public function test_create_route(): void
+    {
+        $client = EdgetierSDK::test(null, null);
+        foreach ([[$client->EventWebhookSecret(["event_webhook_id" => 'route101']), []], [$client->EventWebhookSecret(null), ["event_webhook_id" => 'route101']]] as [$ent, $data]) {
+            $this->assertSame($ent, $ent->create($data, null));
+        }
+    }
+
     public function test_basic_flow(): void
     {
         $setup = event_webhook_secret_basic_setup(null);
@@ -184,6 +192,7 @@ function event_webhook_secret_basic_setup($extra)
         "EDGETIER_TEST_EVENT_WEBHOOK_SECRET_ENTID" => $idmap,
         "EDGETIER_TEST_LIVE" => "FALSE",
         "EDGETIER_TEST_EXPLAIN" => "FALSE",
+        "EDGETIER_APIKEY" => "",
     ]);
 
     $idmap_resolved = Helpers::to_map(
@@ -198,6 +207,7 @@ function event_webhook_secret_basic_setup($extra)
             // test.client.options adds to the live client, it does not redirect it.
             Runner::live_client_options(),
             [
+                "apikey" => $env["EDGETIER_APIKEY"],
             ],
             // ismap, not a plain "?? []" default: an empty PHP array is a
             // LIST, and a non-map later entry REPLACES the accumulated map in

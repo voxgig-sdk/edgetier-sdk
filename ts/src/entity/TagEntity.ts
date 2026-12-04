@@ -20,6 +20,7 @@ import type {
   TagListMatch,
 } from '../EdgetierTypes'
 
+
 class TagEntity extends EdgetierEntityBase<Tag> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -33,6 +34,7 @@ class TagEntity extends EdgetierEntityBase<Tag> {
   make(this: TagEntity) {
     return new TagEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -54,6 +56,7 @@ class TagEntity extends EdgetierEntityBase<Tag> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'load',
@@ -114,6 +117,7 @@ class TagEntity extends EdgetierEntityBase<Tag> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -157,6 +161,12 @@ class TagEntity extends EdgetierEntityBase<Tag> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -179,6 +189,7 @@ class TagEntity extends EdgetierEntityBase<Tag> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'list',
@@ -239,6 +250,7 @@ class TagEntity extends EdgetierEntityBase<Tag> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -274,6 +286,12 @@ class TagEntity extends EdgetierEntityBase<Tag> {
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<TagEntity[]> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }

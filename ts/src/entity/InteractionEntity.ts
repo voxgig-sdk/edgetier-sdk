@@ -21,6 +21,7 @@ import type {
   InteractionUpdateData,
 } from '../EdgetierTypes'
 
+
 class InteractionEntity extends EdgetierEntityBase<Interaction> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -34,6 +35,7 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
   make(this: InteractionEntity) {
     return new InteractionEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -55,6 +57,7 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'load',
@@ -115,6 +118,7 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -158,6 +162,12 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -180,6 +190,7 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'create',
@@ -240,6 +251,7 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -279,6 +291,12 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -301,6 +319,7 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'update',
@@ -362,6 +381,7 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -403,6 +423,12 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<InteractionEntity> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }

@@ -6,6 +6,8 @@ from edgetier_sdk.core.spec import EdgetierSpec
 from edgetier_sdk.core import helpers
 from edgetier_sdk.utility.prepare_method import allowed
 from edgetier_sdk.utility.result_body import unreadable_body
+from edgetier_sdk.utility.media import header_value, is_binary_response
+from edgetier_sdk.core.binary import BinarySource, binary
 
 # Load utility registration (populates Utility._registrar)
 from edgetier_sdk.utility import register
@@ -20,6 +22,9 @@ class EdgetierSDK:
     # `client.options` and out of `vars(client)` and every attribute dump;
     # the dict entry keeps the instance open for everything else.
     __slots__ = ("_options", "__dict__")
+
+    # Builds the file sources a binary field or a raw body takes.
+    binary = binary
 
     def __init__(self, options=None):
         self.mode = "live"
@@ -60,28 +65,42 @@ class EdgetierSDK:
         extend = options.get("extend") if isinstance(options, dict) else None
         if not isinstance(extend, list):
             extend = []
+        def fname_of(f):
+            return f.get("name") if isinstance(f, dict) else getattr(f, "name", None)
+
+        def is_active(fname):
+            fopts = helpers.to_map((feature_opts or {}).get(fname))
+            return fopts is not None and fopts.get("active") is True
+
+        placed = []
         if feature_opts is not None:
             featureorder = vs.getpath(self.options, "__derived__.featureorder")
             if isinstance(featureorder, list):
                 for fname in featureorder:
-                    fopts = helpers.to_map(feature_opts.get(fname))
-                    if fopts is not None and fopts.get("active") is True:
+                    if is_active(fname):
                         # An active name with no generated feature class is
                         # legal when an extend-supplied instance carries that
-                        # name (station's adopt path): the instance is added
-                        # below, positioned by its own __after__ entry, so
-                        # skip it here rather than add a BaseFeature stray
-                        # that would silently shift feature positions.
-                        if not _has_feature(fname) and any(
-                            fname == (f.get("name") if isinstance(f, dict)
-                                      else getattr(f, "name", None))
-                            for f in extend
-                        ):
+                        # name (station's adopt path): the instance takes the
+                        # slot the order gives its name.
+                        carried = None if _has_feature(fname) else next(
+                            (f for f in extend if fname == fname_of(f)), None)
+                        if carried is not None:
+                            placed.append(carried)
+                            utility.feature_add(self._rootctx, carried)
                             continue
                         utility.feature_add(self._rootctx, _make_feature(fname))
 
-        # Add extension features.
+        # An extend feature is active by its option, else by its own flag.
+        def ext_active(f):
+            fopts = helpers.to_map((feature_opts or {}).get(fname_of(f)))
+            if fopts is not None and fopts.get("active") is not None:
+                return fopts.get("active") is True
+            own = f.get("active") if isinstance(f, dict) else getattr(f, "active", None)
+            return own is True
+
         for f in extend:
+            if any(f is p for p in placed) or not ext_active(f):
+                continue
             if isinstance(f, dict) or (hasattr(f, "get_name") and callable(f.get_name)):
                 utility.feature_add(self._rootctx, f)
 
@@ -302,6 +321,11 @@ class EdgetierSDK:
                 "headers": headers,
                 "data": json_data,
             }
+            # Bytes are not text: decoding them would invent characters.
+            text = "" if no_body else vs.getprop(fetched, "body")
+            if isinstance(text, str) and \
+                    not is_binary_response(None, header_value(headers, "content-type")):
+                out["text"] = text
             if body_err is not None:
                 out["err"] = utility.clean(ctx, body_err)
             return out

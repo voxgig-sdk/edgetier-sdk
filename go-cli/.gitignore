@@ -1,4 +1,6 @@
 /dist/
 /edgetier-cli
 /go-cli
+/go.work
+/go.work.sum
 .jostraca/

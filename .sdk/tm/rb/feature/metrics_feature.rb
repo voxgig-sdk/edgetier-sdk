@@ -1,12 +1,14 @@
 # Edgetier SDK metrics feature
 #
 # Statistics capture. Records per-operation counters and latency for every
-# call: totals plus a breakdown keyed by "<entity>.<op>". Timing starts at
+# call: totals plus a breakdown keyed by "<entity>.<op>", or
+# "<entity>.<op>:<action>" for a custom action. Timing starts at
 # endpoint resolution (PrePoint) and stops when the call returns (PreDone)
 # or fails (PreUnexpected) - exactly once per operation. The clock is
 # injectable ("now", ms) for deterministic tests.
 
 require_relative 'base_feature'
+require_relative '../utility/op_key'
 
 class EdgetierMetricsFeature < EdgetierBaseFeature
   def initialize
@@ -64,7 +66,7 @@ class EdgetierMetricsFeature < EdgetierBaseFeature
 
     m = @client.instance_variable_get(:@_metrics)
     return if m.nil?
-    key = "#{ctx.op ? ctx.op.entity : '_'}.#{ctx.op ? ctx.op.name : '_'}"
+    key = EdgetierUtilities.op_file_key(ctx)
 
     op = m["ops"][key]
     if op.nil?
@@ -74,6 +76,14 @@ class EdgetierMetricsFeature < EdgetierBaseFeature
 
     _bump(m["total"], ok, dur)
     _bump(op, ok, dur)
+
+    sink = @options["sink"]
+    if sink.is_a?(Proc)
+      begin
+        sink.call(ctx.utility.clean.call(ctx, m))
+      rescue StandardError
+      end
+    end
   end
 
   def _bump(bucket, ok, dur)

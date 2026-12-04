@@ -4,8 +4,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	neturl "net/url"
 	"strconv"
 	"strings"
@@ -15,11 +13,13 @@ import (
 	"GOMODULE/core"
 	plugin "GOMODULE/feature/secrets/plugin"
 	sekreto "GOMODULE/feature/secrets/sekreto"
+	"GOMODULE/utility"
 )
 
 type SecretsFeature struct {
 	BaseFeature
 	client  *core.EdgetierSDK
+	rootctx *core.Context
 	options map[string]any
 
 	liveopts map[string]any
@@ -30,8 +30,10 @@ type SecretsFeature struct {
 	cache      bool
 	sek        *sekreto.Sekreto
 
-	exchange *secretsExchange
-	refresh  string
+	exchange     *secretsExchange
+	refresh      string
+	clientid     string
+	clientsecret string
 
 	mu        sync.Mutex
 	resolving *secretsCall
@@ -39,17 +41,32 @@ type SecretsFeature struct {
 	initerr   error
 
 	cred string
+
+	// Unix milliseconds; zero when the token bought stated no life.
+	renewat int64
 }
 
+// Milliseconds the token purchase may take.
+const secretsExchangeTimeout = 30000
+
 type secretsExchange struct {
+	grant    string
 	path     string
+	url      string
 	method   string
 	request  string
 	response string
+	scope    string
 	statuses []int
 	retries  int
 	redirect string
 }
+
+const secretsGrantClient = "client_credentials"
+
+// An env store holds these as CLIENT_ID and CLIENT_SECRET.
+const secretsClientID = "client.id"
+const secretsClientSecret = "client.secret"
 
 type secretsCall struct {
 	done chan struct{}
@@ -82,6 +99,7 @@ func (f *SecretsFeature) Sekreto() *sekreto.Sekreto {
 
 func (f *SecretsFeature) Init(ctx *core.Context, options map[string]any) {
 	f.client = ctx.Client
+	f.rootctx = ctx
 	f.options = options
 	f.liveopts = ctx.Options
 	f.Active = foptBool(options, "active", false)
@@ -112,38 +130,54 @@ func (f *SecretsFeature) Init(ctx *core.Context, options map[string]any) {
 			statuses = []int{401}
 		}
 		f.exchange = &secretsExchange{
+			grant:    "refresh_token",
 			path:     foptStr(xopts, "path", "auth/token"),
+			url:      foptStr(xopts, "url", ""),
 			method:   foptStr(xopts, "method", "POST"),
 			request:  foptStr(xopts, "request", "refresh_token"),
 			response: foptStr(xopts, "response", "access_token"),
+			scope:    foptStr(xopts, "scope", ""),
 			statuses: statuses,
 			retries:  foptInt(xopts, "retries", 1),
 			redirect: "refuse",
+		}
+		if secretsGrantClient == foptStr(xopts, "grant", "") {
+			f.exchange.grant = secretsGrantClient
 		}
 		if "same-origin" == foptStr(xopts, "redirect", "refuse") {
 			f.exchange.redirect = "same-origin"
 		}
 	}
 
-	explicit := ""
+	given := map[string]string{}
+	give := func(name string, value string) {
+		if "" == value {
+			return
+		}
+		f.register(value)
+		if key, err := sekreto.EnvKey(name, ""); nil == err {
+			given[key] = value
+		}
+	}
+
 	if nil == f.exchange {
-		explicit, _ = f.liveopts["apikey"].(string)
+		apikey, _ := f.liveopts["apikey"].(string)
+		give(f.secretname, apikey)
+	} else if secretsGrantClient == f.exchange.grant {
+		give(secretsClientID, foptStr(xopts, "clientid", ""))
+		give(secretsClientSecret, foptStr(xopts, "clientsecret", ""))
 	} else {
-		explicit = foptStr(xopts, "refresh", "")
+		give(f.secretname, foptStr(xopts, "refresh", ""))
 	}
 
 	specs := []*sekreto.ProviderSpec{}
 
-	if "" != explicit {
-		f.register(explicit)
-		key, err := sekreto.EnvKey(f.secretname, "")
-		if nil == err {
-			specs = append(specs, &sekreto.ProviderSpec{
-				Kind:   "memory",
-				Name:   "options",
-				Values: map[string]string{key: explicit},
-			})
-		}
+	if 0 < len(given) {
+		specs = append(specs, &sekreto.ProviderSpec{
+			Kind:   "memory",
+			Name:   "options",
+			Values: given,
+		})
 	}
 
 	for _, p := range foptList(options, "providers") {
@@ -181,6 +215,9 @@ func (f *SecretsFeature) Init(ctx *core.Context, options map[string]any) {
 		Providers: specs,
 		Plugins:   plugs,
 		NoCache:   !f.cache,
+		Refuse: func(method string, url string) error {
+			return utility.GetOnlyRefusal(url, method)
+		},
 	})
 	if nil != err {
 		// Init cannot fail the construction the way ts's throwing init
@@ -252,6 +289,21 @@ func (f *SecretsFeature) resolveonce() (bool, error) {
 		return false, nil
 	}
 
+	// The client-credentials grant asks the chain for the client's pair, not for `name`.
+	if nil != f.exchange && secretsGrantClient == f.exchange.grant {
+		id, err := f.secret(secretsClientID)
+		if nil != err {
+			return false, err
+		}
+		secret, err := f.secret(secretsClientSecret)
+		if nil != err {
+			return false, err
+		}
+		f.clientid = id
+		f.clientsecret = secret
+		return f.hold()
+	}
+
 	found, has, err := f.sek.Try(f.secretname)
 	if nil != err {
 		return false, err
@@ -280,6 +332,19 @@ func (f *SecretsFeature) resolveonce() (bool, error) {
 		f.refresh = found
 	}
 
+	return f.hold()
+}
+
+func (f *SecretsFeature) secret(name string) (string, error) {
+	found, has, err := f.sek.Try(name)
+	if nil != err || !has {
+		return "", err
+	}
+	f.register(found)
+	return found, nil
+}
+
+func (f *SecretsFeature) hold() (bool, error) {
 	f.mu.Lock()
 	apikey := f.cred
 	f.mu.Unlock()
@@ -293,8 +358,19 @@ func (f *SecretsFeature) resolveonce() (bool, error) {
 		return true, nil
 	}
 
-	_, err = f.buy()
+	_, err := f.buy()
 	return nil == err, err
+}
+
+// renew replaces a token past the life its purchase stated. A failed purchase
+// leaves the token held for the API to judge, as a failed purchase on a refusal does.
+func (f *SecretsFeature) renew() {
+	f.mu.Lock()
+	expired := 0 != f.renewat && time.Now().UnixMilli() >= f.renewat
+	f.mu.Unlock()
+	if expired {
+		f.buy()
+	}
 }
 
 func (f *SecretsFeature) transport(ctx *core.Context, url string,
@@ -306,6 +382,7 @@ func (f *SecretsFeature) transport(ctx *core.Context, url string,
 	if err := f.resolve(); nil != err {
 		return nil, err
 	}
+	f.renew()
 
 	// Inject the resolved credential into THIS request's header. The
 	// header was built by prepareAuth from the options apikey; the
@@ -356,10 +433,10 @@ func (f *SecretsFeature) withrefresh(ctx *core.Context, url string,
 				// exchange error is a symptom.
 				return res, nil
 			}
-			// buy() published the token to the live options under the
-			// feature mutex - the PURCHASING goroutine is the only
-			// writer, so a burst of expired requests cannot race the
-			// map. Waiters use the returned value directly.
+			// buy() held the token in the feature under its mutex -
+			// the PURCHASING goroutine is the only writer, so a burst
+			// of expired requests cannot race it. Waiters use the
+			// returned value directly.
 			token = bought
 		}
 
@@ -476,8 +553,20 @@ func (f *SecretsFeature) buy() (string, error) {
 
 func (f *SecretsFeature) buyonce() (string, error) {
 	x := f.exchange
+	client := secretsGrantClient == x.grant
 
-	if "" == f.refresh {
+	if client {
+		for _, held := range [][3]string{
+			{f.clientid, secretsClientID, "clientid"},
+			{f.clientsecret, secretsClientSecret, "clientsecret"},
+		} {
+			if "" == held[0] {
+				return "", sekreto.Fail(
+					"secrets: no client credentials: the provider chain has no '" +
+						held[1] + "', and feature.secrets.exchange." + held[2] + " is unset")
+			}
+		}
+	} else if "" == f.refresh {
 		return "", sekreto.Fail(
 			"secrets: no refresh token: the provider chain has no '" +
 				f.secretname + "', and feature.secrets.exchange.refresh is unset")
@@ -488,28 +577,48 @@ func (f *SecretsFeature) buyonce() (string, error) {
 	base, _ := options["base"].(string)
 	base = strings.TrimRight(base, "/")
 	url := base + "/" + strings.TrimLeft(x.path, "/")
-
-	system, _ := options["system"].(map[string]any)
-	fetch, _ := system["fetch"].(func(string, map[string]any) (map[string]any, error))
-
-	if nil == fetch {
-		fetch = rawExchangeFetch
+	if "" != x.url {
+		url = x.url
 	}
 
-	// The body is MARSHALLED, never concatenated: a refresh token (or a
-	// configured request-field name) carrying a quote, backslash or
-	// newline must arrive as that literal value, not as malformed JSON.
-	bodybytes, err := json.Marshal(map[string]string{x.request: f.refresh})
-	if nil != err {
-		return "", err
+	// The SDK's own transport, beneath every feature's wrapper: it holds the
+	// test feature's block and the GET-only guard.
+	fetch := func(at string, fd map[string]any) (map[string]any, error) {
+		res, err := utility.Fetcher(f.rootctx, at, fd)
+		if nil != err {
+			return nil, err
+		}
+		out, _ := res.(map[string]any)
+		return out, nil
+	}
+
+	headers := map[string]any{"content-type": "application/json"}
+	reqbody := ""
+	if client {
+		headers = map[string]any{
+			"content-type":  "application/x-www-form-urlencoded",
+			"authorization": "Basic " + f.clientpair(),
+		}
+		reqbody = f.grantbody()
+	} else {
+		// The body is MARSHALLED, never concatenated: a refresh token (or a
+		// configured request-field name) carrying a quote, backslash or
+		// newline must arrive as that literal value, not as malformed JSON.
+		bodybytes, err := json.Marshal(map[string]string{x.request: f.refresh})
+		if nil != err {
+			return "", err
+		}
+		reqbody = string(bodybytes)
 	}
 
 	fetchdef := map[string]any{
 		"method":  x.method,
-		"headers": map[string]any{"content-type": "application/json"},
-		"body":    string(bodybytes),
+		"headers": headers,
+		"body":    reqbody,
 		// Never followed by the client: a redirect would carry the refresh token on.
 		"redirect": "manual",
+		// Its own bound: the timeout feature's wrapper is above this call.
+		"timeout": secretsExchangeTimeout,
 	}
 
 	res, err := fetch(url, fetchdef)
@@ -556,7 +665,60 @@ func (f *SecretsFeature) buyonce() (string, error) {
 
 	f.register(token)
 
+	bodymap, _ := body.(map[string]any)
+	renewat := secretsExpiry(bodymap["expires_in"])
+	f.mu.Lock()
+	f.renewat = renewat
+	f.mu.Unlock()
+
 	return token, nil
+}
+
+// clientpair is RFC 6749 §2.3.1: each half form-encoded before the pair is joined.
+func (f *SecretsFeature) clientpair() string {
+	pair := base64.StdEncoding.EncodeToString(
+		[]byte(secretsFormPart(f.clientid) + ":" + secretsFormPart(f.clientsecret)))
+	f.register(pair)
+	return pair
+}
+
+func (f *SecretsFeature) grantbody() string {
+	body := "grant_type=" + secretsGrantClient
+	if "" != f.exchange.scope {
+		body += "&scope=" + secretsFormPart(f.exchange.scope)
+	}
+	return body
+}
+
+// secretsExpiry renews a minute early, as sekreto renews its own tokens, and
+// never within a second of the purchase. No expires_in sets no expiry.
+func secretsExpiry(expires any) int64 {
+	seconds := core.ToInt(expires)
+	if text, is := expires.(string); is {
+		seconds, _ = strconv.Atoi(text)
+	}
+	if 0 >= seconds {
+		return 0
+	}
+	return time.Now().UnixMilli() + int64(max(seconds-60, 1))*1000
+}
+
+// secretsFormPart repeats the form codec's serialisation: that codec ships only
+// with a model whose points send a form body, and the grant is chosen at run time.
+func secretsFormPart(value string) string {
+	var out strings.Builder
+	for _, b := range []byte(value) {
+		switch {
+		case ('0' <= b && b <= '9') || ('A' <= b && b <= 'Z') || ('a' <= b && b <= 'z') ||
+			'*' == b || '-' == b || '.' == b || '_' == b:
+			out.WriteByte(b)
+		case ' ' == b:
+			out.WriteByte('+')
+		default:
+			fmt.Fprintf(&out, "%%%02X", b)
+		}
+	}
+	return out.String()
 }
 
 const secretsRedirectMax = 5
@@ -602,67 +764,4 @@ func secretsOrigin(u *neturl.URL) string {
 		port = map[string]string{"http": "80", "https": "443"}[scheme]
 	}
 	return scheme + "://" + strings.ToLower(u.Hostname()) + ":" + port
-}
-
-// rawExchangeFetch is the token-exchange transport of last resort: plain
-// net/http, same result shape the system.fetch seam promises ("status" +
-// "json"). It exists so an exchange works with ordinary SDK options -
-// requiring a custom transport for the COMMON case would reject every
-// live token purchase before a request was made.
-func rawExchangeFetch(fullurl string, fetchdef map[string]any) (map[string]any, error) {
-	method, _ := fetchdef["method"].(string)
-	if "" == method {
-		method = "POST"
-	}
-
-	var body io.Reader
-	if raw, is := fetchdef["body"].(string); is && "" != raw {
-		body = strings.NewReader(raw)
-	}
-
-	req, err := http.NewRequest(method, fullurl, body)
-	if nil != err {
-		return nil, err
-	}
-	if headers, is := fetchdef["headers"].(map[string]any); is {
-		for k, v := range headers {
-			if vs, is := v.(string); is {
-				req.Header.Set(k, vs)
-			}
-		}
-	}
-
-	client := &http.Client{
-		Timeout: 30 * time.Second,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
-	res, err := client.Do(req)
-	if nil != err {
-		return nil, err
-	}
-	defer res.Body.Close()
-
-	raw, err := io.ReadAll(res.Body)
-	if nil != err {
-		return nil, err
-	}
-
-	headers := map[string]any{}
-	for k := range res.Header {
-		headers[strings.ToLower(k)] = res.Header.Get(k)
-	}
-
-	return map[string]any{
-		"status":  res.StatusCode,
-		"headers": headers,
-		"json": func() any {
-			var out any
-			if nil != json.Unmarshal(raw, &out) {
-				return nil
-			}
-			return out
-		},
-	}, nil
 }

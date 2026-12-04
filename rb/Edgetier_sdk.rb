@@ -7,6 +7,7 @@ require_relative 'core/helpers'
 
 # Load utility registration
 require_relative 'utility/register'
+require_relative 'utility/binary'
 
 # Load config and features
 require_relative 'config'
@@ -40,7 +41,7 @@ class EdgetierSDK
 
     @options = utility.make_options.call(@_rootctx)
 
-    if VoxgigStruct.getpath(@options, "feature.test.active") == true
+    if EdgetierStruct.getpath(@options, "feature.test.active") == true
       @mode = "test"
     end
 
@@ -51,27 +52,43 @@ class EdgetierSDK
     # feature installs the base mock transport and the features whose model
     # declares `transport: 'wrap'` wrap whatever is current, so `test`
     # must be added before them to sit at the base of the chain.
-    feature_opts = EdgetierHelpers.to_map(VoxgigStruct.getprop(@options, "feature"))
+    feature_opts = EdgetierHelpers.to_map(EdgetierStruct.getprop(@options, "feature"))
+    active = lambda do |fname|
+      fopts = feature_opts && EdgetierHelpers.to_map(feature_opts[fname])
+      !fopts.nil? && fopts["active"] == true
+    end
+    extend_val = EdgetierStruct.getprop(@options, "extend")
+    extend_list = (extend_val.is_a?(Array) ? extend_val : []).select { |f| f.respond_to?(:get_name) }
+    placed = []
     if feature_opts
-      featureorder = VoxgigStruct.getpath(@options, "__derived__.featureorder")
+      featureorder = EdgetierStruct.getpath(@options, "__derived__.featureorder")
       if featureorder.is_a?(Array)
         featureorder.each do |fname|
-          fopts = EdgetierHelpers.to_map(feature_opts[fname])
-          if fopts && fopts["active"] == true
-            utility.feature_add.call(@_rootctx, EdgetierFeatures.make_feature(fname))
+          next unless active.call(fname)
+          gen = EdgetierFeatures.make_feature(fname)
+          # An active name with no generated class is legal when an
+          # extend-supplied instance carries that name (station's adopt
+          # path): the instance takes the slot the order gives its name.
+          carried = gen.get_name == fname ? nil : extend_list.find { |f| f.get_name == fname }
+          if carried
+            placed << carried
+            utility.feature_add.call(@_rootctx, carried)
+          else
+            utility.feature_add.call(@_rootctx, gen)
           end
         end
       end
     end
 
-    # Add extension features.
-    extend_val = VoxgigStruct.getprop(@options, "extend")
-    if extend_val.is_a?(Array)
-      extend_val.each do |f|
-        if f.respond_to?(:get_name)
-          utility.feature_add.call(@_rootctx, f)
-        end
-      end
+    # An extend feature is active by its option, else by its own flag.
+    ext_active = lambda do |f|
+      fopts = feature_opts && EdgetierHelpers.to_map(feature_opts[f.get_name])
+      next fopts["active"] == true if fopts && !fopts["active"].nil?
+      f.respond_to?(:get_active) && f.get_active == true
+    end
+    extend_list.each do |f|
+      next if placed.any? { |p| p.equal?(f) } || !ext_active.call(f)
+      utility.feature_add.call(@_rootctx, f)
     end
 
     # Initialize features.
@@ -83,7 +100,7 @@ class EdgetierSDK
   end
 
   def options_map
-    out = VoxgigStruct.clone(@options)
+    out = EdgetierStruct.clone(@options)
     out.is_a?(Hash) ? out : {}
   end
 
@@ -95,11 +112,16 @@ class EdgetierSDK
     @_rootctx
   end
 
+  # Builds the file sources a binary field or a raw body takes.
+  def binary
+    EdgetierBinary
+  end
+
   # The options and the root context both hold the credential, so the
   # client's printed form is its name alone; `options_map` is the
   # documented way to read them back.
   def to_s
-    "Edgetier " + VoxgigStruct.jsonify({ "name" => "Edgetier" })
+    "Edgetier " + EdgetierStruct.jsonify({ "name" => "Edgetier" })
   end
 
   def inspect
@@ -110,7 +132,7 @@ class EdgetierSDK
     utility = @_utility
     fetchargs ||= {}
 
-    ctrl = EdgetierHelpers.to_map(VoxgigStruct.getprop(fetchargs, "ctrl")) || {}
+    ctrl = EdgetierHelpers.to_map(EdgetierStruct.getprop(fetchargs, "ctrl")) || {}
 
     ctx = utility.make_context.call({
       "opname" => "prepare",
@@ -118,37 +140,37 @@ class EdgetierSDK
     }, @_rootctx)
 
     opts = @options
-    path = VoxgigStruct.getprop(fetchargs, "path") || ""
+    path = EdgetierStruct.getprop(fetchargs, "path") || ""
     path = "" unless path.is_a?(String)
-    method_val = VoxgigStruct.getprop(fetchargs, "method") || "GET"
+    method_val = EdgetierStruct.getprop(fetchargs, "method") || "GET"
     method_val = "GET" unless method_val.is_a?(String) && "" != method_val
     method_val = method_val.upcase
-    allow_method = VoxgigStruct.getpath(opts, "allow.method")
+    allow_method = EdgetierStruct.getpath(opts, "allow.method")
     unless EdgetierUtilities.allowed(allow_method, method_val)
       raise ctx.make_error("spec_method_allow",
         "Method \"#{method_val}\" not allowed by SDK option allow.method value: \"#{allow_method}\"")
     end
-    params = EdgetierHelpers.to_map(VoxgigStruct.getprop(fetchargs, "params")) || {}
-    query = EdgetierHelpers.to_map(VoxgigStruct.getprop(fetchargs, "query")) || {}
+    params = EdgetierHelpers.to_map(EdgetierStruct.getprop(fetchargs, "params")) || {}
+    query = EdgetierHelpers.to_map(EdgetierStruct.getprop(fetchargs, "query")) || {}
     headers = utility.prepare_headers.call(ctx)
 
-    base = VoxgigStruct.getprop(opts, "base") || ""
+    base = EdgetierStruct.getprop(opts, "base") || ""
     base = "" unless base.is_a?(String)
-    prefix = VoxgigStruct.getprop(opts, "prefix") || ""
+    prefix = EdgetierStruct.getprop(opts, "prefix") || ""
     prefix = "" unless prefix.is_a?(String)
-    suffix = VoxgigStruct.getprop(opts, "suffix") || ""
+    suffix = EdgetierStruct.getprop(opts, "suffix") || ""
     suffix = "" unless suffix.is_a?(String)
 
     ctx.spec = EdgetierSpec.new({
       "base" => base, "prefix" => prefix, "suffix" => suffix,
       "path" => path, "method" => method_val,
       "params" => params, "query" => query, "headers" => headers,
-      "body" => VoxgigStruct.getprop(fetchargs, "body"),
+      "body" => EdgetierStruct.getprop(fetchargs, "body"),
       "step" => "start",
     })
 
     # Merge user-provided headers.
-    uh = VoxgigStruct.getprop(fetchargs, "headers")
+    uh = EdgetierStruct.getprop(fetchargs, "headers")
     if uh.is_a?(Hash)
       uh.each { |k, v| ctx.spec.headers[k] = v }
     end
@@ -184,11 +206,11 @@ class EdgetierSDK
 
   # Is this raw-access op permitted by the SDK's allow.op option?
   def op_allowed?(op)
-    EdgetierUtilities.allowed(VoxgigStruct.getpath(@options, "allow.op"), op)
+    EdgetierUtilities.allowed(EdgetierStruct.getpath(@options, "allow.op"), op)
   end
 
   def op_denied(op)
-    allow_op = VoxgigStruct.getpath(@options, "allow.op")
+    allow_op = EdgetierStruct.getpath(@options, "allow.op")
     {
       "ok" => false,
       "err" => EdgetierError.new(
@@ -215,7 +237,7 @@ class EdgetierSDK
     end
 
     fetchargs ||= {}
-    ctrl = EdgetierHelpers.to_map(VoxgigStruct.getprop(fetchargs, "ctrl")) || {}
+    ctrl = EdgetierHelpers.to_map(EdgetierStruct.getprop(fetchargs, "ctrl")) || {}
 
     ctx = utility.make_context.call({
       "opname" => "direct",
@@ -235,8 +257,8 @@ class EdgetierSDK
     end
 
     if fetched.is_a?(Hash)
-      status = EdgetierHelpers.to_int(VoxgigStruct.getprop(fetched, "status"))
-      headers = VoxgigStruct.getprop(fetched, "headers") || {}
+      status = EdgetierHelpers.to_int(EdgetierStruct.getprop(fetched, "status"))
+      headers = EdgetierStruct.getprop(fetched, "headers") || {}
 
       # No-body responses (204, 304) and explicit zero content-length must
       # skip JSON parsing — calling json() on an empty body errors.
@@ -246,7 +268,7 @@ class EdgetierSDK
       json_data = nil
       body_err = nil
       unless no_body
-        jf = VoxgigStruct.getprop(fetched, "json")
+        jf = EdgetierStruct.getprop(fetched, "json")
         if jf.is_a?(Proc)
           begin
             json_data = jf.call
@@ -255,11 +277,11 @@ class EdgetierSDK
             json_data = nil
           end
         end
-        if true == VoxgigStruct.getprop(fetched, "unreadable")
+        if true == EdgetierStruct.getprop(fetched, "unreadable")
           failed = status >= 200 && status < 300 ? nil : ctx.make_error("request_status",
-            "request: #{status}: #{VoxgigStruct.getprop(fetched, 'statusText')}")
+            "request: #{status}: #{EdgetierStruct.getprop(fetched, 'statusText')}")
           body_err = EdgetierUtilities::UnreadableBody.call(ctx, status, headers,
-            VoxgigStruct.getprop(fetched, "body"), fetchdef["headers"], failed)
+            EdgetierStruct.getprop(fetched, "body"), fetchdef["headers"], failed)
         end
       end
 
@@ -269,6 +291,12 @@ class EdgetierSDK
         "headers" => headers,
         "data" => json_data,
       }
+      # Bytes are not text: decoding them would invent characters.
+      text = no_body ? "" : EdgetierStruct.getprop(fetched, "body")
+      if text.is_a?(String) &&
+          !EdgetierUtilities.binary_response?(nil, EdgetierUtilities.header_value(headers, "content-type"))
+        out["text"] = text
+      end
       out["err"] = utility.clean.call(ctx, body_err) unless body_err.nil?
       return out
     end
@@ -305,7 +333,7 @@ class EdgetierSDK
     # body, and the raw path represents a non-2xx as ok:false with no err —
     # so returning early on status would discard the server's own
     # diagnostics, which are the only useful part of that response.
-    errors = VoxgigStruct.getpath(res, "data.errors")
+    errors = EdgetierStruct.getpath(res, "data.errors")
 
     if errors.is_a?(Array) && !errors.empty?
       first = errors[0].is_a?(Hash) ? errors[0] : {}
@@ -324,99 +352,99 @@ class EdgetierSDK
   # Canonical facade: client.Agent.list / client.Agent.load({ "id" => ... })
   def Agent(data = nil)
     require_relative 'entity/agent_entity'
-    AgentEntity.new(self, data)
+    Edgetier::AgentEntity.new(self, data)
   end
 
 
   # Canonical facade: client.Contact.list / client.Contact.load({ "id" => ... })
   def Contact(data = nil)
     require_relative 'entity/contact_entity'
-    ContactEntity.new(self, data)
+    Edgetier::ContactEntity.new(self, data)
   end
 
 
   # Canonical facade: client.Event.list / client.Event.load({ "id" => ... })
   def Event(data = nil)
     require_relative 'entity/event_entity'
-    EventEntity.new(self, data)
+    Edgetier::EventEntity.new(self, data)
   end
 
 
   # Canonical facade: client.EventWebhook.list / client.EventWebhook.load({ "id" => ... })
   def EventWebhook(data = nil)
     require_relative 'entity/event_webhook_entity'
-    EventWebhookEntity.new(self, data)
+    Edgetier::EventWebhookEntity.new(self, data)
   end
 
 
   # Canonical facade: client.EventWebhookSecret.list / client.EventWebhookSecret.load({ "id" => ... })
   def EventWebhookSecret(data = nil)
     require_relative 'entity/event_webhook_secret_entity'
-    EventWebhookSecretEntity.new(self, data)
+    Edgetier::EventWebhookSecretEntity.new(self, data)
   end
 
 
   # Canonical facade: client.Interaction.list / client.Interaction.load({ "id" => ... })
   def Interaction(data = nil)
     require_relative 'entity/interaction_entity'
-    InteractionEntity.new(self, data)
+    Edgetier::InteractionEntity.new(self, data)
   end
 
 
   # Canonical facade: client.InteractionVariable.list / client.InteractionVariable.load({ "id" => ... })
   def InteractionVariable(data = nil)
     require_relative 'entity/interaction_variable_entity'
-    InteractionVariableEntity.new(self, data)
+    Edgetier::InteractionVariableEntity.new(self, data)
   end
 
 
   # Canonical facade: client.Recording.list / client.Recording.load({ "id" => ... })
   def Recording(data = nil)
     require_relative 'entity/recording_entity'
-    RecordingEntity.new(self, data)
+    Edgetier::RecordingEntity.new(self, data)
   end
 
 
   # Canonical facade: client.RecordingUrl.list / client.RecordingUrl.load({ "id" => ... })
   def RecordingUrl(data = nil)
     require_relative 'entity/recording_url_entity'
-    RecordingUrlEntity.new(self, data)
+    Edgetier::RecordingUrlEntity.new(self, data)
   end
 
 
   # Canonical facade: client.Tag.list / client.Tag.load({ "id" => ... })
   def Tag(data = nil)
     require_relative 'entity/tag_entity'
-    TagEntity.new(self, data)
+    Edgetier::TagEntity.new(self, data)
   end
 
 
   # Canonical facade: client.TagGroup.list / client.TagGroup.load({ "id" => ... })
   def TagGroup(data = nil)
     require_relative 'entity/tag_group_entity'
-    TagGroupEntity.new(self, data)
+    Edgetier::TagGroupEntity.new(self, data)
   end
 
 
   # Canonical facade: client.Token.list / client.Token.load({ "id" => ... })
   def Token(data = nil)
     require_relative 'entity/token_entity'
-    TokenEntity.new(self, data)
+    Edgetier::TokenEntity.new(self, data)
   end
 
 
 
   def self.test(testopts = nil, sdkopts = nil)
     sdkopts = sdkopts || {}
-    sdkopts = VoxgigStruct.clone(sdkopts)
+    sdkopts = EdgetierStruct.clone(sdkopts)
     sdkopts = {} unless sdkopts.is_a?(Hash)
 
     testopts = testopts || {}
-    testopts = VoxgigStruct.clone(testopts)
+    testopts = EdgetierStruct.clone(testopts)
     testopts = {} unless testopts.is_a?(Hash)
     testopts["active"] = true
 
-    VoxgigStruct.setpath(sdkopts, "feature.test", testopts)
+    EdgetierStruct.setpath(sdkopts, "feature.test", testopts)
 
     sdk = EdgetierSDK.new(sdkopts)
     sdk.mode = "test"

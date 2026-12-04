@@ -19,6 +19,31 @@ def is_json_media(media):
 
 # The declared JSON type alone, else every declared type in the model's
 # order; None when no success response declares a body.
+# Every response type a point declares, in model order.
+def declared_media(point):
+    res = vs.getprop(point, "response")
+    types = []
+    media = vs.getprop(res, "media")
+    if isinstance(media, str) and media != "":
+        types.append(media)
+    alts = vs.getprop(res, "alternatives")
+    if isinstance(alts, list):
+        for alt in alts:
+            m = vs.getprop(alt, "media")
+            if isinstance(m, str) and m != "":
+                types.append(m)
+    return types
+
+
+# The declared type a call names with ctrl.accept, in its declared spelling.
+def chosen_media(point, accept):
+    want = str(accept).strip().lower()
+    for media in declared_media(point):
+        if want == media.lower():
+            return media
+    return None
+
+
 def accept_of(point):
     res = vs.getprop(point, "response")
     media = vs.getprop(res, "media")
@@ -105,8 +130,8 @@ def media_headers(point, headers):
 # Bytes, a file object or a string, sent as they are. A file object can be read
 # once, so it is read here, before the first attempt, and a retry sends the
 # same bytes again.
-def raw_body(reqdata):
-    body = reqdata.get(RAW_BODY) if isinstance(reqdata, dict) else None
+def raw_body(sources):
+    body = sources.get(RAW_BODY) if isinstance(sources, dict) else None
     if body is not None and callable(getattr(body, "read", None)):
         return body.read()
     return body

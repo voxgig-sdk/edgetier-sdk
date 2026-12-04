@@ -65,6 +65,22 @@ function utilWith(fetcher) {
         (0, node_assert_1.strictEqual)(__1.stdutil.makePoint(base({ op, options: { allow: { op: 'reload,unload' } } })).code, 'point_op_allow');
         (0, node_assert_1.strictEqual)(__1.stdutil.makePoint(base({ op, options: { allow: { op: 'list, LOAD' } } })), point);
     });
+    (0, node_test_1.test)('an allow list entry may name an action: <entity>.<op>:<action>', () => {
+        const plain = { method: 'GET', parts: ['episode', '{id}'], select: { exist: ['id'] } };
+        const audio = { method: 'GET', parts: ['episode', '{id}', 'audio'],
+            select: { exist: ['id'], $action: 'audio' } };
+        const point = (allow, reqmatch) => __1.stdutil.makePoint(base({
+            op: { name: 'load', entity: 'episode', input: 'match', points: [plain, audio] },
+            options: { allow: { op: allow } },
+            reqmatch, match: {},
+        }));
+        const AUDIO = { $action: 'audio', id: 'e1' };
+        (0, node_assert_1.strictEqual)(point('episode.load:audio', AUDIO), audio);
+        (0, node_assert_1.strictEqual)(point('episode.load:audio', { id: 'e1' }).code, 'point_op_allow');
+        (0, node_assert_1.strictEqual)(point('episode.load:video', AUDIO).code, 'point_op_allow');
+        (0, node_assert_1.strictEqual)(point('episode.load', AUDIO), audio);
+        (0, node_assert_1.strictEqual)(point('load', { id: 'e1' }), plain);
+    });
     (0, node_test_1.test)('an allow list names whole methods', () => {
         const ctx = base({
             op: { name: 'update', points: [] },
@@ -450,7 +466,7 @@ const COOKIE_PAIR = /^[^=;]+=K$/;
         const secret = 'PIPELINE-SECRET-a1b2c3d4e5f6';
         const text = 'x'.repeat(150) + secret + 'y'.repeat(100);
         const ctx = base({
-            options: { __derived__: { clean: { active: true, keys: [], values: [], mask: '[redacted]', hint: 0, min: 4 } } },
+            cleancfg: { active: true, keys: [], values: [], mask: '[redacted]', hint: 0, min: 4 },
             spec: { headers: { 'user-agent': 'Probe ' + secret } },
             response: { body: 'body', json: async () => { throw Object.assign(new SyntaxError('bad json'), { text }); } },
             result: { status: 200, headers: { 'content-type': 'text/html' } },

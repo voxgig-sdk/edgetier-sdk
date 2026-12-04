@@ -172,12 +172,17 @@ func TestInteractionVariableEntity(t *testing.T) {
 		if !fhHasFeature("validate") {
 			t.Skip("feature not present in this SDK: validate")
 		}
+		called := 0
+		onInvalid := func(map[string]any) { called++; panic("onInvalid failure") }
 		client := sdk.TestSDK(nil, map[string]any{
-			"feature": map[string]any{"validate": map[string]any{"active": true}},
+			"feature": map[string]any{"validate": map[string]any{"active": true, "onInvalid": onInvalid}},
 		})
 		_, err := client.InteractionVariable(nil).List(map[string]any{"interaction_variable": 1}, nil)
 		if sdkerr, ok := err.(*core.EdgetierError); !ok || "validate_failed" != sdkerr.Code {
 			t.Fatalf("expected validate_failed, got %v", err)
+		}
+		if 1 != called {
+			t.Fatalf("expected onInvalid once, got %d call(s)", called)
 		}
 	})
 
@@ -314,6 +319,7 @@ func interaction_variableBasicSetup(extra map[string]any) *entityTestSetup {
 		"EDGETIER_TEST_INTERACTION_VARIABLE_ENTID": idmap,
 		"EDGETIER_TEST_LIVE":      "FALSE",
 		"EDGETIER_TEST_EXPLAIN":   "FALSE",
+		"EDGETIER_APIKEY":         "",
 	})
 
 	idmapResolved := core.ToMapAny(env["EDGETIER_TEST_INTERACTION_VARIABLE_ENTID"])
@@ -336,6 +342,7 @@ func interaction_variableBasicSetup(extra map[string]any) *entityTestSetup {
 			// client, it does not redirect it.
 			liveClientOptions(),
 			map[string]any{
+				"apikey": env["EDGETIER_APIKEY"],
 			},
 			extraOpts,
 		})

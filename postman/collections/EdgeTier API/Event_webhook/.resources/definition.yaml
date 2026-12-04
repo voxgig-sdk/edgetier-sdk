@@ -1,0 +1,17 @@
+$kind: collection
+id: "954fdd7e-7720-536f-a4d3-3778a6616621"
+description: |-
+  An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).
+
+  The **event_webhook** entity. Its requests address one record by `{{event_webhook_id}}`, which a list or a create remembers.
+
+  | field | type | required | |
+  |---|---|---|---|
+  | `contactEmailAddress` | string |  |  |
+  | `createDateTime` | string |  |  |
+  | `eventWebhookId` | string |  |  |
+  | `isEnabled` | boolean |  |  |
+  | `topics` | array |  |  |
+  | `updateDateTime` | string |  |  |
+  | `url` | string | yes |  |
+order: 4000

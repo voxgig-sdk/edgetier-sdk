@@ -42,6 +42,7 @@ declare class Config {
             };
             optspec: {
                 now: string;
+                sink: string;
             };
             strict: boolean;
             transport: string;
@@ -53,6 +54,7 @@ declare class Config {
                 cursorParam: string;
                 firstVar: string;
                 limitParam: string;
+                next: string;
                 pageParam: string;
                 startPage: number;
             };
@@ -66,10 +68,10 @@ declare class Config {
         ratelimit: {
             options: {
                 active: boolean;
-                burst: number;
                 rate: number;
             };
             optspec: {
+                burst: string;
                 now: string;
                 sleep: string;
             };
@@ -98,6 +100,9 @@ declare class Config {
                 cache: boolean;
                 exchange: {
                     active: boolean;
+                    clientid: string;
+                    clientsecret: string;
+                    grant: string;
                     method: string;
                     path: string;
                     redirect: string;
@@ -105,12 +110,21 @@ declare class Config {
                     request: string;
                     response: string;
                     retries: number;
+                    scope: string;
                     statuses: number[];
+                    url: string;
                 };
                 name: string;
                 providers: never[];
             };
-            optspec: {};
+            optspec: {
+                exchange: {
+                    "`$OPEN`": boolean;
+                    url: (string | string[] | {
+                        min: number;
+                    })[];
+                };
+            };
             strict: boolean;
             transport: string;
         };
@@ -141,6 +155,9 @@ declare class Config {
     };
     options: {
         base: string;
+        auth: {
+            prefix: string;
+        };
         headers: {
             "content-type": string;
         };
@@ -152,7 +169,8 @@ declare class Config {
             event_webhook_secret: {};
             interaction: {};
             interaction_variable: {};
-            secret: {};
+            recording: {};
+            recording_url: {};
             tag: {};
             tag_group: {};
             token: {};
@@ -762,11 +780,59 @@ declare class Config {
                 name: string;
                 title: string;
                 type: string;
+                format?: undefined;
+                short?: undefined;
+            } | {
+                name: string;
+                title: string;
+                type: string;
                 short: string;
                 format?: undefined;
             })[];
+            id: {
+                field: string;
+                name: string;
+            };
             name: string;
             op: {
+                create: {
+                    input: string;
+                    name: string;
+                    points: {
+                        kind: string;
+                        method: string;
+                        orig: string;
+                        segments: ({
+                            lit: string;
+                            var?: undefined;
+                        } | {
+                            var: string;
+                            lit?: undefined;
+                        })[];
+                        parts: string[];
+                        rename: {};
+                        transform: {
+                            req: string;
+                            res: string;
+                        };
+                        args: {
+                            params: {
+                                name: string;
+                                orig: string;
+                                type: string;
+                                kind: string;
+                                reqd: boolean;
+                            }[];
+                        };
+                        select: {
+                            exist: string[];
+                        };
+                        response: {
+                            kind: string;
+                            media: string;
+                        };
+                    }[];
+                };
                 list: {
                     input: string;
                     name: string;
@@ -802,6 +868,44 @@ declare class Config {
                         response: {
                             kind: string;
                             media: string;
+                        };
+                    }[];
+                };
+                remove: {
+                    input: string;
+                    name: string;
+                    points: {
+                        kind: string;
+                        method: string;
+                        orig: string;
+                        segments: ({
+                            lit: string;
+                            var?: undefined;
+                        } | {
+                            var: string;
+                            lit?: undefined;
+                        })[];
+                        parts: string[];
+                        rename: {
+                            param: {
+                                event_webhook_secret_id: string;
+                            };
+                        };
+                        transform: {
+                            req: string;
+                            res: string;
+                        };
+                        args: {
+                            params: {
+                                name: string;
+                                orig: string;
+                                type: string;
+                                kind: string;
+                                reqd: boolean;
+                            }[];
+                        };
+                        select: {
+                            exist: string[];
                         };
                     }[];
                 };
@@ -873,105 +977,7 @@ declare class Config {
                 create: {
                     input: string;
                     name: string;
-                    points: ({
-                        kind: string;
-                        method: string;
-                        orig: string;
-                        segments: ({
-                            lit: string;
-                            var?: undefined;
-                        } | {
-                            var: string;
-                            lit?: undefined;
-                        })[];
-                        parts: string[];
-                        rename: {
-                            param: {
-                                interaction_id: string;
-                            };
-                        };
-                        transform: {
-                            req: {
-                                agentChannel: string;
-                                fileName: string;
-                                languageLocale: string;
-                                postTranscriptionSpeakerCorrection: string;
-                                preferDualChannel: string;
-                                region: string;
-                                fileExtension?: undefined;
-                            };
-                            res: string;
-                        };
-                        args: {
-                            params: {
-                                name: string;
-                                orig: string;
-                                type: string;
-                                kind: string;
-                                reqd: boolean;
-                            }[];
-                        };
-                        select: {
-                            $action: string;
-                            exist: string[];
-                        };
-                        response: {
-                            kind: string;
-                            media: string;
-                        };
-                        alias: {
-                            id: string;
-                        };
-                    } | {
-                        kind: string;
-                        method: string;
-                        orig: string;
-                        segments: ({
-                            lit: string;
-                            var?: undefined;
-                        } | {
-                            var: string;
-                            lit?: undefined;
-                        })[];
-                        parts: string[];
-                        rename: {
-                            param: {
-                                interaction_id: string;
-                            };
-                        };
-                        transform: {
-                            req: {
-                                fileExtension: string;
-                                agentChannel?: undefined;
-                                fileName?: undefined;
-                                languageLocale?: undefined;
-                                postTranscriptionSpeakerCorrection?: undefined;
-                                preferDualChannel?: undefined;
-                                region?: undefined;
-                            };
-                            res: string;
-                        };
-                        args: {
-                            params: {
-                                name: string;
-                                orig: string;
-                                type: string;
-                                kind: string;
-                                reqd: boolean;
-                            }[];
-                        };
-                        select: {
-                            $action: string;
-                            exist: string[];
-                        };
-                        response: {
-                            kind: string;
-                            media: string;
-                        };
-                        alias: {
-                            id: string;
-                        };
-                    } | {
+                    points: {
                         kind: string;
                         method: string;
                         orig: string;
@@ -979,20 +985,13 @@ declare class Config {
                             lit: string;
                         }[];
                         parts: string[];
-                        rename: {
-                            param?: undefined;
-                        };
+                        rename: {};
                         transform: {
                             req: string;
                             res: string;
                         };
-                        args: {
-                            params?: undefined;
-                        };
-                        select: {
-                            $action?: undefined;
-                            exist?: undefined;
-                        };
+                        args: {};
+                        select: {};
                         response: {
                             kind: string;
                             media: string;
@@ -1000,7 +999,7 @@ declare class Config {
                         alias: {
                             id: string;
                         };
-                    })[];
+                    }[];
                 };
                 load: {
                     input: string;
@@ -1177,16 +1176,20 @@ declare class Config {
                 ancestors: never[];
             };
         };
-        secret: {
-            fields: {
+        recording: {
+            fields: ({
                 name: string;
                 title: string;
                 type: string;
-            }[];
-            id: {
-                field: string;
+                short: string;
+                req?: undefined;
+            } | {
                 name: string;
-            };
+                title: string;
+                type: string;
+                req: boolean;
+                short: string;
+            })[];
             name: string;
             op: {
                 create: {
@@ -1206,7 +1209,14 @@ declare class Config {
                         parts: string[];
                         rename: {};
                         transform: {
-                            req: string;
+                            req: {
+                                agentChannel: string;
+                                fileName: string;
+                                languageLocale: string;
+                                postTranscriptionSpeakerCorrection: string;
+                                preferDualChannel: string;
+                                region: string;
+                            };
                             res: string;
                         };
                         args: {
@@ -1227,7 +1237,37 @@ declare class Config {
                         };
                     }[];
                 };
-                remove: {
+            };
+            relations: {
+                ancestors: string[][];
+            };
+        };
+        recording_url: {
+            fields: ({
+                name: string;
+                title: string;
+                type: string;
+                short: string;
+                format: string;
+                req?: undefined;
+            } | {
+                name: string;
+                title: string;
+                type: string;
+                short: string;
+                format?: undefined;
+                req?: undefined;
+            } | {
+                name: string;
+                title: string;
+                type: string;
+                req: boolean;
+                short: string;
+                format?: undefined;
+            })[];
+            name: string;
+            op: {
+                create: {
                     input: string;
                     name: string;
                     points: {
@@ -1242,13 +1282,11 @@ declare class Config {
                             lit?: undefined;
                         })[];
                         parts: string[];
-                        rename: {
-                            param: {
-                                event_webhook_secret_id: string;
-                            };
-                        };
+                        rename: {};
                         transform: {
-                            req: string;
+                            req: {
+                                fileExtension: string;
+                            };
                             res: string;
                         };
                         args: {
@@ -1262,6 +1300,10 @@ declare class Config {
                         };
                         select: {
                             exist: string[];
+                        };
+                        response: {
+                            kind: string;
+                            media: string;
                         };
                     }[];
                 };

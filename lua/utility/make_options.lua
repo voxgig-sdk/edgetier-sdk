@@ -123,6 +123,97 @@ local function validated_entity_defaults(cfgentity, spec)
   return entity_defaults
 end
 
+-- The model's options for a feature sit beneath the caller's, key by key: a
+-- key the caller sets replaces the default whole, so a list is never merged.
+local function feature_defaults(cfgfeature, feature)
+  if feature ~= nil and type(feature) ~= "table" then
+    return nil
+  end
+  local out = {}
+  for k, v in pairs(feature or {}) do
+    out[k] = v
+  end
+  local changed = false
+  for name, fdef in pairs(type(cfgfeature) == "table" and cfgfeature or {}) do
+    local dflt = type(fdef) == "table" and fdef["options"] or nil
+    local given = out[name]
+    if type(dflt) == "table" and (given ~= nil or dflt["active"] == true)
+      and (given == nil or type(given) == "table") then
+      local merged = vs.clone(dflt)
+      for k, v in pairs(given or {}) do
+        merged[k] = v
+      end
+      out[name] = merged
+      changed = true
+    end
+  end
+  if not changed then
+    return nil
+  end
+  return out
+end
+
+-- [`$NOF`, {min = 1}, ..., `$NIL`]: an absent value passes it and stays absent.
+local function optional_entry(spec)
+  if not vs.islist(spec) then
+    return false
+  end
+  local count = spec[2]
+  return spec[1] == "`$NOF`" and spec[#spec] == "`$NIL`" and 2 < #spec
+    and vs.ismap(count) and #vs.keysof(count) == 1 and count.min == 1
+end
+
+-- An absent value gives no keys. A map spec left with no named key validates
+-- as open, unless its `$CHILD` names every given key anyway.
+local function unused_optional(spec, given)
+  if given == nil then
+    given = {}
+  end
+  if not (vs.ismap(spec) and vs.ismap(given)) then
+    return {}
+  end
+  local drop, named = {}, false
+  for _, key in ipairs(vs.keysof(spec)) do
+    if not key:find("$", 1, true) then
+      if given[key] == nil and optional_entry(spec[key]) then
+        drop[#drop + 1] = key
+      else
+        named = true
+      end
+    end
+  end
+  if named or spec["`$CHILD`"] ~= nil then
+    return drop
+  end
+  return {}
+end
+
+-- The spec less the optional entries the options leave out, one per set:
+-- validating their alternatives is the bulk of a client's construction.
+local given_optspecs = {}
+
+local function given_optspec(optspec, merged)
+  local top = unused_optional(optspec, merged)
+  local named = unused_optional(optspec["feature"], merged["feature"])
+  if #top == 0 and #named == 0 then
+    return optspec
+  end
+  local key = table.concat(top, "\0") .. "\1" .. table.concat(named, "\0")
+  local spec = given_optspecs[key]
+  if spec == nil then
+    spec = vs.clone(optspec)
+    for _, name in ipairs(top) do
+      spec[name] = nil
+    end
+    for _, name in ipairs(named) do
+      spec["feature"][name] = nil
+    end
+    given_optspecs[key] = spec
+  end
+  return spec
+end
+
+
 local function make_options_util(ctx)
   local options = ctx.options or {}
 
@@ -180,7 +271,7 @@ local function make_options_util(ctx)
     vs.clone(cfgclean),
     vs.clone(rawclean),
   }))
-  local cleanctx = { options = { __derived__ = { clean = cleancfg } } }
+  local cleanctx = { cleancfg = cleancfg }
   cleanmod.clean_add_sensitive(cleanctx, secret_scan(opts, { clean = true, extend = true }))
   for _, block in ipairs({ cfgclean, rawclean }) do
     for _, raw in ipairs(cleanmod.splitvalues(block.values)) do
@@ -211,6 +302,11 @@ local function make_options_util(ctx)
       end
     end
     opts.feature = fmap
+  end
+
+  local fdefaults = feature_defaults(config["feature"], opts.feature)
+  if fdefaults ~= nil then
+    opts.feature = fdefaults
   end
 
   -- THE OPTION SPEC IS GENERATED, NOT WRITTEN HERE.
@@ -275,7 +371,7 @@ local function make_options_util(ctx)
   -- feature reading it refuses it by its own rule, with its own message.
   merged = densify_lists(merged)
 
-  local vok, validated = pcall(vs.validate, merged, optspec)
+  local vok, validated = pcall(vs.validate, merged, given_optspec(optspec, merged))
   if not vok then
     error(cleanmod.clean(cleanctx, validated), 0)
   end
@@ -345,15 +441,19 @@ local function make_options_util(ctx)
     opts["extend"] = extend
   end
 
-  -- Resolve the feature add-order: an explicit list order (above) wins;
-  -- otherwise order the map test-first, then the remaining names sorted, so
-  -- the outcome is deterministic and `test` is always the base transport.
-  if #featureorder == 0 then
+  -- Resolve the feature add-order: an explicit list order (above) wins, and
+  -- the names it leaves out follow it test-first, then sorted, so the outcome
+  -- is deterministic and `test` is the base transport of a map.
+  do
     local fmap = opts.feature
+    local given = {}
+    for _, n in ipairs(featureorder) do
+      given[n] = true
+    end
     local names = {}
     if type(fmap) == "table" then
       for k, _ in pairs(fmap) do
-        if type(k) == "string" then
+        if type(k) == "string" and not given[k] then
           table.insert(names, k)
         end
       end
@@ -365,15 +465,14 @@ local function make_options_util(ctx)
         has_test = true
       end
     end
+    local rest = names
     if has_test then
-      featureorder = { "test" }
+      rest = { "test" }
       for _, n in ipairs(names) do
         if n ~= "test" then
-          table.insert(featureorder, n)
+          table.insert(rest, n)
         end
       end
-    else
-      featureorder = names
     end
     -- Station special case, mirroring test's: its transport wrap must
     -- sit immediately outside the base transport (inside every other
@@ -382,22 +481,25 @@ local function make_options_util(ctx)
     -- sorted default would init station last and wrap OUTSIDE the
     -- recording features, turning its wire-truth events into fiction.
     local si = nil
-    for i, n in ipairs(featureorder) do
+    for i, n in ipairs(rest) do
       if n == "station" then
         si = i
         break
       end
     end
     if si ~= nil then
-      table.remove(featureorder, si)
+      table.remove(rest, si)
       local ti = 0
-      for i, n in ipairs(featureorder) do
+      for i, n in ipairs(rest) do
         if n == "test" then
           ti = i
           break
         end
       end
-      table.insert(featureorder, ti + 1, "station")
+      table.insert(rest, ti + 1, "station")
+    end
+    for _, n in ipairs(rest) do
+      table.insert(featureorder, n)
     end
   end
 
@@ -405,10 +507,10 @@ local function make_options_util(ctx)
   cleanmod.clean_add_sensitive(cleanctx,
     secret_scan(opts, { clean = true, extend = true, __derived__ = true }))
 
-  opts["__derived__"] = {
-    clean = cleancfg,
-    featureorder = featureorder,
-  }
+  opts["__derived__"] = { featureorder = featureorder }
+
+  -- Beside the options, not in them: options_map hands them to callers.
+  ctx.cleancfg = cleancfg
 
   return opts
 end

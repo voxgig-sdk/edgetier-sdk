@@ -20,7 +20,7 @@ function makeOptions(ctx) {
     const layer = (b) => null != b && 'object' === typeof b && !Array.isArray(b) ? b : {};
     const cleancfg = (0, CleanUtility_1.makeCleanConfig)(merge([{}, Schema_1.OPTSPEC.clean,
         struct.clone(layer(cfgopts.clean)), layer(opts.clean)]));
-    const cleanctx = { options: { __derived__: { clean: cleancfg } } };
+    const cleanctx = { cleancfg };
     (0, CleanUtility_1.cleanAddSensitive)(cleanctx, settings(opts));
     for (const raw of [...(0, CleanUtility_1.splitvalues)(cfgopts.clean?.values), ...(0, CleanUtility_1.splitvalues)(opts.clean?.values)]) {
         (0, CleanUtility_1.cleanAdd)(cleanctx, raw);
@@ -37,6 +37,10 @@ function makeOptions(ctx) {
         }
         opts = { ...opts, feature: fmap };
     }
+    const fdefaults = featureDefaults(struct, config.feature, opts.feature);
+    if (fdefaults !== opts.feature) {
+        opts = { ...opts, feature: fdefaults };
+    }
     const customUtils = opts.utility || {};
     for (let [key, val] of items(customUtils)) {
         setprop(utility, key, val);
@@ -47,7 +51,7 @@ function makeOptions(ctx) {
     // into the next, and the caller's own maps would be swapped for merge's.
     opts = merge([{}, struct.clone(cfgopts), opts]);
     try {
-        opts = validate(opts, optspec);
+        opts = validate(opts, givenOptspec(struct, optspec, opts));
     }
     catch (err) {
         throw (0, CleanUtility_1.clean)(cleanctx, err);
@@ -78,11 +82,12 @@ function makeOptions(ctx) {
             return val;
         });
     }
-    // Resolve the feature add-order: an explicit array order (above) wins;
-    // otherwise order the map test-first, then the remaining names sorted, so
-    // the outcome is deterministic and `test` is always the base transport.
-    if (0 === featureorder.length) {
-        let names = Object.keys(opts.feature || {}).sort();
+    // Resolve the feature add-order: an explicit array order (above) wins, and
+    // the names it leaves out follow it test-first, then sorted, so the outcome
+    // is deterministic and `test` is the base transport of a map.
+    {
+        let names = Object.keys(opts.feature || {})
+            .filter((n) => !featureorder.includes(n)).sort();
         names = names.indexOf('test') < 0
             ? names
             : ['test'].concat(names.filter((n) => 'test' !== n));
@@ -91,15 +96,73 @@ function makeOptions(ctx) {
             names.splice(si, 1);
             names.splice(names.indexOf('test') + 1, 0, 'station');
         }
-        featureorder = names;
+        featureorder = featureorder.concat(names);
     }
-    opts.__derived__ = {
-        clean: cleancfg,
-        featureorder,
-    };
+    opts.__derived__ = { featureorder };
+    // Beside the options, not in them: options() hands them to callers.
+    ctx.cleancfg = cleancfg;
     // Again over the merged result: the config's own defaults can carry one.
-    (0, CleanUtility_1.cleanAddSensitive)({ options: opts }, settings(opts));
+    (0, CleanUtility_1.cleanAddSensitive)(cleanctx, settings(opts));
     return opts;
+}
+// The model's options for a feature sit beneath the caller's, key by key: a
+// key the caller sets replaces the default whole, so a list is never merged.
+function featureDefaults(struct, cfgfeature, feature) {
+    const isMap = (b) => null != b && 'object' === typeof b && !Array.isArray(b);
+    if (null != feature && !isMap(feature)) {
+        return feature;
+    }
+    const out = { ...(feature || {}) };
+    for (const name of Object.keys(cfgfeature || {})) {
+        const dflt = cfgfeature[name]?.options;
+        const given = out[name];
+        if (!isMap(dflt) || (null == given && true !== dflt.active) ||
+            (null != given && !isMap(given))) {
+            continue;
+        }
+        out[name] = { ...struct.clone(dflt), ...(given || {}) };
+    }
+    return null == feature && 0 === Object.keys(out).length ? feature : out;
+}
+// The spec less the optional entries the options leave out, one per set:
+// validating their alternatives is the bulk of a client's construction.
+const GIVEN_OPTSPEC = new Map();
+function givenOptspec(struct, optspec, opts) {
+    const top = unusedOptional(struct, optspec, opts);
+    const named = unusedOptional(struct, struct.getprop(optspec, 'feature'), struct.getprop(opts, 'feature'));
+    if (0 === top.length && 0 === named.length) {
+        return optspec;
+    }
+    const key = JSON.stringify([top, named]);
+    let spec = GIVEN_OPTSPEC.get(key);
+    if (null == spec) {
+        spec = struct.clone(optspec);
+        top.forEach((name) => struct.delprop(spec, name));
+        named.forEach((name) => struct.delprop(struct.getprop(spec, 'feature'), name));
+        GIVEN_OPTSPEC.set(key, spec);
+    }
+    return spec;
+}
+// An absent value gives no keys. A map spec left with no named key validates
+// as open, unless its `$CHILD` names every given key anyway.
+function unusedOptional(struct, spec, given) {
+    given = null == given ? {} : given;
+    if (!struct.ismap(spec) || !struct.ismap(given)) {
+        return [];
+    }
+    const names = struct.keysof(given);
+    const keys = struct.keysof(spec);
+    const drop = keys.filter((key) => !key.includes('$') && !names.includes(key) &&
+        optionalEntry(struct, struct.getprop(spec, key)));
+    const named = keys.some((key) => !key.includes('$') && !drop.includes(key));
+    return named || struct.haskey(spec, '`$CHILD`') ? drop : [];
+}
+// [`$NOF`, {min: 1}, ..., `$NIL`]: an absent value passes it and stays absent.
+function optionalEntry(struct, spec) {
+    const count = struct.getelem(spec, 1);
+    return struct.islist(spec) && '`$NOF`' === struct.getelem(spec, 0) &&
+        '`$NIL`' === struct.getelem(spec, -1) && struct.ismap(count) &&
+        1 === struct.keysof(count).length && 1 === struct.getprop(count, 'min');
 }
 // Registration skips entity blocks, and rbac's rules, keyed by entity and op names.
 function settings(opts) {

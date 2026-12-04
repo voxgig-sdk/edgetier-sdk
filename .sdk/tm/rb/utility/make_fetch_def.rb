@@ -15,6 +15,7 @@ module EdgetierUtilities
     spec.url = url
 
     fetchdef = { "url" => url, "method" => spec.method, "headers" => spec.headers }
+    fetchdef["signal"] = ctx.ctrl.signal unless ctx.ctrl&.signal.nil?
     fetchdef["body"] = EdgetierUtilities.request_body(ctx.point, spec.body) unless spec.body.nil?
 
     return fetchdef, nil

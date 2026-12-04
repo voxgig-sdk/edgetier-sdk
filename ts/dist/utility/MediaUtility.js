@@ -4,6 +4,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RAW_BODY = void 0;
 exports.acceptOf = acceptOf;
+exports.chosenMedia = chosenMedia;
+exports.declaredMedia = declaredMedia;
 exports.headerValue = headerValue;
 exports.isBinaryResponse = isBinaryResponse;
 exports.isJsonMedia = isJsonMedia;
@@ -45,6 +47,18 @@ function headerValue(headers, name) {
         }
     }
     return '';
+}
+// Every response type a point declares, in model order.
+function declaredMedia(point) {
+    const res = point?.response;
+    const alts = Array.isArray(res?.alternatives) ? res.alternatives : [];
+    return [res?.media, ...alts.map((alt) => alt?.media)]
+        .filter((media) => 'string' === typeof media && '' !== media);
+}
+// The declared type a call names with ctrl.accept, in its declared spelling.
+function chosenMedia(point, accept) {
+    const want = String(accept).trim().toLowerCase();
+    return declaredMedia(point).find((media) => want === media.toLowerCase());
 }
 function acceptOf(point) {
     const res = point?.response;

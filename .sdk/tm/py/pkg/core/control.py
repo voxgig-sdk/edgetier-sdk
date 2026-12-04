@@ -13,3 +13,15 @@ class EdgetierControl:
         # Per-call feature inputs (audit actor, paging cursor/page).
         self.actor = opts.get("actor")
         self.paging = opts.get("paging")
+        # Set by an entity's binary handle: the slot and the direction its
+        # bytes move, and the bytes a read leaves.
+        self.transfer = opts.get("transfer")
+        # One of the point's declared response types, sent as Accept.
+        self.accept = opts.get("accept")
+        # Cancels the request: a threading.Event, or any object with is_set().
+        self.signal = opts.get("signal")
+
+
+def signal_set(signal):
+    is_set = getattr(signal, "is_set", None)
+    return callable(is_set) and is_set() is True

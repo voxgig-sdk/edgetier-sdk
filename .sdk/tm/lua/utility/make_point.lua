@@ -2,6 +2,7 @@
 
 local vs = require("utility.struct.struct")
 local helpers = require("core.helpers")
+local binary = require("utility.binary")
 
 -- How many path segments a point has.
 local function parts_len(point)
@@ -66,7 +67,7 @@ local function unfilled(ctx, point)
 end
 
 
-local function make_point_util(ctx)
+local function select_point(ctx)
   if ctx.out["point"] ~= nil then
     local preset = ctx.out["point"]
     -- PrePoint short-circuit: a feature (e.g. rbac) may place an SDK error
@@ -83,9 +84,17 @@ local function make_point_util(ctx)
   local options = ctx.options
 
   local allow_op = vs.getpath(options, "allow.op")
-  if not helpers.allowed(allow_op, op.name) then
+  local admitted = false
+  for _, key in ipairs(helpers.op_keys(ctx)) do
+    if helpers.allowed(allow_op, key) then
+      admitted = true
+      break
+    end
+  end
+  if not admitted then
+    local action = helpers.op_action(ctx)
     return nil, ctx:make_error("point_op_allow",
-      'Operation "' .. op.name ..
+      'Operation "' .. op.name .. (action == nil and "" or ":" .. action) ..
       '" not allowed by SDK option allow.op value: "' .. tostring(allow_op or "") .. '"')
   end
 
@@ -160,6 +169,30 @@ local function make_point_util(ctx)
       if reqselector ~= nil then
         unmatched_action = vs.getprop(reqselector, "$action")
       end
+      local acting = {}
+      for _, cand in ipairs(unmatched_action ~= nil and op.points or {}) do
+        if unmatched_action == vs.getprop(vs.getprop(cand, "select"), "$action") then
+          acting[#acting + 1] = cand
+        end
+      end
+      if #acting > 0 then
+        local missing, seen = {}, {}
+        for _, cand in ipairs(acting) do
+          local exist = vs.getprop(vs.getprop(cand, "select"), "exist")
+          for _, ek in ipairs(type(exist) == "table" and exist or {}) do
+            local key = tostring(ek)
+            if vs.getprop(reqselector, key) == nil and vs.getprop(selector, key) == nil
+                and not seen[key] then
+              seen[key] = true
+              missing[#missing + 1] = key
+            end
+          end
+        end
+        return nil, ctx:make_error("point_no_match",
+          'Operation "' .. op.name .. '" action "' .. vs.stringify(unmatched_action) ..
+          '" has no endpoint whose required fields are all given (missing: ' ..
+          table.concat(missing, ", ") .. ').')
+      end
       if unmatched_action ~= nil then
         return nil, ctx:make_error("point_action_invalid",
           'Operation "' .. op.name ..
@@ -214,6 +247,20 @@ local function make_point_util(ctx)
   end
 
   return ctx.point, nil
+end
+
+-- Once the point is known, a body of bytes it answers is refused and the
+-- sources its binary fields carry are lifted out of the data.
+local function make_point_util(ctx)
+  local point, err = select_point(ctx)
+  if err ~= nil then
+    return nil, err
+  end
+  err = binary.bytes_refused(ctx) or binary.lift_sources(ctx)
+  if err ~= nil then
+    return nil, err
+  end
+  return point, nil
 end
 
 return make_point_util

@@ -2,13 +2,16 @@
 import * as Path from 'node:path'
 
 import {
-  cmp, each, names, cmap,
+  cmp, each, names, cmap, camelify,
   List, File, Content, Copy, Folder, Fragment, Line, FeatureHook,
   inactiveFeatureExcludes,
   pluginExcludes,
+  codecExcludes,
+  stationLibrary,
   targetFeatures,
   TEST_CONTROL_EXCLUDE,
   TargetLicense,
+  LICENSE_EXCLUDE,
 } from '@voxgig/sdkgen'
 
 
@@ -30,6 +33,7 @@ import { PrepareAuth } from './PrepareAuth_rb'
 import { Gitignore } from './Gitignore_rb'
 import { MainEntity } from './MainEntity_rb'
 import { EntityTypes } from './EntityTypes_rb'
+import { CodecIndex } from './CodecIndex_rb'
 
 
 const Main = cmp(async function Main(props: any) {
@@ -53,8 +57,9 @@ const Main = cmp(async function Main(props: any) {
     from: 'tm/' + target.name,
     // The generate-time trim: a declared feature that is off, and an inactive
     // plugin group, whose `path` entries are relative to this Copy's root.
-    exclude: [/src\//, TEST_CONTROL_EXCLUDE,
-      ...inactiveFeatureExcludes(props.ctx$, target), ...pluginExcludes(model)],
+    exclude: [LICENSE_EXCLUDE, /src\//, TEST_CONTROL_EXCLUDE,
+      ...inactiveFeatureExcludes(props.ctx$, target), ...pluginExcludes(model),
+      ...codecExcludes(model)],
     replace: {
       ...props.ctx$.stdrep,
     }
@@ -82,6 +87,19 @@ utility.feature_hook.call(@_rootctx, "${name}")
           MainEntity(entprops)
         })
       })
+
+    const stationPkg = stationLibrary(model, target.name)
+    if (null != stationPkg) {
+      Fragment({
+        from: Path.normalize(__dirname + '/../../../src/cmp/rb/fragment/MainStation.fragment.rb'),
+        replace: {
+          ...props.ctx$.stdrep,
+          "'STATIONPKG'": JSON.stringify(stationPkg),
+          // The gem's module, by Ruby's naming convention for a gem name.
+          STATIONMOD: camelify(stationPkg),
+        }
+      })
+    }
   })
 
   Folder({ name: '.' }, () => {
@@ -90,6 +108,8 @@ utility.feature_hook.call(@_rootctx, "${name}")
   })
 
   PrepareAuth({ target })
+
+  CodecIndex({ target })
 
   // Generate typed models (<Sdk>_types.rb) — required by the main SDK file.
   EntityTypes({ target })

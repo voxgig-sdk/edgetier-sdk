@@ -30,7 +30,7 @@ local function make_config()
           ["now"] = "`$FUNCTION`",
           ["onEntry"] = "`$FUNCTION`",
         },
-        ["strict"] = false,
+        ["strict"] = true,
         ["transport"] = "none",
       },
       ["idempotency"] = {
@@ -52,7 +52,7 @@ local function make_config()
         ["optspec"] = {
           ["keygen"] = "`$FUNCTION`",
         },
-        ["strict"] = false,
+        ["strict"] = true,
         ["transport"] = "none",
       },
       ["metrics"] = {
@@ -61,8 +61,9 @@ local function make_config()
         },
         ["optspec"] = {
           ["now"] = "`$FUNCTION`",
+          ["sink"] = "`$FUNCTION`",
         },
-        ["strict"] = false,
+        ["strict"] = true,
         ["transport"] = "none",
       },
       ["paging"] = {
@@ -72,6 +73,7 @@ local function make_config()
           ["cursorParam"] = "cursor",
           ["firstVar"] = "first",
           ["limitParam"] = "limit",
+          ["next"] = "auto",
           ["pageParam"] = "page",
           ["startPage"] = 1,
         },
@@ -79,20 +81,20 @@ local function make_config()
           ["limit"] = "`$NUMBER`",
           ["ops"] = "`$LIST`",
         },
-        ["strict"] = false,
+        ["strict"] = true,
         ["transport"] = "none",
       },
       ["ratelimit"] = {
         ["options"] = {
           ["active"] = false,
-          ["burst"] = 5,
           ["rate"] = 5,
         },
         ["optspec"] = {
+          ["burst"] = "`$NUMBER`",
           ["now"] = "`$FUNCTION`",
           ["sleep"] = "`$FUNCTION`",
         },
-        ["strict"] = false,
+        ["strict"] = true,
         ["transport"] = "wrap",
       },
       ["retry"] = {
@@ -116,7 +118,7 @@ local function make_config()
           ["jitter"] = "`$BOOLEAN`",
           ["sleep"] = "`$FUNCTION`",
         },
-        ["strict"] = false,
+        ["strict"] = true,
         ["transport"] = "wrap",
       },
       ["secrets"] = {
@@ -125,6 +127,9 @@ local function make_config()
           ["cache"] = true,
           ["exchange"] = {
             ["active"] = false,
+            ["clientid"] = "",
+            ["clientsecret"] = "",
+            ["grant"] = "refresh_token",
             ["method"] = "POST",
             ["path"] = "auth/token",
             ["redirect"] = "refuse",
@@ -132,15 +137,36 @@ local function make_config()
             ["request"] = "refresh_token",
             ["response"] = "access_token",
             ["retries"] = 1,
+            ["scope"] = "",
             ["statuses"] = {
               401,
             },
+            ["url"] = "",
           },
           ["name"] = "apikey",
-          ["providers"] = {},
+          ["providers"] = setmetatable({}, { __jsontype = "array" }),
         },
-        ["optspec"] = {},
-        ["strict"] = false,
+        ["optspec"] = {
+          ["exchange"] = {
+            ["`$OPEN`"] = true,
+            ["url"] = {
+              "`$NOF`",
+              {
+                ["min"] = 1,
+              },
+              {
+                "`$EXACT`",
+                "",
+              },
+              {
+                "`$LIKE`",
+                "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#]",
+              },
+              "`$NIL`",
+            },
+          },
+        },
+        ["strict"] = true,
         ["transport"] = "wrap",
       },
       ["test"] = {
@@ -151,7 +177,7 @@ local function make_config()
           ["entity"] = "`$MAP`",
           ["net"] = "`$MAP`",
         },
-        ["strict"] = false,
+        ["strict"] = true,
         ["transport"] = "base",
       },
       ["timeout"] = {
@@ -164,12 +190,15 @@ local function make_config()
           ["now"] = "`$FUNCTION`",
           ["setTimer"] = "`$FUNCTION`",
         },
-        ["strict"] = false,
+        ["strict"] = true,
         ["transport"] = "wrap",
       },
     },
     options = {
       base = "https://api.edgetier.com",
+      auth = {
+        prefix = "Bearer",
+      },
       headers = {
         ["content-type"] = "application/json",
       },
@@ -571,7 +600,7 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
       ["contact"] = {
@@ -700,11 +729,11 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
       ["event"] = {
-        ["fields"] = {},
+        ["fields"] = setmetatable({}, { __jsontype = "array" }),
         ["name"] = "event",
         ["op"] = {
           ["create"] = {
@@ -739,7 +768,7 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
       ["event_webhook"] = {
@@ -1013,7 +1042,7 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
       ["event_webhook_secret"] = {
@@ -1598,7 +1627,7 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
       ["interaction_variable"] = {
@@ -1702,7 +1731,7 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
       ["recording"] = {
@@ -2079,7 +2108,7 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
       ["tag_group"] = {
@@ -2283,7 +2312,7 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
       ["token"] = {
@@ -2369,7 +2398,7 @@ local function make_config()
           },
         },
         ["relations"] = {
-          ["ancestors"] = {},
+          ["ancestors"] = setmetatable({}, { __jsontype = "array" }),
         },
       },
     },

@@ -5,7 +5,8 @@ import { EventWebhookEntity } from './entity/EventWebhookEntity';
 import { EventWebhookSecretEntity } from './entity/EventWebhookSecretEntity';
 import { InteractionEntity } from './entity/InteractionEntity';
 import { InteractionVariableEntity } from './entity/InteractionVariableEntity';
-import { SecretEntity } from './entity/SecretEntity';
+import { RecordingEntity } from './entity/RecordingEntity';
+import { RecordingUrlEntity } from './entity/RecordingUrlEntity';
 import { TagEntity } from './entity/TagEntity';
 import { TagGroupEntity } from './entity/TagGroupEntity';
 import { TokenEntity } from './entity/TokenEntity';
@@ -15,6 +16,7 @@ import type { Context, Feature } from './types';
 import { config } from './Config';
 import { EdgetierEntityBase } from './EdgetierEntityBase';
 import { Utility } from './utility/Utility';
+import { BinarySource, binary } from './utility/BinaryUtility';
 import { BaseFeature } from './feature/base/BaseFeature';
 import * as sekreto from './feature/secrets/sekreto';
 declare const stdutil: Utility;
@@ -24,11 +26,13 @@ type DirectResult = {
     status?: undefined;
     headers?: undefined;
     data?: undefined;
+    text?: undefined;
 } | {
     ok: boolean;
     status: number;
     headers: any;
     data: any;
+    text?: string;
     err?: any;
 };
 declare class EdgetierSDK {
@@ -38,6 +42,9 @@ declare class EdgetierSDK {
     _features: Feature[];
     _rootctx: Context;
     _secrets?: any;
+    binary: {
+        bytes(data: Uint8Array | ArrayBuffer | ArrayBufferView | Blob | string, opts?: import("./utility/BinaryUtility").SourceOptions): BinarySource;
+    };
     constructor(options?: any);
     options(): any;
     utility(): any;
@@ -53,7 +60,8 @@ declare class EdgetierSDK {
     EventWebhookSecret(entopts?: Record<string, any>): EventWebhookSecretEntity;
     Interaction(entopts?: Record<string, any>): InteractionEntity;
     InteractionVariable(entopts?: Record<string, any>): InteractionVariableEntity;
-    Secret(entopts?: Record<string, any>): SecretEntity;
+    Recording(entopts?: Record<string, any>): RecordingEntity;
+    RecordingUrl(entopts?: Record<string, any>): RecordingUrlEntity;
     Tag(entopts?: Record<string, any>): TagEntity;
     TagGroup(entopts?: Record<string, any>): TagGroupEntity;
     Token(entopts?: Record<string, any>): TokenEntity;
@@ -66,5 +74,5 @@ declare class EdgetierSDK {
     [inspect.custom](): string;
 }
 declare const SDK: typeof EdgetierSDK;
-export { stdutil, config, sekreto, BaseFeature, EdgetierEntityBase, EdgetierSDK, SDK, };
+export { stdutil, config, sekreto, BaseFeature, BinarySource, EdgetierEntityBase, EdgetierSDK, binary, SDK, };
 export type { DirectResult };

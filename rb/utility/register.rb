@@ -30,6 +30,7 @@ require_relative 'result_body'
 require_relative 'result_headers'
 require_relative 'transform_request'
 require_relative 'transform_response'
+require_relative 'codec/index'
 
 EdgetierUtility.registrar = ->(u) {
   u.clean = EdgetierUtilities::Clean
@@ -66,4 +67,7 @@ EdgetierUtility.registrar = ->(u) {
   u.result_headers = EdgetierUtilities::ResultHeaders
   u.transform_request = EdgetierUtilities::TransformRequest
   u.transform_response = EdgetierUtilities::TransformResponse
+  # The body codecs this SDK was generated with; see codec/index.
+  u.codec = EdgetierUtilities::CODEC
+  u.multipart_boundary = EdgetierUtilities::CODEC["multipart_boundary"]
 }

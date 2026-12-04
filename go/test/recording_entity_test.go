@@ -35,12 +35,38 @@ func TestRecordingEntity(t *testing.T) {
 		if !fhHasFeature("validate") {
 			t.Skip("feature not present in this SDK: validate")
 		}
+		called := 0
+		onInvalid := func(map[string]any) { called++; panic("onInvalid failure") }
 		client := sdk.TestSDK(nil, map[string]any{
-			"feature": map[string]any{"validate": map[string]any{"active": true}},
+			"feature": map[string]any{"validate": map[string]any{"active": true, "onInvalid": onInvalid}},
 		})
 		_, err := client.Recording(nil).Create(map[string]any{"interaction_id": 1, "fileName": "x", "preferDualChannel": true}, nil)
 		if sdkerr, ok := err.(*core.EdgetierError); !ok || "validate_failed" != sdkerr.Code {
 			t.Fatalf("expected validate_failed, got %v", err)
+		}
+		if 1 != called {
+			t.Fatalf("expected onInvalid once, got %d call(s)", called)
+		}
+	})
+
+	t.Run("create-route", func(t *testing.T) {
+		client := sdk.TestSDK(nil, nil)
+		given := func() map[string]any { return map[string]any{"interaction_id": "route101"} }
+		for i, call := range []struct {
+			ent  core.EdgetierEntityBase
+			data map[string]any
+		}{{client.Recording(given()), map[string]any{}}, {client.Recording(nil), given()}} {
+			explain := map[string]any{}
+			if _, err := call.ent.Create(call.data, map[string]any{"explain": explain}); err != nil {
+				t.Fatalf("create %d: %v", i, err)
+			}
+			fetchdef, _ := explain["fetchdef"].(map[string]any)
+			url, _ := fetchdef["url"].(string)
+			for _, val := range []string{"route101"} {
+				if !strings.Contains(url, val) {
+					t.Fatalf("create %d: %q lacks %q", i, url, val)
+				}
+			}
 		}
 	})
 
@@ -142,6 +168,7 @@ func recordingBasicSetup(extra map[string]any) *entityTestSetup {
 		"EDGETIER_TEST_RECORDING_ENTID": idmap,
 		"EDGETIER_TEST_LIVE":      "FALSE",
 		"EDGETIER_TEST_EXPLAIN":   "FALSE",
+		"EDGETIER_APIKEY":         "",
 	})
 
 	idmapResolved := core.ToMapAny(env["EDGETIER_TEST_RECORDING_ENTID"])
@@ -164,6 +191,7 @@ func recordingBasicSetup(extra map[string]any) *entityTestSetup {
 			// client, it does not redirect it.
 			liveClientOptions(),
 			map[string]any{
+				"apikey": env["EDGETIER_APIKEY"],
 			},
 			extraOpts,
 		})

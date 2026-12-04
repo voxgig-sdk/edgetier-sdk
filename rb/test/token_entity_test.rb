@@ -5,7 +5,7 @@ require "json"
 require_relative "../Edgetier_sdk"
 require_relative "runner"
 
-class TokenEntityTest < Minitest::Test
+class Edgetier::TokenEntityTest < Minitest::Test
   # main.kit.test.live.strict is true (the default is true): a live
   # request that fails, or a live test missing an input it needs,
   # fails the test.
@@ -93,6 +93,7 @@ def token_basic_setup(extra)
     "EDGETIER_TEST_TOKEN_ENTID" => idmap,
     "EDGETIER_TEST_LIVE" => "FALSE",
     "EDGETIER_TEST_EXPLAIN" => "FALSE",
+    "EDGETIER_APIKEY" => "",
   })
 
   idmap_resolved = Helpers.to_map(
@@ -107,6 +108,7 @@ def token_basic_setup(extra)
       # test.client.options adds to the live client, it does not redirect it.
       Runner.live_client_options,
       {
+        "apikey" => env["EDGETIER_APIKEY"],
       },
       extra || {},
     ])

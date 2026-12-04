@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math/rand"
@@ -22,6 +23,7 @@ type Context struct {
 	Config   map[string]any
 	Entopts  map[string]any
 	Options  map[string]any
+	CleanCfg any // the clean registry, beside the options rather than in them
 	Opmap    map[string]*Operation
 	Opmu     *sync.Mutex
 	Response *Response
@@ -31,8 +33,11 @@ type Context struct {
 	Reqdata  map[string]any
 	Match    map[string]any
 	Reqmatch map[string]any
-	Entity   Entity
-	Shared   map[string]any
+	// The values of the point's binary fields, lifted out of Reqdata; nil
+	// until the lift has run.
+	Sources map[string]any
+	Entity  Entity
+	Shared  map[string]any
 }
 
 func NewContext(ctxmap map[string]any, basectx *Context) *Context {
@@ -80,10 +85,17 @@ func NewContext(ctxmap map[string]any, basectx *Context) *Context {
 					ctx.Ctrl.Actor = as
 				}
 			}
+			if a, ok := cm["accept"].(string); ok {
+				ctx.Ctrl.Accept = a
+			}
 			if p, ok := cm["paging"]; ok {
 				if pm, ok := p.(map[string]any); ok {
 					ctx.Ctrl.Paging = pm
 				}
+			}
+			ctx.Ctrl.Transfer = transferOf(cm["transfer"])
+			if s, ok := cm["signal"].(context.Context); ok {
+				ctx.Ctrl.Signal = s
 			}
 		} else if ctrl, ok := c.(*Control); ok {
 			ctx.Ctrl = ctrl
@@ -130,6 +142,11 @@ func NewContext(ctxmap map[string]any, basectx *Context) *Context {
 	}
 	if ctx.Options == nil && basectx != nil {
 		ctx.Options = basectx.Options
+	}
+	if cc := getCtxProp(ctxmap, "cleancfg"); cc != nil {
+		ctx.CleanCfg = cc
+	} else if basectx != nil {
+		ctx.CleanCfg = basectx.CleanCfg
 	}
 
 	// Entity
@@ -232,6 +249,18 @@ func NewContext(ctxmap map[string]any, basectx *Context) *Context {
 	ctx.Op = ctx.resolveOp(opname)
 
 	return ctx
+}
+
+func transferOf(val any) *Transfer {
+	switch tr := val.(type) {
+	case *Transfer:
+		return tr
+	case map[string]any:
+		slot, _ := tr["slot"].(string)
+		direction, _ := tr["direction"].(string)
+		return &Transfer{Slot: slot, Direction: direction}
+	}
+	return nil
 }
 
 func (ctx *Context) resolveOp(opname string) *Operation {

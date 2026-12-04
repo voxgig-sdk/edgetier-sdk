@@ -80,6 +80,9 @@ func TestContactDirect(t *testing.T) {
 			if result["data"] == nil {
 				t.Fatal("expected data to be non-nil")
 			}
+			if result["text"] != setup.body {
+				t.Fatalf("expected text to be the body sent, got %v", result["text"])
+			}
 		}
 
 		if !setup.live {
@@ -113,6 +116,7 @@ type contactDirectSetupResult struct {
 	calls  *[]map[string]any
 	live   bool
 	idmap  map[string]any
+	body   string
 }
 
 func contactDirectSetup(mockres any) *contactDirectSetupResult {
@@ -123,6 +127,7 @@ func contactDirectSetup(mockres any) *contactDirectSetupResult {
 	env := envOverride(map[string]any{
 		"EDGETIER_TEST_CONTACT_ENTID": map[string]any{},
 		"EDGETIER_TEST_LIVE":    "FALSE",
+		"EDGETIER_APIKEY":       "",
 	})
 
 	live := env["EDGETIER_TEST_LIVE"] == "TRUE"
@@ -135,6 +140,7 @@ func contactDirectSetup(mockres any) *contactDirectSetupResult {
 			mergedOpts[k] = v
 		}
 		for k, v := range map[string]any{
+			"apikey": env["EDGETIER_APIKEY"],
 		} {
 			mergedOpts[k] = v
 		}
@@ -152,18 +158,20 @@ func contactDirectSetup(mockres any) *contactDirectSetupResult {
 		return &contactDirectSetupResult{client: client, calls: calls, live: true, idmap: idmap}
 	}
 
+	if mockres == nil {
+		mockres = map[string]any{"id": "direct01"}
+	}
+	sent, _ := json.Marshal(mockres)
+	body := string(sent)
+
 	mockFetch := func(url string, init map[string]any) (map[string]any, error) {
 		*calls = append(*calls, map[string]any{"url": url, "init": init})
 		return map[string]any{
 			"status":     200,
 			"statusText": "OK",
 			"headers":    map[string]any{},
-			"json": (func() any)(func() any {
-				if mockres != nil {
-					return mockres
-				}
-				return map[string]any{"id": "direct01"}
-			}),
+			"json":       (func() any)(func() any { return mockres }),
+			"body":       body,
 		}, nil
 	}
 
@@ -174,7 +182,7 @@ func contactDirectSetup(mockres any) *contactDirectSetupResult {
 		},
 	})
 
-	return &contactDirectSetupResult{client: client, calls: calls, live: false, idmap: map[string]any{}}
+	return &contactDirectSetupResult{client: client, calls: calls, live: false, idmap: map[string]any{}, body: body}
 }
 
 var _ = os.Getenv

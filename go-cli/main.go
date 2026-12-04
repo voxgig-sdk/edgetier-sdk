@@ -36,7 +36,7 @@ func usage(out io.Writer) {
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "Words:    list / load / update <query?> <entity>")
 	fmt.Fprintln(out, "Entities:", entitiesHelp)
-	fmt.Fprintln(out, "Env:      EDGETIER_BASE (base url override)")
+	fmt.Fprintln(out, "Env:      EDGETIER_APIKEY (api key), EDGETIER_BASE (base url override)")
 	fmt.Fprintln(out, "REPL:     /help  /quit")
 }
 
@@ -52,6 +52,9 @@ func run(args []string, in io.Reader, out, errOut io.Writer) int {
 	// Configure from the environment, which a secrets vault can fill.
 	// Unset -> nil config defaults.
 	var opts map[string]any
+	if apikey := os.Getenv("EDGETIER_APIKEY"); apikey != "" {
+		opts = map[string]any{"apikey": apikey}
+	}
 	if base := os.Getenv("EDGETIER_BASE"); base != "" {
 		if opts == nil {
 			opts = map[string]any{}

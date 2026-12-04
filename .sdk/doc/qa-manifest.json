@@ -1,6 +1,42 @@
 {
   "files": [
-    "SUMMARY.md"
+    "SUMMARY.md",
+    "docs/api/agent.html",
+    "docs/api/contact.html",
+    "docs/api/event.html",
+    "docs/api/event_webhook.html",
+    "docs/api/event_webhook_secret.html",
+    "docs/api/index.html",
+    "docs/api/interaction.html",
+    "docs/api/interaction_variable.html",
+    "docs/api/recording.html",
+    "docs/api/recording_url.html",
+    "docs/api/tag.html",
+    "docs/api/tag_group.html",
+    "docs/api/token.html",
+    "docs/features/debug.html",
+    "docs/features/idempotency.html",
+    "docs/features/metrics.html",
+    "docs/features/paging.html",
+    "docs/features/ratelimit.html",
+    "docs/features/retry.html",
+    "docs/features/secrets.html",
+    "docs/features/test.html",
+    "docs/features/timeout.html",
+    "docs/guides/authentication.html",
+    "docs/guides/concepts.html",
+    "docs/guides/errors.html",
+    "docs/guides/first-call.html",
+    "docs/index.html",
+    "docs/sdks/go.html",
+    "docs/sdks/lua.html",
+    "docs/sdks/php.html",
+    "docs/sdks/postman.html",
+    "docs/sdks/py.html",
+    "docs/sdks/rb.html",
+    "docs/sdks/ts.html",
+    "docs/tools/go-cli.html",
+    "docs/tools/go-mcp.html"
   ],
   "config": ".sdk/doc/qa/vale.ini",
   "routes": {},
@@ -20,16 +56,25 @@
   ],
   "quoted": {
     "SUMMARY.md": [
-      "> ## Servers\n>\n> **REST API,  https://api.edgetier.com**\n>\n> The EdgeTier REST API. Use this to programmatically access and manage your EdgeTier data using standard HTTP requests. Authentication is required via OAuth2, see the Authentication section for details.\n>\n> **MCP Server,  https://mcp.edgetier.com/mcp**\n>\n> The EdgeTier MCP (Model Context Protocol) server. Connect AI assistants directly to all of your EdgeTier data without using the REST API endpoints, no API calls or authentication headers required. Provides read access to all EdgeTier data including interactions, agents, events, and models.\n>\n> &gt; **Note:** Uploading interactions, events, or agents is not supported via the MCP server.\n>\n> ## Sending data to EdgeTier\n>\n> There are two ways to send us data. They use different endpoints, so check which one your integration is set up for.\n>\n> **Push API**: send finished interactions in EdgeTier&#39;s format using the *Interactions*, *Interaction Variables* and *Agents* endpoints (see under &quot;Resources&quot;). Your team builds and runs the integration.\n>\n> **Event Feed**: send events in your own format to `POST /events` and EdgeTier maps them for you. The Event Feed must be enabled for your account before use; contact EdgeTier to set it up.",
+      "A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.",
+      "A contact-centre agent: list agents by email or external reference, add one, read one, or change one.",
+      "A group of tags, such as Market or Brand: list them by type, or read one.",
+      "A label in a tag group, applied to interactions and agents: list them by group or type, or read one.",
+      "A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.",
+      "A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.",
+      "A webhook&#39;s signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.",
       "Access token.",
       "Agent information coming from the external integration.",
       "Agent that handled the interaction.",
+      "An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).",
       "Channel number for agent audio in dual channel recordings.",
       "Contains AWS S3 presigned POST fields including Content-Type, key, policy, and AWS signature fields.",
       "Deleted. The response has no body",
       "Developer contact address for webhook degradations.",
+      "EdgeTier analyses contact-centre conversations with AI: it tags chats, calls and emails, spots emerging issues as customers report them, and scores agent performance. Its API takes in interactions, agents, call recordings and events from a client&#39;s own systems, reads contacts and tags, and manages the webhooks EdgeTier posts its events to.",
       "Email address of the contact.",
       "Email of the agent.",
+      "Exchanges an API client ID and secret for a bearer token.",
       "Expiration date time.",
       "File extension of the file to be uploaded (for example, &#39;mp3&#39;, &#39;wav&#39;).",
       "ID of the group the tag belongs to.",
@@ -43,6 +88,8 @@
       "Name of the interaction variable",
       "Name of the recording file on S3.",
       "Name of the tag.",
+      "One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.",
+      "One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.",
       "Optional language/locale.",
       "Phone number of the contact.",
       "Presigned POST URL for uploading the file to S3.",
@@ -51,6 +98,7 @@
       "Successful Response",
       "The client identifier.",
       "The client secret.",
+      "The customer an interaction was with: read one by its id.",
       "The file name to use when uploading (format: &#123;`interaction_id`&#125;.&#123;`file_extension`&#125;).",
       "The grant type used for authentication.",
       "Time at which an interaction entered a blocked or snoozed state.",
@@ -75,6 +123,76 @@
       "Whether the tag group is shown in EdgeTier&#39;s filters by default.",
       "Whether to apply post-transcription speaker correction, that is",
       "Which events are in the subscription. Use `&quot;*&quot;` to subscribe to everything. Each entry may contain only lowercase letters, underscores, periods and asterisks. See the Event Webhooks section for the available topics."
+    ],
+    "docs/api/agent.html": [
+      "A contact-centre agent: list agents by email or external reference, add one, read one, or change one.",
+      "Agent Not Found",
+      "Successful Response"
+    ],
+    "docs/api/contact.html": [
+      "Contact Not Found",
+      "Successful Response",
+      "The customer an interaction was with: read one by its id."
+    ],
+    "docs/api/event.html": [
+      "One event from your own system, in your own format, for EdgeTier to map to an interaction. The Event Feed must be enabled for the account.",
+      "Successful Response"
+    ],
+    "docs/api/event_webhook.html": [
+      "An HTTPS endpoint EdgeTier posts events to, for the topics it subscribes to: list, add, change or delete one (at most five).",
+      "Deleted. The response has no body",
+      "Successful Response",
+      "Webhook not found",
+      "You already have the maximum of 5 webhooks"
+    ],
+    "docs/api/event_webhook_secret.html": [
+      "A webhook&#39;s signing secrets: list them (as previews, never their values), make one, whose value is shown only in that answer, or delete one.",
+      "Deleted. The response has no body",
+      "Secret not found",
+      "Successful Response",
+      "The webhook already has the maximum of 2 secrets",
+      "Webhook not found"
+    ],
+    "docs/api/index.html": [
+      "EdgeTier analyses contact-centre conversations with AI: it tags chats, calls and emails, spots emerging issues as customers report them, and scores agent performance. Its API takes in interactions, agents, call recordings and events from a client&#39;s own systems, reads contacts and tags, and manages the webhooks EdgeTier posts its events to.",
+      "MCP Server",
+      "REST API"
+    ],
+    "docs/api/interaction.html": [
+      "One conversation with a customer (a chat, email, call, survey, messaging or social media exchange) with its messages, tags, variables and agent: store one, read one, or change one.",
+      "Successful Response"
+    ],
+    "docs/api/interaction_variable.html": [
+      "A named value kept per interaction, such as a booking or account id, too varied to be a tag: list them by name or add one.",
+      "Successful Response"
+    ],
+    "docs/api/recording.html": [
+      "A call recording uploaded to the pre-signed address: attach it to its interaction, which starts the transcription.",
+      "A recording for this interaction already exists",
+      "Successful Response"
+    ],
+    "docs/api/recording_url.html": [
+      "A pre-signed upload for one call recording: the address, the form fields to send with the file, and the file name to attach afterwards.",
+      "Successful Response"
+    ],
+    "docs/api/tag.html": [
+      "A label in a tag group, applied to interactions and agents: list them by group or type, or read one.",
+      "Invalid query parameters",
+      "Successful Response",
+      "Tag Not Found"
+    ],
+    "docs/api/tag_group.html": [
+      "A group of tags, such as Market or Brand: list them by type, or read one.",
+      "Invalid query parameters",
+      "Successful Response",
+      "Tag Group Not Found"
+    ],
+    "docs/api/token.html": [
+      "Exchanges an API client ID and secret for a bearer token.",
+      "Successful Response"
+    ],
+    "docs/index.html": [
+      "EdgeTier analyses contact-centre conversations with AI: it tags chats, calls and emails, spots emerging issues as customers report them, and scores agent performance. Its API takes in interactions, agents, call recordings and events from a client&#39;s own systems, reads contacts and tags, and manages the webhooks EdgeTier posts its events to."
     ]
   }
 }

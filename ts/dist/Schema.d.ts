@@ -30,6 +30,9 @@ declare const OPTSPEC: {
     headers: {
         "`$CHILD`": string;
     };
+    maxBuffer: (string | {
+        min: number;
+    })[];
     prefix: string;
     secret: string;
     server: {
@@ -45,22 +48,26 @@ declare const OPTSPEC: {
             "`$OPEN`": boolean;
         };
     };
+    tls: {
+        ca: string;
+        fingerprint: string;
+    };
     utility: {};
     feature: {
         "`$CHILD`": {
             "`$OPEN`": boolean;
-            active: boolean;
+            active: (string | {
+                min: number;
+            })[];
         };
         debug: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
             max?: undefined;
             redact?: undefined;
             now?: undefined;
             onEntry?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];
@@ -80,14 +87,12 @@ declare const OPTSPEC: {
         })[];
         idempotency: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
             header?: undefined;
             methods?: undefined;
             ops?: undefined;
             keygen?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];
@@ -107,33 +112,34 @@ declare const OPTSPEC: {
         })[];
         metrics: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
             now?: undefined;
+            sink?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];
             now: (string | {
                 min: number;
             })[];
+            sink: (string | {
+                min: number;
+            })[];
             min?: undefined;
         })[];
         paging: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
             afterVar?: undefined;
             cursorParam?: undefined;
             firstVar?: undefined;
             limitParam?: undefined;
+            next?: undefined;
             pageParam?: undefined;
             startPage?: undefined;
             limit?: undefined;
             ops?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];
@@ -147,6 +153,9 @@ declare const OPTSPEC: {
                 min: number;
             })[];
             limitParam: (string | string[] | {
+                min: number;
+            })[];
+            next: (string | string[] | {
                 min: number;
             })[];
             pageParam: (string | string[] | {
@@ -165,21 +174,19 @@ declare const OPTSPEC: {
         })[];
         ratelimit: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
-            burst?: undefined;
             rate?: undefined;
+            burst?: undefined;
             now?: undefined;
             sleep?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];
-            burst: (string | {
+            rate: (string | {
                 min: number;
             })[];
-            rate: (string | {
+            burst: (string | {
                 min: number;
             })[];
             now: (string | {
@@ -192,7 +199,6 @@ declare const OPTSPEC: {
         })[];
         retry: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
             factor?: undefined;
             maxDelay?: undefined;
@@ -202,7 +208,6 @@ declare const OPTSPEC: {
             jitter?: undefined;
             sleep?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];
@@ -231,14 +236,12 @@ declare const OPTSPEC: {
         })[];
         secrets: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
             cache?: undefined;
             exchange?: undefined;
             name?: undefined;
             providers?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];
@@ -247,6 +250,14 @@ declare const OPTSPEC: {
             })[];
             exchange: (string | {
                 min: number;
+                "`$OPEN`"?: undefined;
+                url?: undefined;
+            } | {
+                "`$OPEN`": boolean;
+                url: (string | string[] | {
+                    min: number;
+                })[];
+                min?: undefined;
             })[];
             name: (string | string[] | {
                 min: number;
@@ -258,12 +269,10 @@ declare const OPTSPEC: {
         })[];
         test: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
             entity?: undefined;
             net?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];
@@ -277,14 +286,12 @@ declare const OPTSPEC: {
         })[];
         timeout: (string | {
             min: number;
-            "`$OPEN`"?: undefined;
             active?: undefined;
             ms?: undefined;
             clearTimer?: undefined;
             now?: undefined;
             setTimer?: undefined;
         } | {
-            "`$OPEN`": boolean;
             active: (string | {
                 min: number;
             })[];

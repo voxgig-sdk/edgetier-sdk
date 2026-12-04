@@ -6,6 +6,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/../core/Helpers.php';
 require_once __DIR__ . '/Param.php';
 require_once __DIR__ . '/PrepareMethod.php';
+require_once __DIR__ . '/OpKey.php';
+require_once __DIR__ . '/Binary.php';
 
 class EdgetierMakePoint
 {
@@ -24,7 +26,19 @@ class EdgetierMakePoint
         return $missing;
     }
 
+    // Once the point is known, a body of bytes it answers is refused and the
+    // sources its binary fields carry are lifted out of the data.
     public static function call(EdgetierContext $ctx): array
+    {
+        [$point, $err] = self::select($ctx);
+        if (null !== $err) {
+            return [null, $err];
+        }
+        $err = EdgetierBinaryUtility::bytesRefused($ctx) ?? EdgetierBinaryUtility::liftSources($ctx);
+        return null === $err ? [$point, null] : [null, $err];
+    }
+
+    private static function select(EdgetierContext $ctx): array
     {
         if (isset($ctx->out['point'])) {
             // A PrePoint feature hook (e.g. rbac) can short-circuit endpoint
@@ -42,10 +56,16 @@ class EdgetierMakePoint
         $options = $ctx->options;
 
         $allow_op = \Voxgig\Struct\Struct::getpath($options, 'allow.op');
-        if (!EdgetierPrepareMethod::allowed($allow_op, $op->name)) {
+        $admitted = false;
+        foreach (EdgetierOpKey::keys($ctx) as $key) {
+            $admitted = $admitted || EdgetierPrepareMethod::allowed($allow_op, $key);
+        }
+        if (!$admitted) {
             $shown = is_string($allow_op) ? $allow_op : '';
+            $action = EdgetierOpKey::action($ctx);
+            $named = null === $action ? $op->name : $op->name . ':' . $action;
             return [null, $ctx->make_error('point_op_allow',
-                "Operation \"{$op->name}\" not allowed by SDK option allow.op value: \"{$shown}\"")];
+                "Operation \"{$named}\" not allowed by SDK option allow.op value: \"{$shown}\"")];
         }
 
         if (empty($op->points)) {
@@ -113,6 +133,29 @@ class EdgetierMakePoint
                 // fallback lands on the action point itself.
                 $unmatched_action = $reqselector
                     ? \Voxgig\Struct\Struct::getprop($reqselector, '$action') : null;
+                $acting = null === $unmatched_action ? [] : array_values(array_filter($op->points,
+                    fn($cand) => $unmatched_action === \Voxgig\Struct\Struct::getprop(
+                        \Voxgig\Struct\Struct::getprop($cand, 'select'), '$action')));
+                if (0 < count($acting)) {
+                    $missing = [];
+                    foreach ($acting as $cand) {
+                        $exist = \Voxgig\Struct\Struct::getprop(
+                            \Voxgig\Struct\Struct::getprop($cand, 'select'), 'exist');
+                        foreach (is_array($exist) ? $exist : [] as $ek) {
+                            $key = (string)$ek;
+                            if (null === \Voxgig\Struct\Struct::getprop($reqselector, $key) &&
+                                null === \Voxgig\Struct\Struct::getprop($selector, $key) &&
+                                !in_array($key, $missing, true)) {
+                                $missing[] = $key;
+                            }
+                        }
+                    }
+                    return [null, $ctx->make_error('point_no_match',
+                        "Operation \"{$op->name}\" action \"" .
+                        \Voxgig\Struct\Struct::stringify($unmatched_action) .
+                        '" has no endpoint whose required fields are all given (missing: ' .
+                        implode(', ', $missing) . ').')];
+                }
                 if (null !== $unmatched_action) {
                     return [null, $ctx->make_error('point_action_invalid',
                         "Operation \"{$op->name}\" action \"" .

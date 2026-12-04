@@ -6,13 +6,19 @@ class Control {
     throw;
     err;
     explain;
+    // One of the point's declared response types, sent as Accept.
+    accept;
     // Cancels the request in flight, which ts and js alone do so far.
     signal;
+    // Set by an entity's binary handle: the slot and the direction its bytes move.
+    transfer;
     constructor(ctrlmap) {
         this.throw = (0, StructUtility_1.getprop)(ctrlmap, 'throw');
         this.err = (0, StructUtility_1.getprop)(ctrlmap, 'err');
         this.explain = (0, StructUtility_1.getprop)(ctrlmap, 'explain');
+        this.accept = (0, StructUtility_1.getprop)(ctrlmap, 'accept');
         this.signal = (0, StructUtility_1.getprop)(ctrlmap, 'signal');
+        this.transfer = (0, StructUtility_1.getprop)(ctrlmap, 'transfer');
     }
 }
 exports.Control = Control;

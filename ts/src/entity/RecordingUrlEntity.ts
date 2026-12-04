@@ -19,6 +19,7 @@ import type {
   RecordingUrlCreateData,
 } from '../EdgetierTypes'
 
+
 class RecordingUrlEntity extends EdgetierEntityBase<RecordingUrl> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -32,6 +33,7 @@ class RecordingUrlEntity extends EdgetierEntityBase<RecordingUrl> {
   make(this: RecordingUrlEntity) {
     return new RecordingUrlEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -54,6 +56,7 @@ class RecordingUrlEntity extends EdgetierEntityBase<RecordingUrl> {
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'create',
@@ -114,6 +117,7 @@ class RecordingUrlEntity extends EdgetierEntityBase<RecordingUrl> {
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -151,6 +155,12 @@ class RecordingUrlEntity extends EdgetierEntityBase<RecordingUrl> {
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<RecordingUrlEntity> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }

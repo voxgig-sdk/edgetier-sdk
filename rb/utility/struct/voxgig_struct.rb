@@ -1,10 +1,10 @@
-# VENDORED: @voxgig/struct 0.1.1 (ruby/voxgig_struct.rb)
-# Source: https://github.com/voxgig/struct @ 358af9d51c90b589a295a70b2165dbe4629eaf8e  [tag: sdk-20261125-1959-0]
+# VENDORED: @voxgig/struct 0.2.0 (ruby/voxgig_struct.rb)
+# Source: https://github.com/voxgig/struct @ 35235a3fca3a6d54b9db0df98366ac0ac33cf1ed  [tag: sdk-20261130-1801-0]
 # License: MIT (c) voxgig - see repository LICENSE. Do not edit: resync from upstream.
 require 'json'
 require 'uri'
 
-module VoxgigStruct
+module EdgetierStruct
   # --- Debug Logging Configuration ---
   DEBUG = false
 
@@ -55,6 +55,7 @@ module VoxgigStruct
   S_CN       = ':'.freeze      # colon for unknown paths
   S_SP       = ' '.freeze
   S_VIZ      = ': '.freeze
+  S_FUNCVIZ  = '<function>'.freeze
   S_KEY      = 'KEY'.freeze
 
   # Types - bitfield integers matching TypeScript canonical
@@ -125,7 +126,7 @@ module VoxgigStruct
     when Array
       val.map { |elem| sorted(elem) }
     else
-      val
+      isfunc(val) ? S_FUNCVIZ : val
     end
   end
 
@@ -3035,31 +3036,31 @@ module VoxgigStruct
     # The value at path, materialised. Scalars come back directly; a
     # container comes back as an independent copy.
     def get(path = nil)
-      VoxgigStruct.condenseMaterialise(@cond, VoxgigStruct.condenseResolve(@cond, @start, path))
+      EdgetierStruct.condenseMaterialise(@cond, EdgetierStruct.condenseResolve(@cond, @start, path))
     end
 
     # Key names at path, with no value decoding at all.
     def keys(path = nil)
-      at = VoxgigStruct.condenseResolve(@cond, @start, path)
-      at.negative? ? [] : VoxgigStruct.condenseKeys(@cond, at)
+      at = EdgetierStruct.condenseResolve(@cond, @start, path)
+      at.negative? ? [] : EdgetierStruct.condenseKeys(@cond, at)
     end
 
     def has(path = nil)
-      !VoxgigStruct.condenseResolve(@cond, @start, path).negative?
+      !EdgetierStruct.condenseResolve(@cond, @start, path).negative?
     end
 
     # Chainable cursor. Cheap: no decoding happens here.
     def at(path = nil)
-      VoxgigStruct.condenseview(@cond, VoxgigStruct.condenseResolve(@cond, @start, path), @refmemo)
+      EdgetierStruct.condenseview(@cond, EdgetierStruct.condenseResolve(@cond, @start, path), @refmemo)
     end
 
     def value
-      VoxgigStruct.condenseMaterialise(@cond, @start)
+      EdgetierStruct.condenseMaterialise(@cond, @start)
     end
 
     def size
-      enc = VoxgigStruct._condenseat(VoxgigStruct._getprop(@cond, S_condnode, nil), @start)
-      case VoxgigStruct._condenseat(enc, 0)
+      enc = EdgetierStruct._condenseat(EdgetierStruct._getprop(@cond, S_condnode, nil), @start)
+      case EdgetierStruct._condenseat(enc, 0)
       when CONDENSE_MAP then (enc.length - 1) / 2
       when CONDENSE_LIST then enc.length - 1
       else 0
@@ -3076,7 +3077,7 @@ module VoxgigStruct
     # because the structure is a DAG. Use value() unless a profile says this
     # matters.
     def ref
-      @refmemo[@start] = VoxgigStruct.condenseMaterialise(@cond, @start) unless @refmemo.key?(@start)
+      @refmemo[@start] = EdgetierStruct.condenseMaterialise(@cond, @start) unless @refmemo.key?(@start)
       @refmemo[@start]
     end
   end
@@ -3096,15 +3097,15 @@ module VoxgigStruct
                   :modify, :extra, :prior, :dparent, :dpath, :root, :named
 
     def initialize(val, parent)
-      @mode = VoxgigStruct::S_MVAL
+      @mode = EdgetierStruct::S_MVAL
       @full = false
       @named = false
       @keyI = 0
-      @keys = [VoxgigStruct::S_DTOP]
-      @key = VoxgigStruct::S_DTOP
+      @keys = [EdgetierStruct::S_DTOP]
+      @key = EdgetierStruct::S_DTOP
       @val = val
       @parent = parent
-      @path = [VoxgigStruct::S_DTOP]
+      @path = [EdgetierStruct::S_DTOP]
       @nodes = [parent]
       @handler = nil
       @errs = []
@@ -3114,22 +3115,22 @@ module VoxgigStruct
       @extra = nil
       @prior = nil
       @dparent = nil
-      @dpath = [VoxgigStruct::S_DTOP]
+      @dpath = [EdgetierStruct::S_DTOP]
       @root = nil
     end
 
     def descend
       @meta['__d'] = (@meta['__d'] || 0) + 1
 
-      parentkey = VoxgigStruct.getelem(@path, -2)
+      parentkey = EdgetierStruct.getelem(@path, -2)
 
       if @dparent.nil?
-        @dpath += [parentkey] if VoxgigStruct.size(@dpath) > 1
+        @dpath += [parentkey] if EdgetierStruct.size(@dpath) > 1
       elsif parentkey
-        @dparent = VoxgigStruct.getprop(@dparent, parentkey)
-        lastpart = VoxgigStruct.getelem(@dpath, -1)
+        @dparent = EdgetierStruct.getprop(@dparent, parentkey)
+        lastpart = EdgetierStruct.getelem(@dpath, -1)
         @dpath = if lastpart == "$:#{parentkey}"
-                   VoxgigStruct.slice(@dpath, -1)
+                   EdgetierStruct.slice(@dpath, -1)
                  else
                    @dpath + [parentkey]
                  end
@@ -3139,10 +3140,10 @@ module VoxgigStruct
     end
 
     def child(keyI, keys)
-      key = VoxgigStruct.strkey(keys[keyI])
+      key = EdgetierStruct.strkey(keys[keyI])
       val = @val
 
-      cinj = Injection.new(VoxgigStruct.getprop(val, key), val)
+      cinj = Injection.new(EdgetierStruct.getprop(val, key), val)
       cinj.mode = @mode
       cinj.full = @full
       cinj.keyI = keyI
@@ -3171,23 +3172,23 @@ module VoxgigStruct
         target = @parent
         key = @key
       else
-        target = VoxgigStruct.getelem(@nodes, 0 - ancestor)
-        key = VoxgigStruct.getelem(@path, 0 - ancestor)
+        target = EdgetierStruct.getelem(@nodes, 0 - ancestor)
+        key = EdgetierStruct.getelem(@path, 0 - ancestor)
       end
 
-      if !val.nil? && !val.equal?(VoxgigStruct::UNDEF)
-        VoxgigStruct.setprop(target, key, val)
-      elsif near && VoxgigStruct.islist(target)
+      if !val.nil? && !val.equal?(EdgetierStruct::UNDEF)
+        EdgetierStruct.setprop(target, key, val)
+      elsif near && EdgetierStruct.islist(target)
         # A list keeps the removed slot as a hole until inject's loop ends.
-        VoxgigStruct.setprop(target, key, VoxgigStruct::SKIP)
+        EdgetierStruct.setprop(target, key, EdgetierStruct::SKIP)
       else
-        VoxgigStruct.delprop(target, key)
+        EdgetierStruct.delprop(target, key)
       end
     end
 
     def to_s(prefix = nil)
-      "INJ#{"/#{prefix}" if prefix}:#{VoxgigStruct.pad(VoxgigStruct.pathify(@path, 1))}" \
-        "#{VoxgigStruct::MODENAME[VoxgigStruct::M_VAL] || ''}#{'/full' if @full}:key=#{@keyI}/#{@key}"
+      "INJ#{"/#{prefix}" if prefix}:#{EdgetierStruct.pad(EdgetierStruct.pathify(@path, 1))}" \
+        "#{EdgetierStruct::MODENAME[EdgetierStruct::M_VAL] || ''}#{'/full' if @full}:key=#{@keyI}/#{@key}"
     end
   end
 end

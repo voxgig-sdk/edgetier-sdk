@@ -20,6 +20,7 @@ import type {
   InteractionVariableCreateData,
 } from '../EdgetierTypes'
 
+
 class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> {
 
   constructor(client: EdgetierSDK, entopts: any) {
@@ -33,6 +34,7 @@ class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> 
   make(this: InteractionVariableEntity) {
     return new InteractionVariableEntity(this._client, this.entopts())
   }
+
 
 
 
@@ -55,6 +57,7 @@ class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> 
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'list',
@@ -115,6 +118,7 @@ class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> 
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -152,6 +156,12 @@ class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> 
         return undefined as any
       }
     }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
+      }
+    }
   }
 
 
@@ -173,6 +183,7 @@ class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> 
     } = utility
 
     let fres: Promise<any> | undefined = undefined
+    let predone = false
 
     let ctx: Context = makeContext({
       opname: 'create',
@@ -233,6 +244,7 @@ class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> 
       }
 
 
+      predone = true
 
       fres = featureHook(ctx, 'PreDone')
       if (fres instanceof Promise) { await fres }
@@ -270,6 +282,12 @@ class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> 
         // Off-happy-path (throw disabled): typed as any so the method's
         // Promise<InteractionVariableEntity> return stays clean under strict null checks.
         return undefined as any
+      }
+    }
+    finally {
+      // A refusal, a failed step or a throw left before PreDone.
+      if (!predone) {
+        await this._lateDone(ctx)
       }
     }
   }
