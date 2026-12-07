@@ -1,7 +1,14 @@
 # Edgetier SDK utility: result_headers
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 
-def result_headers_util(ctx):
+if TYPE_CHECKING:
+    from projectname_sdk.core.context import EdgetierContext
+    from projectname_sdk.core.result import EdgetierResult
+
+
+def result_headers_util(ctx: EdgetierContext) -> EdgetierResult | None:
     response = ctx.response
     result = ctx.result
 

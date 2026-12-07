@@ -1,7 +1,14 @@
 # Edgetier SDK utility: make_response
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, Any
 
-def make_response_util(ctx):
+if TYPE_CHECKING:
+    from edgetier_sdk.core.context import EdgetierContext
+    from edgetier_sdk.core.response import EdgetierResponse
+
+
+def make_response_util(ctx: EdgetierContext) -> tuple[EdgetierResponse | None, Any]:
     pre = ctx.out.get("response")
     if pre is not None:
         # A feature hook may short-circuit with an error (see make_point).

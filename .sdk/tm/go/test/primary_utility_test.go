@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	sdk "GOMODULE"
+	"GOMODULE/core"
 
 	vs "github.com/voxgig/struct"
 )
@@ -279,6 +280,7 @@ func TestPrimaryUtility(t *testing.T) {
 	t.Run("fetcher-live", func(t *testing.T) {
 		calls := []map[string]any{}
 		liveClient := newClient(map[string]any{
+			"auth": nil,
 			"base": "http://localhost:8080",
 			"system": map[string]any{
 				"fetch": func(url string, fetchdef map[string]any) (map[string]any, error) {
@@ -310,6 +312,7 @@ func TestPrimaryUtility(t *testing.T) {
 	t.Run("fetcher-blocked-test-mode", func(t *testing.T) {
 		// Create a live SDK then set mode to test (not using TestSDK, which installs test feature)
 		blockedClient := newClient(map[string]any{
+			"auth": nil,
 			"base": "http://localhost:8080",
 			"system": map[string]any{
 				"fetch": func(url string, fetchdef map[string]any) (map[string]any, error) {
@@ -363,7 +366,7 @@ func TestPrimaryUtility(t *testing.T) {
 		}))
 		defer server.Close()
 
-		liveClient := newClient(map[string]any{"base": server.URL})
+		liveClient := newClient(map[string]any{"base": server.URL, "auth": nil})
 		liveUtility := liveClient.GetUtility()
 		ctx := liveUtility.MakeContext(map[string]any{
 			"opname":  "load",
@@ -458,7 +461,8 @@ func TestPrimaryUtility(t *testing.T) {
 		fetch := func(cleanactive bool, path string, fetchdef map[string]any) (int, []arrival) {
 			t.Helper()
 			liveClient := newClient(map[string]any{
-				"base": apiURL, "apikey": secret, "clean": map[string]any{"active": cleanactive},
+				"base": apiURL, "apikey": secret, "auth": nil,
+				"clean": map[string]any{"active": cleanactive},
 			})
 			liveUtility := liveClient.GetUtility()
 			ctx := liveUtility.MakeContext(map[string]any{"opname": "load"}, liveClient.GetRootCtx())
@@ -563,7 +567,7 @@ func TestPrimaryUtility(t *testing.T) {
 	})
 
 	t.Run("fetcher-getonly-guard", func(t *testing.T) {
-		liveClient := newClient(map[string]any{"base": "http://127.0.0.1:9"})
+		liveClient := newClient(map[string]any{"base": "http://127.0.0.1:9", "auth": nil})
 		liveUtility := liveClient.GetUtility()
 		ctx := liveUtility.MakeContext(map[string]any{
 			"opname":  "create",
@@ -861,7 +865,11 @@ func TestPrimaryUtility(t *testing.T) {
 			}
 
 			ctx := omniCtx(args[0], client, utility)
-			paramdef := args[1]
+			// The corpus names the parameter; param takes its record.
+			paramdef := core.ToParamDef(args[1])
+			if name, ok := args[1].(string); ok {
+				paramdef = &core.ParamDef{Name: name}
+			}
 
 			result := utility.Param(ctx, paramdef)
 

@@ -1,5 +1,6 @@
 -- Edgetier SDK spec
 
+---@class EdgetierSpec
 local Spec = {}
 Spec.__index = Spec
 

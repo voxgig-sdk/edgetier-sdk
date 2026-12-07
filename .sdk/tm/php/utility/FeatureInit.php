@@ -5,6 +5,11 @@ declare(strict_types=1);
 
 class EdgetierFeatureInit
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @param EdgetierBaseFeature $f
+     * @return void
+     */
     public static function call(EdgetierContext $ctx, mixed $f): void
     {
         $fname = $f->get_name();

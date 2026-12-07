@@ -4,6 +4,7 @@ const node_test_1 = require("node:test");
 const node_assert_1 = require("node:assert");
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
+const node_util_1 = require("node:util");
 const index_1 = require("../utility/index");
 const FEATURES = Object.keys((() => {
     try {
@@ -13,17 +14,19 @@ const FEATURES = Object.keys((() => {
         return {};
     }
 })()).sort();
+const DIRECT = { key: 'direct', accessor: '', entity: '', op: 'direct' };
 // A scripted transport built from a case's `res` list. Responses are consumed
 // in order and the last one repeats, so a case that does not care how many
 // attempts happen need only declare one. Each URL it is sent is kept in `sent`,
-// and the time it was sent in `at`; a `cut` response is one whose body stops
-// before its end.
-function scriptedFetcher(res, sent = [], at = []) {
+// the time it was sent in `at`, and its headers and body in `got`; a `cut`
+// response is one whose body stops before its end.
+function scriptedFetcher(res, sent = [], at = [], got = []) {
     let n = -1;
     return async function (_ctx, url, fetchdef) {
         n++;
         sent.push(url);
         at.push(Date.now());
+        got.push({ headers: fetchdef?.headers || {}, body: fetchdef?.body });
         const spec = res[n < res.length ? n : res.length - 1] || {};
         // A delay ends early when the signal aborts, as the platform's fetch does.
         if (null != spec.delay) {
@@ -65,11 +68,14 @@ function scriptedFetcher(res, sent = [], at = []) {
         };
     };
 }
-function makeClient(kase, sent = [], at = []) {
+// A case's `options` are client options beside its features: a credential,
+// a seam, even `test` itself.
+function makeClient(kase, sent = [], at = [], got = []) {
     return new index_1.SDK({
         test: { active: true },
+        ...(kase.options || {}),
         feature: kase.feature,
-        utility: { fetcher: scriptedFetcher(kase.res || [{ status: 200, body: {} }], sent, at) },
+        utility: { fetcher: scriptedFetcher(kase.res || [{ status: 200, body: {} }], sent, at, got) },
     });
 }
 function candidates(client) {
@@ -200,6 +206,11 @@ async function usableAlt() {
     }
     return undefined;
 }
+// #HMAC: the name of a declared scheme that signs; where the case carries
+// `format`, one that signs with exactly that compiled format.
+function signingScheme(client, format) {
+    return (client._rootctx.config.schemes || []).find((s) => 'hmac' === s.kind && (null == format || (0, node_util_1.isDeepStrictEqual)(s.hmac, format)));
+}
 // Each option written #SINK or #FAILSINK becomes a function keeping what it
 // is called with in `sunk`; #FAILSINK then throws.
 function sinks(node, sunk) {
@@ -229,7 +240,7 @@ function sinks(node, sunk) {
 function refusal(kase) {
     let client;
     try {
-        client = makeClient({ feature: sinks(kase.feature, []) });
+        client = makeClient({ feature: sinks(kase.feature, []), options: kase.options });
     }
     catch (err) {
         const msg = String(err?.message ?? err);
@@ -242,6 +253,7 @@ function refusal(kase) {
 // cancel its call `cancel` ms after it starts, and may pass `args` as the
 // operation's first argument. A `stream` step reads the
 // operation through the entity's stream(), and `items` is how many it yields.
+// A `direct` step is a raw request, which fails unless it answers 2xx.
 async function runStep(client, ref, step, ctrl) {
     if (null != step.wait) {
         await new Promise((resolve) => setTimeout(resolve, step.wait));
@@ -258,7 +270,13 @@ async function runStep(client, ref, step, ctrl) {
         options.headers = { ...(prior || {}), ...step.headers };
     }
     try {
-        if (true === step.stream) {
+        if (null != step.direct) {
+            const res = await client.direct({ ...step.direct, ctrl });
+            if (true !== res.ok) {
+                throw res.err ?? new Error('direct: ' + res.status);
+            }
+        }
+        else if (true === step.stream) {
             let items = 0;
             for await (const _item of client[ref.accessor]().stream(ref.op, { ...(step.args || {}) }, { ctrl })) {
                 items++;
@@ -288,9 +306,11 @@ async function runCalls(client, ref, step, ctrl) {
     });
     return Promise.all(calls);
 }
-// Each request a case expects, in order: its path, and its whole query. A
-// path is compared without its leading slash, which an SDK with no base omits.
-function checkSent(sent, expect, label) {
+// Each request a case expects, in order: its path, its whole query, the
+// headers it names, matched in any case and null where one must be absent,
+// and its body as the text sent. A path is compared without its leading
+// slash, which an SDK with no base omits.
+function checkSent(sent, got, expect, label) {
     (0, node_assert_1.deepStrictEqual)(sent.length, expect.length, `${label}: requests sent: ${sent.join(' | ')}`);
     expect.forEach((want, i) => {
         const url = new URL(sent[i], 'http://corpus.invalid');
@@ -301,6 +321,14 @@ function checkSent(sent, expect, label) {
             const query = {};
             url.searchParams.forEach((v, k) => { query[k] = v; });
             (0, node_assert_1.deepStrictEqual)(query, want.query, `${label}: request ${i} query`);
+        }
+        for (const name of Object.keys(want.headers || {})) {
+            const headers = got[i].headers;
+            const key = Object.keys(headers).find((k) => k.toLowerCase() === name.toLowerCase());
+            (0, node_assert_1.deepStrictEqual)(null == key ? null : headers[key], want.headers[name], `${label}: request ${i} header ${name}`);
+        }
+        if (null != want.body) {
+            (0, node_assert_1.deepStrictEqual)(got[i].body, want.body, `${label}: request ${i} body`);
         }
     });
 }
@@ -438,10 +466,12 @@ function busiest(sent, ms) {
                 }
                 const other = null == pair ? undefined :
                     ops.find((o) => o.entity !== pair.read.entity);
+                const signing = signingScheme(probe, raw.format);
                 const needed = [['#ITEM', pair?.item], ['#OTHER', other],
-                    ['#ACTION', action?.op], ['#ACTNAME', action?.op], ['#ALT', alt?.op], ['#ACCEPT', alt?.op]];
+                    ['#ACTION', action?.op], ['#ACTNAME', action?.op], ['#ALT', alt?.op], ['#ACCEPT', alt?.op],
+                    ['#HMAC', signing]];
                 const lacking = needed
-                    .find(([tok, op]) => null == op && new RegExp(tok + '\\b').test(JSON.stringify(raw)));
+                    .find(([tok, have]) => null == have && new RegExp(tok + '\\b').test(JSON.stringify(raw)));
                 if (null != lacking) {
                     t.diagnostic(`skip "${raw.name}": needs ${lacking[0]}, which this SDK cannot drive`);
                     continue;
@@ -474,6 +504,9 @@ function busiest(sent, ms) {
                     tokens['#ALT'] = alt.op.key;
                     tokens['#ACCEPT'] = alt.accept;
                 }
+                if (null != signing) {
+                    tokens['#HMAC'] = signing.name;
+                }
                 const kase = resolve(raw, tokens);
                 ran++;
                 // Every failing case is reported, not only the first.
@@ -484,11 +517,13 @@ function busiest(sent, ms) {
                     }
                     const sent = [];
                     const at = [];
+                    const got = [];
                     const sunk = [];
-                    const client = makeClient({ res: kase.res, feature: sinks(kase.feature, sunk) }, sent, at);
+                    const client = makeClient({ res: kase.res, feature: sinks(kase.feature, sunk),
+                        options: kase.options }, sent, at, got);
                     // A case-level ctrl is one control object every step shares.
                     for (const step of (kase.op || [])) {
-                        const ref = byKey[step.op];
+                        const ref = null == step.direct ? byKey[step.op] : DIRECT;
                         (0, node_assert_1.ok)(null != ref, `${kase.name}: no operation ${step.op}`);
                         for (const err of await runCalls(client, ref, step, step.ctrl || kase.ctrl || {})) {
                             if (null == step.err) {
@@ -507,7 +542,7 @@ function busiest(sent, ms) {
                             `want at most ${kase.pace.max}`);
                     }
                     if (null != kase.sent) {
-                        checkSent(sent, kase.sent, kase.name);
+                        checkSent(sent, got, kase.sent, kase.name);
                     }
                     if (null != kase.sink) {
                         subset(sunk, kase.sink, `${kase.name}: sink`);
@@ -519,6 +554,14 @@ function busiest(sent, ms) {
                     const msg = String(err?.message ?? err);
                     failed.push(msg.startsWith(kase.name) ? msg : kase.name + ': ' + msg);
                 }
+            }
+            // A section whose every case composes a feature this SDK does not
+            // generate is inert, as one naming such a feature is.
+            const absent = 0 === ran ? cases.map((c) => missingFeature(probe, c)) : [];
+            if (0 < absent.length && absent.every((f) => null != f)) {
+                t.diagnostic(`feature.${name}: inert (every case needs a feature this SDK ` +
+                    `does not generate: ${[...new Set(absent)].sort().join(', ')})`);
+                return t.skip(`every ${name} case needs a feature this SDK was generated without`);
             }
             // Say how many ran. A partial run is legitimate (an SDK with one
             // operation skips the cases needing two) but it should be visible

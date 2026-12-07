@@ -10,6 +10,7 @@ import { noBody, unreadableBody } from './utility/ResultBodyUtility'
 import { headerValue, isBinaryResponse } from './utility/MediaUtility'
 import { abortError } from './utility/MakeRequestUtility'
 import { allowed } from './utility/PrepareMethodUtility'
+import { directParams } from './utility/ParamUtility'
 import { BinarySource, binary } from './utility/BinaryUtility'
 
 
@@ -104,7 +105,13 @@ class ProjectNameSDK {
       }
     }
 
-    for (let f of this._features) {
+    // A signer wraps the base transport wherever it sits in the order: it
+    // inits after the last base feature and before every wrapping one.
+    const role = (f: any) => this._rootctx.config.feature[f.name]?.transport
+    const rest = this._features.filter((f: any) => 'sign' !== role(f))
+    const at = rest.map(role).lastIndexOf('base') + 1
+    const signers = this._features.filter((f: any) => 'sign' === role(f))
+    for (let f of [...rest.slice(0, at), ...signers, ...rest.slice(at)]) {
       featureInit(this._rootctx, f)
     }
 
@@ -125,7 +132,7 @@ class ProjectNameSDK {
   // #SecretsAccessor
 
 
-  async prepare(fetchargs?: any) {
+  async prepare(fetchargs?: any): Promise<any> {
     const utility = this._utility
     const struct = utility.struct
     const clone = struct.clone
@@ -158,7 +165,7 @@ class ProjectNameSDK {
       suffix: options.suffix,
       path: fetchargs.path || '',
       method,
-      params: fetchargs.params || {},
+      params: directParams(ctx, fetchargs.path, fetchargs.params),
       query: fetchargs.query || {},
       headers: prepareHeaders(ctx),
       body: fetchargs.body,

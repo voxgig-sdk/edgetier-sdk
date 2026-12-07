@@ -40,10 +40,19 @@ class TestRecordingUrlEntity:
             client.RecordingUrl(None).create({"interaction_id": 1, "fileExtension": "x"}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
-    def test_should_take_create_route_params_from_entity_or_data(self):
+    def test_should_take_create_route_params(self):
         client = EdgetierSDK.test(None, None)
-        for ent, data in [(client.RecordingUrl({"interaction_id": "route101"}), {}), (client.RecordingUrl(None), {"interaction_id": "route101"})]:
+        dflt = EdgetierSDK.test(None, {"params": {"interaction_id": "route101"}})
+        for ent, data in [(client.RecordingUrl({"interaction_id": "route101"}), {}), (client.RecordingUrl(None), {"interaction_id": "route101"}),
+                          (dflt.RecordingUrl(None), {})]:
             assert ent.create(data, None) is ent
+
+    def test_should_take_direct_route_params(self):
+        given = {"interaction_id": "route101"}
+        fetchdef = EdgetierSDK.test(None, {"params": given}).prepare(
+            {"path": "/interactions/{interaction_id}/recordings/urls", "method": "GET"})
+        for val in given.values():
+            assert str(val) in fetchdef["url"], fetchdef["url"]
 
     def test_should_run_basic_flow(self):
         setup = _recording_url_basic_setup(None)

@@ -236,7 +236,7 @@ class CodecTest extends TestCase
     public static function cases(): array
     {
         $config = EdgetierConfig::shared_config();
-        $probe = new EdgetierSDK(['base' => 'http://127.0.0.1:1']);
+        $probe = new EdgetierSDK(['base' => 'http://127.0.0.1:1', 'auth' => null]);
         $acc = self::accessors($probe, $config);
         $out = [];
         $entities = array_keys($config['entity'] ?? []);
@@ -287,7 +287,7 @@ class CodecTest extends TestCase
         self::$ran++;
         self::$seq++;
         try {
-            $this->run_case($kind, $accessor, $opname, $point, new EdgetierSDK(['base' => self::$base]));
+            $this->run_case($kind, $accessor, $opname, $point, new EdgetierSDK(['base' => self::$base, 'auth' => null]));
         } catch (\Throwable $err) {
             self::$failed++;
             throw $err;

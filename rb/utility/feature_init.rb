@@ -1,6 +1,9 @@
 # Edgetier SDK utility: feature_init
 require_relative 'struct/voxgig_struct'
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @param f [EdgetierBaseFeature]
+  # @return [void]
   FeatureInit = ->(ctx, f) {
     fname = f.get_name
     fopts = {}

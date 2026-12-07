@@ -159,6 +159,7 @@ def _tag_group_direct_setup(mockres):
         }, None
 
     client = EdgetierSDK({
+        "auth": None,
         "base": "http://localhost:8080",
         "system": {
             "fetch": mock_fetch,

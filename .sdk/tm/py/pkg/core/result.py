@@ -1,11 +1,22 @@
 # Edgetier SDK result
 
 from __future__ import annotations
+from typing import Any
 from projectname_sdk.utility.voxgig_struct import voxgig_struct as vs
 
 
 class EdgetierResult:
-    def __init__(self, resmap=None):
+    ok: bool
+    status: int
+    status_text: str
+    headers: dict[str, Any]
+    body: Any
+    text: Any
+    err: Any
+    resdata: Any
+    resmatch: dict[str, Any] | None
+
+    def __init__(self, resmap: dict[str, Any] | None = None) -> None:
         if resmap is None:
             resmap = {}
 

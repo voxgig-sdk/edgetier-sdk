@@ -51,6 +51,7 @@ class EdgetierConfig
               'x-api-key',
               'idempotency-key',
             ],
+            'trace' => false,
           ],
           'optspec' => [
             'now' => '`$FUNCTION`',
@@ -2425,6 +2426,31 @@ class EdgetierConfig
           ],
           'relations' => [
             'ancestors' => [],
+          ],
+        ],
+      ],
+            "servers" => [
+        [
+          'name' => 'rest_api',
+          'url' => 'https://api.edgetier.com',
+        ],
+        [
+          'name' => 'mcp_server',
+          'url' => 'https://mcp.edgetier.com/mcp',
+        ],
+      ],
+            "credential" => [
+        'apikey',
+      ],
+            "schemes" => [
+        [
+          'name' => 'bearer',
+          'kind' => 'key',
+          'credential' => [
+            'apikey',
+          ],
+          'auth' => [
+            'prefix' => 'Bearer',
           ],
         ],
       ],

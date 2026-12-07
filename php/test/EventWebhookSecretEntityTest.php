@@ -43,8 +43,20 @@ class EventWebhookSecretEntityTest extends TestCase
     public function test_create_route(): void
     {
         $client = EdgetierSDK::test(null, null);
-        foreach ([[$client->EventWebhookSecret(["event_webhook_id" => 'route101']), []], [$client->EventWebhookSecret(null), ["event_webhook_id" => 'route101']]] as [$ent, $data]) {
+        $dflt = EdgetierSDK::test(null, ["params" => ["event_webhook_id" => 'route101']]);
+        foreach ([[$client->EventWebhookSecret(["event_webhook_id" => 'route101']), []], [$client->EventWebhookSecret(null), ["event_webhook_id" => 'route101']],
+            [$dflt->EventWebhookSecret(null), []]] as [$ent, $data]) {
             $this->assertSame($ent, $ent->create($data, null));
+        }
+    }
+
+    public function test_direct_route(): void
+    {
+        $given = ["event_webhook_id" => 'route101'];
+        $fetchdef = EdgetierSDK::test(null, ["params" => $given])
+            ->prepare(["path" => '/event-webhooks/{event_webhook_id}/secrets', "method" => "GET"]);
+        foreach ($given as $val) {
+            $this->assertStringContainsString((string) $val, $fetchdef["url"]);
         }
     }
 

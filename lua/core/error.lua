@@ -2,6 +2,7 @@
 
 local json = require("dkjson")
 
+---@class EdgetierError
 local EdgetierError = {}
 EdgetierError.__index = EdgetierError
 

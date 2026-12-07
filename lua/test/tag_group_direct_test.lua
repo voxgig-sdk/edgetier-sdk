@@ -187,6 +187,7 @@ function tag_group_direct_setup(mockres)
   end
 
   local client = sdk.new({
+    auth = false,
     base = "http://localhost:8080",
     system = {
       fetch = mock_fetch,

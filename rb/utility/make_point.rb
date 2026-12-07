@@ -9,6 +9,9 @@ require_relative 'binary'
 module EdgetierUtilities
   # The path parameters of a point that neither the call nor the entity gives
   # a value for, looked up as prepare_params looks them up.
+  # @param ctx [EdgetierContext]
+  # @param point [Hash]
+  # @return [Array<String>]
   def self.unfilled_params(ctx, point)
     parts = EdgetierStruct.getprop(point, "parts")
     return [] unless parts.is_a?(Array)
@@ -20,6 +23,8 @@ module EdgetierUtilities
 
   # Once the point is known, a body of bytes it answers is refused and the
   # sources its binary fields carry are lifted out of the data.
+  # @param ctx [EdgetierContext]
+  # @return [Array(Hash, nil), Array(nil, EdgetierError)]
   MakePoint = ->(ctx) {
     point, err = EdgetierUtilities::SelectPoint.call(ctx)
     return nil, err if err
@@ -28,6 +33,8 @@ module EdgetierUtilities
     return point, nil
   }
 
+  # @param ctx [EdgetierContext]
+  # @return [Array(Hash, nil), Array(nil, EdgetierError)]
   SelectPoint = ->(ctx) {
     if ctx.out["point"]
       preset = ctx.out["point"]

@@ -446,7 +446,7 @@ func codecOp(ent sdk.EdgetierEntityBase, opname string, args map[string]any) (an
 }
 
 func TestCodec(t *testing.T) {
-	probe, err := sdk.NewEdgetierSDK(map[string]any{"base": "http://127.0.0.1:1"})
+	probe, err := sdk.NewEdgetierSDK(map[string]any{"base": "http://127.0.0.1:1", "auth": nil})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -494,7 +494,7 @@ func TestCodec(t *testing.T) {
 			net.arrivals = nil
 			net.answer = codecAnswer{}
 			net.mu.Unlock()
-			client, err := sdk.NewEdgetierSDK(map[string]any{"base": server.URL})
+			client, err := sdk.NewEdgetierSDK(map[string]any{"base": server.URL, "auth": nil})
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -1,7 +1,13 @@
 # Edgetier SDK utility: feature_add
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, Any
 
-def feature_add_util(ctx, f):
+if TYPE_CHECKING:
+    from projectname_sdk.core.context import EdgetierContext
+
+
+def feature_add_util(ctx: EdgetierContext, f: Any) -> None:
     client = ctx.client
     features = client.features
 

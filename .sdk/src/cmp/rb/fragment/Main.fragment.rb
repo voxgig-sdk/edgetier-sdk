@@ -91,8 +91,17 @@ class ProjectNameSDK
       utility.feature_add.call(@_rootctx, f)
     end
 
-    # Initialize features.
-    @features.each do |f|
+    # A signer wraps the base transport wherever it sits in the order: it
+    # inits after the last base feature and before every wrapping one.
+    role = ->(f) {
+      name = f.respond_to?(:get_name) ? f.get_name : nil
+      name.nil? ? nil : ProjectNameStruct.getpath(config, ["feature", name, "transport"])
+    }
+    rest = @features.reject { |f| role.(f) == "sign" }
+    last = rest.rindex { |f| role.(f) == "base" }
+    at = last.nil? ? 0 : last + 1
+    signers = @features.select { |f| role.(f) == "sign" }
+    (rest[0...at] + signers + rest[at..]).each do |f|
       utility.feature_init.call(@_rootctx, f)
     end
 
@@ -150,7 +159,8 @@ class ProjectNameSDK
       raise ctx.make_error("spec_method_allow",
         "Method \"#{method_val}\" not allowed by SDK option allow.method value: \"#{allow_method}\"")
     end
-    params = ProjectNameHelpers.to_map(ProjectNameStruct.getprop(fetchargs, "params")) || {}
+    params = ProjectNameUtilities.direct_params(ctx, path,
+      ProjectNameHelpers.to_map(ProjectNameStruct.getprop(fetchargs, "params")))
     query = ProjectNameHelpers.to_map(ProjectNameStruct.getprop(fetchargs, "query")) || {}
     headers = utility.prepare_headers.call(ctx)
 

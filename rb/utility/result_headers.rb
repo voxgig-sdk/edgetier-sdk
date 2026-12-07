@@ -1,5 +1,7 @@
 # Edgetier SDK utility: result_headers
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [EdgetierResult, nil]
   ResultHeaders = ->(ctx) {
     response = ctx.response
     result = ctx.result

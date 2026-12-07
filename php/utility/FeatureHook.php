@@ -5,6 +5,11 @@ declare(strict_types=1);
 
 class EdgetierFeatureHook
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @param string $name
+     * @return void
+     */
     public static function call(EdgetierContext $ctx, string $name): void
     {
         if (!$ctx->client) {

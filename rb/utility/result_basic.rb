@@ -1,5 +1,7 @@
 # Edgetier SDK utility: result_basic
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [EdgetierResult, nil]
   ResultBasic = ->(ctx) {
     response = ctx.response
     result = ctx.result

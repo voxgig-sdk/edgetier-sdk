@@ -9,6 +9,7 @@ declare const OPTSPEC: {
         in: string;
         name: string;
         prefix: string;
+        scheme: string;
     };
     base: string;
     clean: {
@@ -33,14 +34,29 @@ declare const OPTSPEC: {
     maxBuffer: (string | {
         min: number;
     })[];
+    params: {
+        "`$CHILD`": (string | {
+            min: number;
+        })[];
+    };
     prefix: string;
     secret: string;
-    server: {
+    server: (string | {
+        min: number;
+        "`$CHILD`"?: undefined;
+    } | {
         "`$CHILD`": string;
-    };
+        min?: undefined;
+    })[];
     suffix: string;
     system: {
         fetch: string;
+        nonce: (string | {
+            min: number;
+        })[];
+        now: (string | {
+            min: number;
+        })[];
     };
     test: {
         active: boolean;
@@ -65,6 +81,7 @@ declare const OPTSPEC: {
             active?: undefined;
             max?: undefined;
             redact?: undefined;
+            trace?: undefined;
             now?: undefined;
             onEntry?: undefined;
         } | {
@@ -75,6 +92,9 @@ declare const OPTSPEC: {
                 min: number;
             })[];
             redact: (string | {
+                min: number;
+            })[];
+            trace: (string | {
                 min: number;
             })[];
             now: (string | {

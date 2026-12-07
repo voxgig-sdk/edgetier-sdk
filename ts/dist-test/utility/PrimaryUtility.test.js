@@ -151,7 +151,11 @@ const __1 = require("../..");
         });
     });
     (0, node_test_1.test)('findparam-basic', async () => {
-        await runsection('param', utility.param);
+        // The corpus names the parameter; param takes its record.
+        await runsection('param', (ctx, name) => {
+            const paramdef = 'string' === typeof name ? { name } : name;
+            return utility.param(ctx, paramdef);
+        });
     });
     (0, node_test_1.test)('fullurl-basic', async () => {
         await runsection('makeUrl', utility.makeUrl);
@@ -295,6 +299,7 @@ const __1 = require("../..");
     (0, node_test_1.test)('resbody-empty', async () => {
         const read = async (res) => {
             const reqClient = new index_1.SDK({
+                auth: null,
                 base: 'http://localhost:8080',
                 system: { fetch: async () => res },
             });
@@ -322,6 +327,7 @@ const __1 = require("../..");
             body: 'present',
         });
         const reqClient = new index_1.SDK({
+            auth: null,
             base: 'http://localhost:8080',
             system: { fetch: mockFetch }
         });
@@ -456,6 +462,7 @@ const __1 = require("../..");
     (0, node_test_1.test)('fetcher-live', async () => {
         const calls = [];
         const liveClient = new index_1.SDK({
+            auth: null,
             base: 'http://localhost:8080',
             system: {
                 fetch: async (url, init) => {
@@ -475,6 +482,7 @@ const __1 = require("../..");
     });
     (0, node_test_1.test)('fetcher-blocked-test-mode', async () => {
         const blockedClient = new index_1.SDK({
+            auth: null,
             base: 'http://localhost:8080',
             system: { fetch: async () => ({}) }
         });
@@ -489,7 +497,7 @@ const __1 = require("../..");
     });
     // Nothing listens on port 9: a request the guard let through fails there.
     (0, node_test_1.test)('fetcher-getonly-guard', async () => {
-        const liveClient = new index_1.SDK({ base: 'http://127.0.0.1:9' });
+        const liveClient = new index_1.SDK({ base: 'http://127.0.0.1:9', auth: null });
         const liveUtility = liveClient.utility();
         const ctx = liveUtility.makeContext({ opname: 'create' }, liveClient._rootctx);
         ctx.client = liveClient;
@@ -529,7 +537,7 @@ const __1 = require("../..");
         await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
         const base = 'http://127.0.0.1:' + server.address().port;
         try {
-            const liveClient = new index_1.SDK({ base });
+            const liveClient = new index_1.SDK({ base, auth: null });
             const liveUtility = liveClient.utility();
             const ctx = liveUtility.makeContext({ opname: 'load' }, liveClient._rootctx);
             ctx.client = liveClient;

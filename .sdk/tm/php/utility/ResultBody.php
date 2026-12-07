@@ -9,6 +9,10 @@ class EdgetierResultBody
 {
     public const PREVIEW_LENGTH = 160;
 
+    /**
+     * @param EdgetierContext $ctx
+     * @return ?EdgetierResult
+     */
     public static function call(EdgetierContext $ctx): ?EdgetierResult
     {
         $response = $ctx->response;
@@ -37,6 +41,15 @@ class EdgetierResultBody
     // A body that is not JSON. An HTTP failure keeps its own error, with the
     // response described; otherwise the code tells a wrong content type from
     // malformed JSON.
+    /**
+     * @param EdgetierContext $ctx
+     * @param int $status
+     * @param mixed $headers
+     * @param mixed $text
+     * @param mixed $sent
+     * @param mixed $failed
+     * @return mixed the error to raise
+     */
     public static function unreadable(EdgetierContext $ctx, int $status, mixed $headers,
         mixed $text, mixed $sent, mixed $failed): mixed
     {

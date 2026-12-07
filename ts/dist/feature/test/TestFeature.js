@@ -5,6 +5,7 @@ exports.ownIdField = ownIdField;
 exports.ownIdFields = ownIdFields;
 exports.mintId = mintId;
 const BaseFeature_1 = require("../base/BaseFeature");
+const ParamUtility_1 = require("../../utility/ParamUtility");
 const S_NOT_FOUND = 'Not found';
 // The `%04x%04x%04x%04x` every other target mints, so the id's shape does not
 // depend on which language answered.
@@ -120,7 +121,6 @@ class TestFeature extends BaseFeature_1.BaseFeature {
         const self = this;
         function testFetcher(ctx, _fullurl, _fetchdef) {
             const struct = ctx.utility.struct;
-            const param = ctx.utility.param;
             const getprop = struct.getprop;
             const clone = struct.clone;
             const merge = struct.merge;
@@ -225,7 +225,7 @@ class TestFeature extends BaseFeature_1.BaseFeature {
             }
             else if ('create' === op.name) {
                 const args = self.buildArgs(ctx, op, recordOf(ctx.reqdata));
-                let id = param(ctx, 'id');
+                let id = (0, ParamUtility_1.paramValue)(ctx, ctx.point, 'id');
                 if (null == id) {
                     id = mintId();
                 }
@@ -308,7 +308,6 @@ class TestFeature extends BaseFeature_1.BaseFeature {
     }
     buildArgs(ctx, op, args) {
         const struct = ctx.utility.struct;
-        const param = ctx.utility.param;
         const getprop = struct.getprop;
         const keysof = struct.keysof;
         const getpath = struct.getpath;
@@ -373,7 +372,7 @@ class TestFeature extends BaseFeature_1.BaseFeature {
         }
         for (let k of names) {
             if ('id' === k || !isempty(select(reqd, k))) {
-                const v = param(ctx, k);
+                const v = (0, ParamUtility_1.paramValue)(ctx, ctx.point, k);
                 const ka = getprop(op.alias, k);
                 let qor = [{ [k]: v }];
                 if (null != ka) {

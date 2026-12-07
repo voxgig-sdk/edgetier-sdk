@@ -4,6 +4,8 @@ require_relative 'media'
 require_relative 'binary'
 module EdgetierUtilities
   # A refusal is answered as the body; make_spec raises it.
+  # @param ctx [EdgetierContext]
+  # @return [Object]
   PrepareBody = ->(ctx) {
     if ctx.op.input == "data"
       refused = EdgetierUtilities.lift_sources(ctx)
@@ -21,6 +23,8 @@ module EdgetierUtilities
 
   # A source is sent as its bytes. An IO can be read once, so it is read
   # here, before the first attempt, and a retry sends the same bytes again.
+  # @param ctx [EdgetierContext]
+  # @return [Object]
   def self.raw_source(ctx)
     raw = (ctx.sources || {})[RAW_BODY]
     raw = raw.data if source?(raw)
@@ -29,6 +33,10 @@ module EdgetierUtilities
 
   # The encoded body, with its content type replacing any the headers carry:
   # a multipart boundary is the encoder's alone to choose.
+  # @param ctx [EdgetierContext]
+  # @param kind [String]
+  # @param data [Object]
+  # @return [Object]
   def self.encode_body(ctx, kind, data)
     encode = ctx.utility.codec.is_a?(Hash) ? ctx.utility.codec[kind] : nil
     unless encode.respond_to?(:call)
@@ -49,6 +57,9 @@ module EdgetierUtilities
   # A list, load or remove routed to a method with a body sends the match
   # fields that body declares, never a path parameter, and never a header,
   # cookie or query argument the body does not also declare as a field.
+  # @param ctx [EdgetierContext]
+  # @param fields [Array<String>]
+  # @return [Hash]
   def self.match_body(ctx, fields)
     point = ctx.point
     params = EdgetierStruct.getprop(point, "params")

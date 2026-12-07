@@ -187,6 +187,7 @@ function agent_direct_setup($mockres)
     };
 
     $client = new EdgetierSDK([
+        "auth" => null,
         "base" => "http://localhost:8080",
         "system" => [
             "fetch" => $mock_fetch,

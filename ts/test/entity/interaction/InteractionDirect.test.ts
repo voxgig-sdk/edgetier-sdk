@@ -31,6 +31,7 @@ describe('InteractionDirect', async () => {
 
   test('direct-exists', async () => {
     const sdk = new EdgetierSDK({
+      auth: null,
       base: 'http://localhost:8080',
       system: { fetch: async () => ({}) }
     })
@@ -136,6 +137,7 @@ function directSetup(mockres?: any) {
   }
 
   const client = new EdgetierSDK({
+    auth: null,
     base: 'http://localhost:8080',
     system: { fetch: mockFetch },
   })

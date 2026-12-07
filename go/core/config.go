@@ -29,6 +29,7 @@ func MakeConfig() map[string]any {
 						"x-api-key",
 						"idempotency-key",
 					},
+					"trace": false,
 				},
 				"optspec": map[string]any{
 					"now": "`$FUNCTION`",
@@ -2403,6 +2404,31 @@ func MakeConfig() map[string]any {
 				},
 				"relations": map[string]any{
 					"ancestors": []any{},
+				},
+			},
+		},
+		"servers": []any{
+			map[string]any{
+				"name": "rest_api",
+				"url": "https://api.edgetier.com",
+			},
+			map[string]any{
+				"name": "mcp_server",
+				"url": "https://mcp.edgetier.com/mcp",
+			},
+		},
+		"credential": []any{
+			"apikey",
+		},
+		"schemes": []any{
+			map[string]any{
+				"name": "bearer",
+				"kind": "key",
+				"credential": []any{
+					"apikey",
+				},
+				"auth": map[string]any{
+					"prefix": "Bearer",
 				},
 			},
 		},

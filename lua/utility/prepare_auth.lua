@@ -18,6 +18,9 @@ local function auth_name(options)
   return HEADER_AUTH
 end
 
+---@param ctx EdgetierContext
+---@return EdgetierSpec?
+---@return EdgetierError?
 local function prepare_auth_util(ctx)
   local spec = ctx.spec
   if spec == nil then

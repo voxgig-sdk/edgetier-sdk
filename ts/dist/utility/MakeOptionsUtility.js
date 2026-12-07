@@ -15,6 +15,8 @@ function makeOptions(ctx) {
     const authSuppressed = null === (options || {}).auth;
     let config = ctx.config || {};
     let cfgopts = config.options || {};
+    const sdkname = config?.main?.name || 'SDK';
+    const given = options || {};
     // The registry exists BEFORE validation, so rejecting a mistyped credential
     // is clean too. An absent block is left out, or merge would erase the defaults.
     const layer = (b) => null != b && 'object' === typeof b && !Array.isArray(b) ? b : {};
@@ -41,6 +43,11 @@ function makeOptions(ctx) {
     if (fdefaults !== opts.feature) {
         opts = { ...opts, feature: fdefaults };
     }
+    // The chosen scheme's auth options sit beneath the caller's, as the primary's do.
+    const scheme = authScheme(ctx, cleanctx, config, given, sdkname);
+    if (null != scheme?.auth) {
+        cfgopts = { ...cfgopts, auth: scheme.auth };
+    }
     const customUtils = opts.utility || {};
     for (let [key, val] of items(customUtils)) {
         setprop(utility, key, val);
@@ -64,27 +71,72 @@ function makeOptions(ctx) {
     if (authSuppressed) {
         opts.auth = null;
     }
+    const testmode = true === opts.test.active ||
+        true === (opts.feature && opts.feature.test && opts.feature.test.active);
+    // A server named by the caller gives the base URL, unless the caller gave
+    // one, and its own variables' defaults.
+    let server = opts.server;
+    if ('string' === typeof given.server) {
+        const servers = Array.isArray(config.servers) ? config.servers : [];
+        const named = servers.find((s) => given.server === s.name);
+        if (null == named) {
+            throw (0, CleanUtility_1.clean)(cleanctx, ctx.error('server_unknown', sdkname + ": no server is named '" +
+                given.server + "': the API declares " +
+                (0 === servers.length ? 'none' : servers.map((s) => s.name).join(', '))));
+        }
+        if ('string' !== typeof given.base || '' === given.base) {
+            opts.base = named.url;
+        }
+        server = named.variables;
+    }
     if ('string' === typeof opts.base && opts.base.includes('{')) {
-        const testmode = true === opts.test.active ||
-            true === (opts.feature && opts.feature.test && opts.feature.test.active);
-        const server = opts.server || {};
+        const vars = null != server && 'object' === typeof server ? server : {};
         opts.base = opts.base.replace(/\{([A-Za-z0-9_]+)\}/g, (_m, name) => {
-            let val = server[name];
+            let val = vars[name];
             val = 'string' === typeof val ? val : '';
             if ('' === val) {
                 if (testmode) {
                     return 'test-' + name;
                 }
-                throw new Error(`${config?.main?.name || 'SDK'}: the server variable '${name}' is required: ` +
+                throw new Error(`${sdkname}: the server variable '${name}' is required: ` +
                     `the API base URL is '${opts.base}' — pass { server: { ${name}: '...' } } ` +
                     `in the SDK options`);
             }
             return val;
         });
     }
-    // Resolve the feature add-order: an explicit array order (above) wins, and
-    // the names it leaves out follow it test-first, then sorted, so the outcome
-    // is deterministic and `test` is the base transport of a map.
+    // An active feature is one this SDK generates or an extend instance carries.
+    const generated = Object.keys(config.feature || {}).sort();
+    const extended = (Array.isArray(opts.extend) ? opts.extend : []).map((f) => f?.name);
+    const fmap = null != opts.feature && 'object' === typeof opts.feature ? opts.feature : {};
+    const unknown = Object.keys(fmap).sort().find((fname) => true === fmap[fname]?.active && !generated.includes(fname) && !extended.includes(fname));
+    if (null != unknown) {
+        throw (0, CleanUtility_1.clean)(cleanctx, ctx.error('feature_unknown', sdkname + ": no feature is named '" +
+            unknown + "': the SDK generates " + (0 === generated.length ? 'none' : generated.join(', '))));
+    }
+    // Refused without the credential the scheme needs, unless auth is off,
+    // the client is in test mode, or the secrets feature supplies it later.
+    const credential = Array.isArray(scheme?.credential) ? scheme.credential :
+        Array.isArray(config.credential) ? config.credential : [];
+    const missing = credential.filter((name) => 'string' !== typeof opts[name] || '' === opts[name]);
+    if (0 < missing.length && !authSuppressed && !testmode &&
+        true !== (opts.feature && opts.feature.secrets && opts.feature.secrets.active)) {
+        throw (0, CleanUtility_1.clean)(cleanctx, ctx.error('auth_required', sdkname +
+            ': the API requires a credential: set the ' + missing.join(' and ') + ' option' +
+            (1 < missing.length ? 's' : '') + ', or, for a client that calls only endpoints ' +
+            'needing no credential, pass auth: null'));
+    }
+    if (null != scheme && !authSuppressed) {
+        opts.auth.scheme = scheme.name;
+        if ('hmac' === scheme.kind && !testmode && true !== opts.feature?.hmac?.active) {
+            throw (0, CleanUtility_1.clean)(cleanctx, ctx.error('hmac_inactive', sdkname + ": the auth scheme '" +
+                scheme.name + "' signs every request, and the hmac feature that signs " +
+                (generated.includes('hmac') ? 'is not active: set feature.hmac.active, or' :
+                    'is not in this SDK:') + ' choose another scheme with auth.scheme'));
+        }
+    }
+    // Names an explicit array order leaves out follow it test-first, then sorted,
+    // so the outcome is deterministic and `test` is the base transport of a map.
     {
         let names = Object.keys(opts.feature || {})
             .filter((n) => !featureorder.includes(n)).sort();
@@ -98,12 +150,54 @@ function makeOptions(ctx) {
         }
         featureorder = featureorder.concat(names);
     }
-    opts.__derived__ = { featureorder };
+    opts.__derived__ = {
+        featureorder, testmode,
+        scheme: null == scheme || authSuppressed ? undefined : struct.clone(scheme),
+    };
     // Beside the options, not in them: options() hands them to callers.
     ctx.cleancfg = cleancfg;
     // Again over the merged result: the config's own defaults can carry one.
     (0, CleanUtility_1.cleanAddSensitive)(cleanctx, settings(opts));
     return opts;
+}
+// The caller's scheme, else the named server's, else the default server's
+// where the caller gave no base, else the primary.
+function authScheme(ctx, cleanctx, config, given, sdkname) {
+    const schemes = Array.isArray(config.schemes) ? config.schemes : [];
+    if (null === given.auth || 0 === schemes.length) {
+        return undefined;
+    }
+    const servers = Array.isArray(config.servers) ? config.servers : [];
+    const server = 'string' === typeof given.server ?
+        servers.find((s) => given.server === s.name) :
+        'string' !== typeof given.base || '' === given.base ? servers[0] : undefined;
+    const asked = given.auth?.scheme;
+    const name = 'string' === typeof asked && '' !== asked ? asked : server?.scheme;
+    if (null == name || '' === name) {
+        return schemes[0];
+    }
+    // A declared name, else a kind exactly one scheme has.
+    const kinded = schemes.filter((s) => name === s.kind);
+    const found = schemes.find((s) => name === s.name) ??
+        (1 === kinded.length ? kinded[0] : undefined);
+    const names = schemes.map((s) => s.name).filter((n) => '' !== n);
+    if (null == found && 1 < kinded.length) {
+        throw (0, CleanUtility_1.clean)(cleanctx, ctx.error('scheme_ambiguous', sdkname + ": the API declares " +
+            kinded.length + " '" + name + "' schemes: name one of " +
+            kinded.map((s) => s.name).join(', ')));
+    }
+    if (null == found) {
+        throw (0, CleanUtility_1.clean)(cleanctx, ctx.error('scheme_unknown', sdkname + ": no auth scheme is named '" +
+            name + "': the API declares " + (0 === names.length ? 'none' : names.join(', '))));
+    }
+    // PrepareAuth places a credential where the primary scheme does, and nowhere else.
+    const where = (s) => s?.auth?.in || 'header';
+    if ('hmac' !== found.kind && where(found) !== where({ auth: config.options?.auth })) {
+        throw (0, CleanUtility_1.clean)(cleanctx, ctx.error('scheme_placement', sdkname + ": the auth scheme '" + name +
+            "' sends its credential in the " + where(found) + ', and this client places one in the ' +
+            where({ auth: config.options?.auth })));
+    }
+    return found;
 }
 // The model's options for a feature sit beneath the caller's, key by key: a
 // key the caller sets replaces the default whole, so a list is never merged.

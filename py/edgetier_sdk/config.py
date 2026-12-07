@@ -54,6 +54,7 @@ def make_config():
             "x-api-key",
             "idempotency-key",
           ],
+          "trace": False,
         },
         "optspec": {
           "now": "`$FUNCTION`",
@@ -2431,4 +2432,29 @@ def make_config():
         },
       },
     },
+        "servers": [
+      {
+        "name": "rest_api",
+        "url": "https://api.edgetier.com",
+      },
+      {
+        "name": "mcp_server",
+        "url": "https://mcp.edgetier.com/mcp",
+      },
+    ],
+        "credential": [
+      "apikey",
+    ],
+        "schemes": [
+      {
+        "name": "bearer",
+        "kind": "key",
+        "credential": [
+          "apikey",
+        ],
+        "auth": {
+          "prefix": "Bearer",
+        },
+      },
+    ],
     }

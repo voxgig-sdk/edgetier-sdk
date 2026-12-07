@@ -15,6 +15,7 @@ declare class Config {
                 active: boolean;
                 max: number;
                 redact: string[];
+                trace: boolean;
             };
             optspec: {
                 now: string;
@@ -1586,6 +1587,19 @@ declare class Config {
             };
         };
     };
+    servers: {
+        name: string;
+        url: string;
+    }[];
+    credential: string[];
+    schemes: {
+        name: string;
+        kind: string;
+        credential: string[];
+        auth: {
+            prefix: string;
+        };
+    }[];
 }
 declare const config: Config;
 export { config, FEATURE_PLUGINS, };

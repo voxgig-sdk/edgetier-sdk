@@ -6,6 +6,14 @@ import { Operation } from './Operation';
 import { Response } from './Response';
 import { Result } from './Result';
 import { Spec } from './Spec';
+interface ParamDef {
+    name: string;
+    orig: string;
+    type: string;
+    kind: string;
+    reqd: boolean;
+    example?: unknown;
+}
 type FeatureOptions = Record<string, any> | {
     active: boolean;
 };
@@ -29,4 +37,4 @@ interface Feature {
     SetMatch: (ctx: Context) => void | Promise<any>;
 }
 export { Point, Context, Control, Operation, Response, Result, Spec, EdgetierEntityBase, };
-export type { Feature, FeatureOptions, };
+export type { Feature, FeatureOptions, ParamDef, };

@@ -11,7 +11,7 @@
 -- tests.
 
 local BaseFeature = require("feature.base_feature")
-local helpers = require("core.helpers")
+local op_key = require("utility.op_key")
 
 local MetricsFeature = {}
 MetricsFeature.__index = MetricsFeature
@@ -97,7 +97,7 @@ function MetricsFeature:_record(ctx, ok)
 
   local client = self.client
   local m = client._metrics
-  local key = helpers.op_file_key(ctx)
+  local key = op_key.op_file_key(ctx)
 
   local op = m.ops[key]
   if op == nil then
@@ -110,8 +110,20 @@ function MetricsFeature:_record(ctx, ok)
 
   local sink = self.options["sink"]
   if type(sink) == "function" then
-    pcall(sink, ctx.utility.clean(ctx, m))
+    pcall(sink, self:_counters(ctx, m))
   end
+end
+
+
+-- Each bucket is cleaned on its own, so a sensitive word in an operation name
+-- cannot mask the counters filed under it.
+function MetricsFeature:_counters(ctx, m)
+  local clean = ctx.utility.clean
+  local ops = {}
+  for name, bucket in pairs(m.ops) do
+    ops[name] = clean(ctx, bucket)
+  end
+  return { total = clean(ctx, m.total), ops = ops }
 end
 
 

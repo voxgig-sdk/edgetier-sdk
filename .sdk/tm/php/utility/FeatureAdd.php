@@ -5,6 +5,11 @@ declare(strict_types=1);
 
 class EdgetierFeatureAdd
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @param EdgetierBaseFeature $f
+     * @return void
+     */
     public static function call(EdgetierContext $ctx, mixed $f): void
     {
         $features = &$ctx->client->features;

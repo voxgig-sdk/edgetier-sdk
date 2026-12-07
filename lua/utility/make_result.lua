@@ -1,5 +1,8 @@
 -- Edgetier SDK utility: make_result
 
+---@param ctx EdgetierContext
+---@return EdgetierResult?
+---@return EdgetierError?
 local function make_result_util(ctx)
   if ctx.out["result"] ~= nil then
     return ctx.out["result"], nil

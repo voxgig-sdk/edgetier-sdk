@@ -178,6 +178,7 @@ func event_webhook_secretDirectSetup(mockres any) *event_webhook_secretDirectSet
 	}
 
 	client := newClient(map[string]any{
+		"auth": nil,
 		"base": "http://localhost:8080",
 		"system": map[string]any{
 			"fetch": (func(string, map[string]any) (map[string]any, error))(mockFetch),

@@ -12,6 +12,10 @@ class EdgetierRawCodec
     public const DEFAULT_MAX = 16777216;
     private const CHUNK = 65536;
 
+    /**
+     * @param EdgetierContext $ctx
+     * @return int
+     */
     public static function maxBuffer(EdgetierContext $ctx): int
     {
         $spec = \Voxgig\Struct\Struct::getprop(EdgetierSchema::optspec(), 'maxBuffer');
@@ -65,6 +69,13 @@ class EdgetierRawCodec
 
     // The whole body, refused past the bound: by its declared length before
     // a byte is read, else by the count as it arrives. Answers bytes or the refusal.
+    /**
+     * @param EdgetierContext $ctx
+     * @param ?EdgetierResponse $response
+     * @param int $max
+     * @param string $code
+     * @return string|EdgetierError
+     */
     public static function readBounded(EdgetierContext $ctx, ?EdgetierResponse $response, int $max,
         string $code): string|EdgetierError
     {
@@ -94,6 +105,10 @@ class EdgetierRawCodec
     // A raw success body: text into the record under `$body`, and as the
     // result's text; bytes only into a binary handle's read, never into the
     // record. A refusal is the result's error.
+    /**
+     * @param EdgetierContext $ctx
+     * @return void
+     */
     public static function read(EdgetierContext $ctx): void
     {
         $response = $ctx->response;

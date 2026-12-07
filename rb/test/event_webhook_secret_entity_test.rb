@@ -32,9 +32,18 @@ class Edgetier::EventWebhookSecretEntityTest < Minitest::Test
 
   def test_create_route
     client = EdgetierSDK.test(nil, nil)
-    [[client.EventWebhookSecret({ "event_webhook_id" => "route101" }), {}], [client.EventWebhookSecret(nil), { "event_webhook_id" => "route101" }]].each do |ent, data|
+    dflt = EdgetierSDK.test(nil, { "params" => { "event_webhook_id" => "route101" } })
+    [[client.EventWebhookSecret({ "event_webhook_id" => "route101" }), {}], [client.EventWebhookSecret(nil), { "event_webhook_id" => "route101" }],
+     [dflt.EventWebhookSecret(nil), {}]].each do |ent, data|
       assert_same ent, ent.create(data, nil)
     end
+  end
+
+  def test_direct_route
+    given = { "event_webhook_id" => "route101" }
+    fetchdef = EdgetierSDK.test(nil, { "params" => given })
+      .prepare({ "path" => "/event-webhooks/{event_webhook_id}/secrets", "method" => "GET" })
+    given.each_value { |val| assert_includes fetchdef["url"], val.to_s }
   end
 
   def test_basic_flow

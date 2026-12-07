@@ -52,10 +52,12 @@ func TestRecordingUrlEntity(t *testing.T) {
 	t.Run("create-route", func(t *testing.T) {
 		client := sdk.TestSDK(nil, nil)
 		given := func() map[string]any { return map[string]any{"interaction_id": "route101"} }
+		dflt := sdk.TestSDK(nil, map[string]any{"params": given()})
 		for i, call := range []struct {
 			ent  core.EdgetierEntityBase
 			data map[string]any
-		}{{client.RecordingUrl(given()), map[string]any{}}, {client.RecordingUrl(nil), given()}} {
+		}{{client.RecordingUrl(given()), map[string]any{}}, {client.RecordingUrl(nil), given()},
+			{dflt.RecordingUrl(nil), map[string]any{}}} {
 			explain := map[string]any{}
 			if _, err := call.ent.Create(call.data, map[string]any{"explain": explain}); err != nil {
 				t.Fatalf("create %d: %v", i, err)
@@ -66,6 +68,20 @@ func TestRecordingUrlEntity(t *testing.T) {
 				if !strings.Contains(url, val) {
 					t.Fatalf("create %d: %q lacks %q", i, url, val)
 				}
+			}
+		}
+	})
+
+	t.Run("direct-route", func(t *testing.T) {
+		dflt := sdk.TestSDK(nil, map[string]any{"params": map[string]any{"interaction_id": "route101"}})
+		fetchdef, err := dflt.Prepare(map[string]any{"path": "/interactions/{interaction_id}/recordings/urls", "method": "GET"})
+		if err != nil {
+			t.Fatalf("prepare: %v", err)
+		}
+		url, _ := fetchdef["url"].(string)
+		for _, val := range []string{"route101"} {
+			if !strings.Contains(url, val) {
+				t.Fatalf("%q lacks %q", url, val)
 			}
 		}
 	})

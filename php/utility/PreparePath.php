@@ -5,6 +5,10 @@ declare(strict_types=1);
 
 class EdgetierPreparePath
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return string
+     */
     public static function call(EdgetierContext $ctx): string
     {
         $point = $ctx->point;

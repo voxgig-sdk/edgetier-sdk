@@ -51,7 +51,7 @@ listed here: customise that and regenerate.
 
 | Feature | Template | Active hooks |
 | --- | --- | --- |
-| **debug** — Debug capture | `.sdk/tm/rb/feature/debug_feature.rb` | `PreDone`, `PreRequest`, `PreResponse`, `PreUnexpected` |
+| **debug** — Debug capture | `.sdk/tm/rb/feature/debug_feature.rb` | `PreDone`, `PrePoint`, `PreRequest`, `PreResponse`, `PreUnexpected` |
 | **idempotency** — Idempotency | `.sdk/tm/rb/feature/idempotency_feature.rb` | `PreRequest` |
 | **metrics** — Metrics | `.sdk/tm/rb/feature/metrics_feature.rb` | `PreDone`, `PrePoint`, `PreUnexpected` |
 | **paging** — Paging | `.sdk/tm/rb/feature/paging_feature.rb` | `PreRequest`, `PreResult` |

@@ -3,6 +3,8 @@ require_relative 'struct/voxgig_struct'
 require_relative 'media'
 
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [EdgetierResult, nil]
   ResultBody = ->(ctx) {
     response = ctx.response
     result = ctx.result
@@ -29,6 +31,13 @@ module EdgetierUtilities
   # A body that is not JSON. An HTTP failure keeps its own error, with the
   # response described; otherwise the code tells a wrong content type from
   # malformed JSON.
+  # @param ctx [EdgetierContext]
+  # @param status [Integer]
+  # @param headers [Hash, nil]
+  # @param text [String, nil]
+  # @param sent [Hash, nil]
+  # @param failed [Exception, String, nil]
+  # @return [Exception, String]
   UnreadableBody = ->(ctx, status, headers, text, sent, failed) {
     ctype = EdgetierUtilities.header_value(headers, "content-type")
     agent = ctx.utility.clean.call(ctx, EdgetierUtilities.header_value(sent, "user-agent")).to_s
@@ -54,6 +63,9 @@ module EdgetierUtilities
   }
 
   # Cleaned whole: a secret the bound would split could leave its prefix.
+  # @param ctx [EdgetierContext]
+  # @param text [Object]
+  # @return [String]
   BodyPreview = ->(ctx, text) {
     raw = text.to_s.dup.force_encoding(Encoding::UTF_8).scrub("?")
     flat = ctx.utility.clean.call(ctx, raw.gsub(/\s+/, " ").strip).to_s

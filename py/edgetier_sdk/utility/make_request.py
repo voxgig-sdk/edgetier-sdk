@@ -1,12 +1,16 @@
 # Edgetier SDK utility: make_request
 
 from __future__ import annotations
+from typing import TYPE_CHECKING, Any
 from edgetier_sdk.core.control import signal_set
 from edgetier_sdk.core.response import EdgetierResponse
 from edgetier_sdk.core.result import EdgetierResult
 
+if TYPE_CHECKING:
+    from edgetier_sdk.core.context import EdgetierContext
 
-def make_request_util(ctx):
+
+def make_request_util(ctx: EdgetierContext) -> tuple[EdgetierResponse | None, Any]:
     pre = ctx.out.get("request")
     if pre is not None:
         # A feature hook may short-circuit with an error (see make_point).
@@ -34,6 +38,9 @@ def make_request_util(ctx):
 
     if ctx.ctrl.explain is not None:
         ctx.ctrl.explain["fetchdef"] = fetchdef
+
+    # What the transport is handed, for the hooks after this step.
+    ctx.out["fetchdef"] = fetchdef
 
     spec.step = "prerequest"
 

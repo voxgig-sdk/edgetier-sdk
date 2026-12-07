@@ -57,6 +57,7 @@ const ResultBodyUtility_1 = require("./utility/ResultBodyUtility");
 const MediaUtility_1 = require("./utility/MediaUtility");
 const MakeRequestUtility_1 = require("./utility/MakeRequestUtility");
 const PrepareMethodUtility_1 = require("./utility/PrepareMethodUtility");
+const ParamUtility_1 = require("./utility/ParamUtility");
 const BinaryUtility_1 = require("./utility/BinaryUtility");
 Object.defineProperty(exports, "BinarySource", { enumerable: true, get: function () { return BinaryUtility_1.BinarySource; } });
 Object.defineProperty(exports, "binary", { enumerable: true, get: function () { return BinaryUtility_1.binary; } });
@@ -129,7 +130,13 @@ class EdgetierSDK {
                 featureAdd(this._rootctx, f);
             }
         }
-        for (let f of this._features) {
+        // A signer wraps the base transport wherever it sits in the order: it
+        // inits after the last base feature and before every wrapping one.
+        const role = (f) => this._rootctx.config.feature[f.name]?.transport;
+        const rest = this._features.filter((f) => 'sign' !== role(f));
+        const at = rest.map(role).lastIndexOf('base') + 1;
+        const signers = this._features.filter((f) => 'sign' === role(f));
+        for (let f of [...rest.slice(0, at), ...signers, ...rest.slice(at)]) {
             featureInit(this._rootctx, f);
         }
         const featureHook = this._utility.featureHook;
@@ -166,7 +173,7 @@ class EdgetierSDK {
             suffix: options.suffix,
             path: fetchargs.path || '',
             method,
-            params: fetchargs.params || {},
+            params: (0, ParamUtility_1.directParams)(ctx, fetchargs.path, fetchargs.params),
             query: fetchargs.query || {},
             headers: prepareHeaders(ctx),
             body: fetchargs.body,

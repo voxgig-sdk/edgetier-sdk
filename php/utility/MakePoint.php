@@ -28,6 +28,10 @@ class EdgetierMakePoint
 
     // Once the point is known, a body of bytes it answers is refused and the
     // sources its binary fields carry are lifted out of the data.
+    /**
+     * @param EdgetierContext $ctx
+     * @return array{0: array<string, mixed>|null, 1: ?EdgetierError}
+     */
     public static function call(EdgetierContext $ctx): array
     {
         [$point, $err] = self::select($ctx);

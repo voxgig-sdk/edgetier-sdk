@@ -1,6 +1,8 @@
 # Edgetier SDK utility: make_url
 require_relative 'struct/voxgig_struct'
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [Array(String, nil), Array(nil, EdgetierError)]
   MakeUrl = ->(ctx) {
     spec = ctx.spec
     result = ctx.result

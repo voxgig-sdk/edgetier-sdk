@@ -13,7 +13,8 @@ const OPTSPEC = {
     "basic": false,
     "in": "",
     "name": "",
-    "prefix": ""
+    "prefix": "",
+    "scheme": ""
   },
   "base": "http://localhost:8000",
   "clean": {
@@ -43,14 +44,48 @@ const OPTSPEC = {
     "`$NUMBER`",
     "`$NIL`"
   ],
+  "params": {
+    "`$CHILD`": [
+      "`$NOF`",
+      {
+        "min": 1
+      },
+      "`$STRING`",
+      "`$NUMBER`"
+    ]
+  },
   "prefix": "",
   "secret": "",
-  "server": {
-    "`$CHILD`": ""
-  },
+  "server": [
+    "`$NOF`",
+    {
+      "min": 1
+    },
+    "`$STRING`",
+    {
+      "`$CHILD`": ""
+    },
+    "`$NIL`"
+  ],
   "suffix": "",
   "system": {
-    "fetch": "`$ANY`"
+    "fetch": "`$ANY`",
+    "nonce": [
+      "`$NOF`",
+      {
+        "min": 1
+      },
+      "`$STRING`",
+      "`$NIL`"
+    ],
+    "now": [
+      "`$NOF`",
+      {
+        "min": 1
+      },
+      "`$NUMBER`",
+      "`$NIL`"
+    ]
   },
   "test": {
     "active": false,
@@ -103,6 +138,14 @@ const OPTSPEC = {
             "min": 1
           },
           "`$LIST`",
+          "`$NIL`"
+        ],
+        "trace": [
+          "`$NOF`",
+          {
+            "min": 1
+          },
+          "`$BOOLEAN`",
           "`$NIL`"
         ],
         "now": [

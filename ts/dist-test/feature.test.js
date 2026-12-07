@@ -386,6 +386,45 @@ function skipWithout(name) {
                 await h.op({ op: 'load' });
                 (0, node_assert_1.strictEqual)(h.client._debug.entries[0].ok, false);
             });
+            (0, node_test_1.test)('trace is off by default, and on records the context, spec and fetch definition', async () => {
+                const off = (0, harness_1.makeClient)({ features: [{ name: 'debug' }] });
+                await off.op({ op: 'load' });
+                (0, node_assert_1.strictEqual)(off.client._debug.entries[0].trace, undefined);
+                const h = (0, harness_1.makeClient)({ features: [{ name: 'debug', options: { trace: true } }] });
+                await h.op({
+                    op: 'create', reqdata: { name: 'w1' }, query: { q: 'x' }, body: { name: 'w1' },
+                    headers: { authorization: 'Bearer secret', 'x-plain': 'kept' },
+                });
+                const trace = h.client._debug.entries[0].trace;
+                (0, node_assert_1.strictEqual)(trace.context.op, 'create');
+                (0, node_assert_1.deepStrictEqual)(trace.context.reqdata, ['name']);
+                (0, node_assert_1.strictEqual)(trace.spec.method, 'POST');
+                (0, node_assert_1.deepStrictEqual)(trace.spec.query, { q: 'x' });
+                (0, node_assert_1.deepStrictEqual)(trace.spec.body, { name: 'w1' });
+                (0, node_assert_1.strictEqual)(trace.spec.headers.authorization, '[redacted]');
+                (0, node_assert_1.strictEqual)(trace.fetchdef.method, 'POST');
+                (0, node_assert_1.ok)(/q=x/.test(trace.fetchdef.url), trace.fetchdef.url);
+                (0, node_assert_1.strictEqual)(trace.fetchdef.headers['x-plain'], 'kept');
+            });
+            (0, node_test_1.test)('trace keeps the size of the body sent, never a field under a sensitive name', async () => {
+                const field = 'CANARY-PW-j4k8m2n6p0';
+                const seen = [];
+                const rec = recordingServer();
+                const h = (0, harness_1.makeClient)({
+                    server: rec.server,
+                    features: [{ name: 'debug', options: { trace: true, onEntry: (e) => seen.push(e) } }],
+                });
+                const data = { name: 'w1', password: field };
+                await h.op({ op: 'create', reqdata: data, body: data });
+                const sent = rec.calls[0].fetchdef.body;
+                (0, node_assert_1.ok)('string' === typeof sent && sent.includes(field), 'the transport was not handed the field');
+                for (const out of [h.client._debug.entries, ...seen]) {
+                    (0, node_assert_1.ok)(!JSON.stringify(out).includes(field), 'the field left: ' + JSON.stringify(out));
+                }
+                const fetchdef = h.client._debug.entries[0].trace.fetchdef;
+                (0, node_assert_1.strictEqual)(fetchdef.bodySize, sent.length);
+                (0, node_assert_1.ok)(!('body' in fetchdef), JSON.stringify(fetchdef));
+            });
         });
     // --- audit ----------------------------------------------------------------
     if ((0, harness_1.hasFeature)('audit'))
@@ -406,6 +445,30 @@ function skipWithout(name) {
                 (0, node_assert_1.strictEqual)(sink.length, 2);
             });
         });
+    // --- sensitive names ------------------------------------------------------
+    // clean masks a value by the name of its field, and an operation or an actor
+    // is no field: a name holding a sensitive word reaches the sink in full.
+    (0, node_test_1.describe)('sensitive-names', () => {
+        (0, node_test_1.test)('metrics: the sink gets the counters of each such operation', { skip: skipWithout('metrics') }, async () => {
+            const seen = [];
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'metrics', options: { sink: (m) => seen.push(m) } }] });
+            await h.op({ entity: 'api_key_scope', op: 'list' });
+            await h.op({ entity: 'token', op: 'load' });
+            (0, node_assert_1.strictEqual)(seen.length, 2);
+            (0, node_assert_1.strictEqual)(seen[1].ops['api_key_scope.list'].count, 1);
+            (0, node_assert_1.strictEqual)(seen[1].ops['token.load'].count, 1);
+            (0, node_assert_1.strictEqual)(seen[1].total.count, 2);
+        });
+        (0, node_test_1.test)('cost: the sink gets each such actor and operation', { skip: skipWithout('cost') }, async () => {
+            const sink = [];
+            const h = (0, harness_1.makeClient)({ features: [{ name: 'cost', options: { unit: 1, sink: (r) => sink.push(r) } }] });
+            await h.op({ entity: 'api_key_scope', op: 'list', ctrl: { actor: 'token-bot' } });
+            (0, node_assert_1.strictEqual)(sink[0].entity, 'api_key_scope');
+            (0, node_assert_1.strictEqual)(sink[0].actor, 'token-bot');
+            (0, node_assert_1.deepStrictEqual)({ ...h.client._cost.ops['api_key_scope.list'] }, { calls: 1, amount: 1 });
+            (0, node_assert_1.deepStrictEqual)({ ...h.client._cost.actors['token-bot'] }, { calls: 1, amount: 1 });
+        });
+    });
     // --- action keys ----------------------------------------------------------
     // A custom action is `$action` in the request argument, and its keys name
     // it: `<entity>.<op>:<action>`, most specific first.

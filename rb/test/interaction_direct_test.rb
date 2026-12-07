@@ -120,6 +120,7 @@ def interaction_direct_setup(mockres)
   }
 
   client = EdgetierSDK.new({
+    "auth" => nil,
     "base" => "http://localhost:8080",
     "system" => {
       "fetch" => mock_fetch,

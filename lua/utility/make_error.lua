@@ -5,6 +5,10 @@ local Result = require("core.result")
 local Control = require("core.control")
 local EdgetierError = require("core.error")
 
+---@param ctx EdgetierContext?
+---@param err any
+---@return any
+---@return EdgetierError?
 local function make_error_util(ctx, err)
   if ctx == nil then
     local Context = require("core.context")

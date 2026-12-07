@@ -166,6 +166,13 @@ function construct(opts) {
             (err?.message ?? String(err)));
     }
 }
+// A signing scheme places no credential in the request: its signature is
+// written on the transport's own copy, which no diagnostic reads.
+const SIGNS = (() => {
+    const sdk = construct({ apikey: CANARY.apikey, secret: CANARY.secret });
+    const name = sdk.options().auth?.scheme;
+    return 'hmac' === (sdk._rootctx.config.schemes || []).find((s) => name === s.name)?.kind;
+})();
 function makeSdk(scenario, sinks, cleanopts, extra, auth) {
     const capture = (name) => (rec) => { sinks.push(...forms(name, rec)); };
     const feature = {};
@@ -177,7 +184,7 @@ function makeSdk(scenario, sinks, cleanopts, extra, auth) {
         feature.log = { active: true, logger };
     }
     if ((0, harness_1.hasFeature)('debug'))
-        feature.debug = { active: true, onEntry: capture('debug') };
+        feature.debug = { active: true, trace: true, onEntry: capture('debug') };
     if ((0, harness_1.hasFeature)('audit'))
         feature.audit = { active: true, sink: capture('audit') };
     if ((0, harness_1.hasFeature)('telemetry'))
@@ -470,7 +477,7 @@ async function drive(sdk, target, ctrl, sinks, data) {
         const notfound = errors['notfound/throw'];
         (0, node_assert_1.ok)(null != notfound, 'the 404 scenario must throw');
         (0, node_assert_1.equal)(notfound.status, 404);
-        if (!AUTH.suppressed) {
+        if (!AUTH.suppressed && !SIGNS) {
             const spec = notfound.spec || {};
             if ('query' === AUTH.where) {
                 (0, node_assert_1.equal)(header(spec.query, AUTH.name), MASK);
@@ -512,7 +519,7 @@ async function drive(sdk, target, ctrl, sinks, data) {
         (0, node_assert_1.equal)(explained?.message, err.message, 'with clean off, explain lost the error');
         const leaked = sinks.filter((s) => 0 < leaks(s.text).length);
         (0, node_assert_1.ok)(0 < leaked.length, 'with clean off, nothing showed the canary: the sweep is blind');
-        if (!AUTH.suppressed) {
+        if (!AUTH.suppressed && !SIGNS) {
             const text = JSON.stringify(err.spec);
             (0, node_assert_1.ok)(text.includes(CANARY.apikey) ||
                 text.includes(Buffer.from(CANARY.apikey + ':' + CANARY.secret).toString('base64')), 'the raw spec should carry the credential when clean is off');

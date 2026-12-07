@@ -91,6 +91,12 @@ class ${Name}CleanTest < Minitest::Test
   # The marker a response of bytes carries.
   RESPONSE = "CANARY-RESPONSE-k2m8q4w6z0"
 
+  # A signing scheme places no credential in the request: its signature is
+  # written on the transport's own copy, which no diagnostic reads.
+  SIGNS = "hmac" == ${Name}Struct.getpath(
+    ${Name}SDK.new({ "test" => { "active" => true }, "apikey" => CANARY["apikey"],
+                     "secret" => CANARY["secret"] }).options_map, "__derived__.scheme.kind")
+
   module Sweep
     module_function
 
@@ -320,7 +326,7 @@ class ${Name}CleanTest < Minitest::Test
     capture = ->(name) { ->(rec) { sinks.concat(Sweep.forms(name, rec)) } }
     feature = {}
     feature["log"] = { "active" => true, "logger" => CaptureLogger.new(sinks) } if has_feature?("log")
-    feature["debug"] = { "active" => true, "onEntry" => capture.call("debug") } if has_feature?("debug")
+    feature["debug"] = { "active" => true, "trace" => true, "onEntry" => capture.call("debug") } if has_feature?("debug")
     feature["audit"] = { "active" => true, "sink" => capture.call("audit") } if has_feature?("audit")
     feature["telemetry"] = { "active" => true, "exporter" => capture.call("telemetry") } if has_feature?("telemetry")
     feature["cost"] = { "active" => true, "sink" => capture.call("cost") } if has_feature?("cost")
@@ -613,7 +619,7 @@ class ${Name}CleanTest < Minitest::Test
     notfound = errors["notfound/throw"]
     refute_nil notfound, "the 404 scenario must raise"
     assert_equal 404, notfound.status
-    unless AUTH["suppressed"]
+    unless AUTH["suppressed"] || SIGNS
       spec = notfound.spec.is_a?(Hash) ? notfound.spec : {}
       if AUTH["where"] == "query"
         assert_equal MASK, Sweep.header(spec["query"], AUTH["name"])
@@ -657,7 +663,7 @@ class ${Name}CleanTest < Minitest::Test
     leaked = sinks.select { |s| !Sweep.leaks(s["text"]).empty? }
     assert !leaked.empty?, "with clean off, nothing showed the canary: the sweep is blind"
 
-    unless AUTH["suppressed"]
+    unless AUTH["suppressed"] || SIGNS
       # With clean off the spec is the live object; its default print shows
       # every field.
       text = err.spec.inspect
@@ -727,7 +733,10 @@ class ${Name}CleanTest < Minitest::Test
       assert_equal desc, failed.spec["body"], "#{carrier}: the thrown spec"
       explained = explains["#{carrier}/ok/explain"] || {}
       assert_equal desc, explained.dig("spec", "body"), "#{carrier}: the explain record"
-      assert_equal desc, explained.dig("fetchdef", "body"), "#{carrier}: the explained fetch definition"
+      # The explained fetch keeps the size of what was sent, never the body.
+      fetched = explained["fetchdef"] || {}
+      refute fetched.key?("body"), "#{carrier}: the explained fetch definition keeps the body"
+      assert_equal CONTENT.bytesize, fetched["bodySize"], "#{carrier}: the explained fetch definition"
 
       # The sources lifted from the request data hold what the caller gave:
       # an IO is a stream there, and an equal copy of the bytes is the body

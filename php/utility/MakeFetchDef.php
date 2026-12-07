@@ -8,6 +8,10 @@ require_once __DIR__ . '/Media.php';
 
 class EdgetierMakeFetchDef
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return array{0: ?array<string, mixed>, 1: ?EdgetierError}
+     */
     public static function call(EdgetierContext $ctx): array
     {
         $spec = $ctx->spec;

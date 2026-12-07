@@ -5,6 +5,10 @@ declare(strict_types=1);
 
 class EdgetierMakeUrl
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return array{0: string, 1: ?EdgetierError}
+     */
     public static function call(EdgetierContext $ctx): array
     {
         $spec = $ctx->spec;

@@ -18,6 +18,10 @@ class EdgetierPrepareAuth
         return is_string($name) && '' !== $name ? strtolower($name) : self::HEADER_AUTH;
     }
 
+    /**
+     * @param EdgetierContext $ctx
+     * @return array{0: ?EdgetierSpec, 1: ?EdgetierError}
+     */
     public static function call(EdgetierContext $ctx): array
     {
         $spec = $ctx->spec;

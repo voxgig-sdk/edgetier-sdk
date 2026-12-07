@@ -5,6 +5,7 @@ from edgetier_sdk.core.utility_type import EdgetierUtility
 from edgetier_sdk.core.spec import EdgetierSpec
 from edgetier_sdk.core import helpers
 from edgetier_sdk.utility.prepare_method import allowed
+from edgetier_sdk.utility.param import direct_params
 from edgetier_sdk.utility.result_body import unreadable_body
 from edgetier_sdk.utility.media import header_value, is_binary_response
 from edgetier_sdk.core.binary import BinarySource, binary
@@ -104,8 +105,16 @@ class EdgetierSDK:
             if isinstance(f, dict) or (hasattr(f, "get_name") and callable(f.get_name)):
                 utility.feature_add(self._rootctx, f)
 
-        # Initialize features.
-        for f in self.features:
+        # A signer wraps the base transport wherever it sits in the order: it
+        # inits after the last base feature and before every wrapping one.
+        def role(f):
+            name = f.get("name") if isinstance(f, dict) else getattr(f, "name", None)
+            return None if name is None else vs.getpath(config, ["feature", name, "transport"])
+        rest = [f for f in self.features if "sign" != role(f)]
+        roles = [role(f) for f in rest]
+        at = len(roles) - roles[::-1].index("base") if "base" in roles else 0
+        signers = [f for f in self.features if "sign" == role(f)]
+        for f in rest[:at] + signers + rest[at:]:
             utility.feature_init(self._rootctx, f)
 
         utility.feature_hook(self._rootctx, "PostConstruct")
@@ -172,9 +181,7 @@ class EdgetierSDK:
                 'Method "' + method +
                 '" not allowed by SDK option allow.method value: "' + str(allow_method) + '"')
 
-        params = helpers.to_map(vs.getprop(fetchargs, "params"))
-        if params is None:
-            params = {}
+        params = direct_params(ctx, path, helpers.to_map(vs.getprop(fetchargs, "params")))
         query = helpers.to_map(vs.getprop(fetchargs, "query"))
         if query is None:
             query = {}

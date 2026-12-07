@@ -11,6 +11,7 @@ exports.recordsOf = recordsOf;
 exports.recordOf = recordOf;
 const strict_1 = __importDefault(require("node:assert/strict"));
 const KEY = 'definition-test-key';
+const SECRET = 'definition-test-secret';
 const BASE = 'http://definition.test';
 const RAW_TEXT = 'definition-test-body';
 const RAW_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
@@ -19,6 +20,7 @@ async function runDefinitionPoint(SDK, point) {
     const body = null == point.sample ? null : JSON.stringify(point.sample);
     const client = new SDK({
         apikey: KEY,
+        secret: SECRET,
         base: BASE,
         feature: { test: { active: false } },
         system: {
@@ -74,7 +76,8 @@ async function runDefinitionPoint(SDK, point) {
     for (const q of point.queryArgs || []) {
         (0, strict_1.default)(url.searchParams.has(q.wire), 'query parameter not sent: ' + q.wire);
     }
-    // From the apikey alone, placed as the definition's security scheme says.
+    // From the apikey, with the secret for Basic, placed as the definition's
+    // security scheme says.
     if (null != point.auth && 0 < point.auth.length) {
         const headers = new Headers(init.headers);
         (0, strict_1.default)(point.auth.some((set) => set.every((c) => placed(c, headers, url))), 'credential not sent as the definition declares it: ' + JSON.stringify(point.auth));
@@ -199,10 +202,10 @@ function placed(cred, headers, url) {
         return false;
     }
     const [kind, token] = value.split(' ');
-    // The client carries no secret, so the password must be empty.
+    // The password is the secret the client was given.
     if ('basic' === cred.scheme) {
         return 'basic' === String(kind).toLowerCase() &&
-            Buffer.from(String(token), 'base64').toString('utf8') === KEY + ':';
+            Buffer.from(String(token), 'base64').toString('utf8') === KEY + ':' + SECRET;
     }
     if ('bearer' === cred.scheme) {
         return 'bearer' === String(kind).toLowerCase() && KEY === token;

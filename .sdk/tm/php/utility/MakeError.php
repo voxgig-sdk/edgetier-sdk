@@ -9,6 +9,11 @@ require_once __DIR__ . '/../core/Error.php';
 
 class EdgetierMakeError
 {
+    /**
+     * @param ?EdgetierContext $ctx
+     * @param mixed $err
+     * @return EdgetierError|mixed
+     */
     public static function call(?EdgetierContext $ctx, mixed $err): mixed
     {
         if ($ctx === null) {

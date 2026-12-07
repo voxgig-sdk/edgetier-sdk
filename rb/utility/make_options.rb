@@ -5,6 +5,9 @@ require_relative 'clean'
 module EdgetierUtilities
   # The model's options for a feature sit beneath the caller's, key by key: a
   # key the caller sets replaces the default whole, so a list is never merged.
+  # @param cfgfeature [Hash, nil]
+  # @param feature [Hash, nil]
+  # @return [Hash, nil]
   def self.feature_defaults(cfgfeature, feature)
     return nil unless feature.nil? || feature.is_a?(Hash)
     out = (feature || {}).dup
@@ -17,6 +20,55 @@ module EdgetierUtilities
       out[name] = EdgetierStruct.clone(dflt).merge(given || {})
     end
     out
+  end
+
+  # The caller's scheme, else the named server's, else the default server's
+  # where the caller gave no base, else the primary.
+  # @param ctx [EdgetierContext]
+  # @param cleanctx [EdgetierContext, #cleancfg]
+  # @param config [Hash]
+  # @param given [Hash]
+  # @param sdkname [String]
+  # @return [Hash, nil]
+  def self.auth_scheme(ctx, cleanctx, config, given, sdkname)
+    schemes = config["schemes"].is_a?(Array) ? config["schemes"].select { |s| s.is_a?(Hash) } : []
+    return nil if (given.key?("auth") && given["auth"].nil?) || schemes.empty?
+
+    servers = config["servers"].is_a?(Array) ? config["servers"].select { |s| s.is_a?(Hash) } : []
+    server = if given["server"].is_a?(String)
+      servers.find { |s| given["server"] == s["name"] }
+    elsif !given["base"].is_a?(String) || given["base"].empty?
+      servers[0]
+    end
+    asked = EdgetierStruct.getpath(given, "auth.scheme")
+    name = asked.is_a?(String) && !asked.empty? ? asked : (server || {})["scheme"]
+    return schemes[0] if name.nil? || name == ""
+
+    # A declared name, else a kind exactly one scheme has.
+    kinded = schemes.select { |s| name == s["kind"] }
+    found = schemes.find { |s| name == s["name"] } || (kinded.length == 1 ? kinded[0] : nil)
+    names = schemes.map { |s| s["name"] }.reject { |n| n == "" }
+    if found.nil? && 1 < kinded.length
+      raise CleanSupport.clean(cleanctx, ctx.make_error("scheme_ambiguous",
+        "#{sdkname}: the API declares #{kinded.length} '#{name}' schemes: name one of " +
+        kinded.map { |s| s["name"] }.join(", "))), cause: nil
+    end
+    if found.nil?
+      raise CleanSupport.clean(cleanctx, ctx.make_error("scheme_unknown",
+        "#{sdkname}: no auth scheme is named '#{name}': the API declares " +
+        (names.empty? ? "none" : names.join(", ")))), cause: nil
+    end
+
+    # prepare_auth places a credential where the primary scheme does, and nowhere else.
+    where = ->(auth) { (auth.is_a?(Hash) && auth["in"].is_a?(String) && !auth["in"].empty?) ? auth["in"] : "header" }
+    cfgauth = EdgetierStruct.getpath(config, "options.auth")
+    if found["kind"] != "hmac" && where.(found["auth"]) != where.(cfgauth)
+      raise CleanSupport.clean(cleanctx, ctx.make_error("scheme_placement",
+        "#{sdkname}: the auth scheme '#{name}' sends its credential in the " \
+        "#{where.(found["auth"])}, and this client places one in the #{where.(cfgauth)}")), cause: nil
+    end
+
+    found
   end
 
   # The spec less the optional entries the options leave out, one per set:
@@ -66,6 +118,8 @@ module EdgetierUtilities
       EdgetierStruct.keysof(count).length == 1 && least.is_a?(Numeric) && least == 1
   end
 
+  # @param ctx [EdgetierContext]
+  # @return [Hash]
   MakeOptions = ->(ctx) {
     options = ctx.options || {}
     options = {} unless options.is_a?(Hash)
@@ -162,6 +216,14 @@ module EdgetierUtilities
     fdefaults = EdgetierUtilities.feature_defaults(config["feature"], opts["feature"])
     opts["feature"] = fdefaults unless fdefaults.nil?
 
+    sdkname = EdgetierStruct.getpath(config, "main.name")
+    sdkname = "SDK" unless sdkname.is_a?(String) && !sdkname.empty?
+    given = options.is_a?(Hash) ? options : {}
+
+    # The chosen scheme's auth options sit beneath the caller's, as the primary's do.
+    scheme = EdgetierUtilities.auth_scheme(ctx, cleanctx, config, given, sdkname)
+    cfgopts = { **cfgopts, "auth" => scheme["auth"] } if scheme.is_a?(Hash) && scheme["auth"].is_a?(Hash)
+
     # THE OPTION SPEC IS GENERATED, NOT WRITTEN HERE.
     #
     # `EdgetierSchema::OPTSPEC` is built from the model:
@@ -201,13 +263,27 @@ module EdgetierUtilities
     # resolves to "" is a construction ERROR in live mode — the URL cannot
     # work — but in test mode substitutes the deterministic value
     # "test-<name>" so offline tests need no configuration.
+    testmode = EdgetierStruct.getpath(opts, "test.active") == true ||
+      EdgetierStruct.getpath(opts, "feature.test.active") == true
+    # A server named by the caller gives the base URL, unless the caller gave
+    # one, and its own variables' defaults.
+    server = opts["server"]
+    if given["server"].is_a?(String)
+      servers = config["servers"].is_a?(Array) ? config["servers"].select { |s| s.is_a?(Hash) } : []
+      named = servers.find { |s| given["server"] == s["name"] }
+      if named.nil?
+        names = servers.map { |s| s["name"].to_s }
+        raise CleanSupport.clean(cleanctx, ctx.make_error("server_unknown",
+          "#{sdkname}: no server is named '#{given["server"]}': the API declares " +
+          (names.empty? ? "none" : names.join(", ")))), cause: nil
+      end
+      opts["base"] = named["url"] unless given["base"].is_a?(String) && !given["base"].empty?
+      server = named["variables"]
+    end
+
     base = opts["base"]
     if base.is_a?(String) && base.include?("{")
-      testmode = EdgetierStruct.getpath(opts, "test.active") == true ||
-        EdgetierStruct.getpath(opts, "feature.test.active") == true
-      server = opts["server"].is_a?(Hash) ? opts["server"] : {}
-      sdkname = EdgetierStruct.getpath(config, "main.name")
-      sdkname = "SDK" unless sdkname.is_a?(String) && !sdkname.empty?
+      server = {} unless server.is_a?(Hash)
       opts["base"] = base.gsub(/\{([A-Za-z0-9_]+)\}/) do
         name = Regexp.last_match(1)
         val = server[name]
@@ -224,6 +300,48 @@ module EdgetierUtilities
         else
           val
         end
+      end
+    end
+
+    # An active feature is one this SDK generates, or one an extend instance
+    # carries (station's adopt path): the constructor can add no other.
+    generated = config["feature"].is_a?(Hash) ? config["feature"].keys.map(&:to_s).sort : []
+    extended = (opts["extend"].is_a?(Array) ? opts["extend"] : [])
+      .select { |f| f.respond_to?(:get_name) }.map(&:get_name)
+    fmap = opts["feature"].is_a?(Hash) ? opts["feature"] : {}
+    unknown = fmap.keys.map(&:to_s).sort.find do |fname|
+      fopts = fmap[fname]
+      fopts.is_a?(Hash) && fopts["active"] == true &&
+        !generated.include?(fname) && !extended.include?(fname)
+    end
+    unless unknown.nil?
+      raise CleanSupport.clean(cleanctx, ctx.make_error("feature_unknown",
+        "#{sdkname}: no feature is named '#{unknown}': the SDK generates " +
+        (generated.empty? ? "none" : generated.join(", ")))), cause: nil
+    end
+
+    # Refused without the credential the scheme needs, unless auth is off,
+    # the client is in test mode, or the secrets feature supplies it later.
+    credential = config["credential"].is_a?(Array) ? config["credential"] : []
+    credential = scheme["credential"] if scheme.is_a?(Hash) && scheme["credential"].is_a?(Array)
+    missing = credential.reject { |name| opts[name].is_a?(String) && !opts[name].empty? }
+    if !missing.empty? && !authsuppressed && !testmode &&
+        EdgetierStruct.getpath(opts, "feature.secrets.active") != true
+      raise CleanSupport.clean(cleanctx, ctx.make_error("auth_required",
+        "#{sdkname}: the API requires a credential: set the #{missing.join(" and ")} " \
+        "option#{1 < missing.length ? "s" : ""}, or, for a client that calls only endpoints " \
+        "needing no credential, pass \"auth\" => nil")), cause: nil
+    end
+
+    if !scheme.nil? && !authsuppressed
+      opts["auth"]["scheme"] = scheme["name"] if opts["auth"].is_a?(Hash)
+      if scheme["kind"] == "hmac" && !testmode &&
+          EdgetierStruct.getpath(opts, "feature.hmac.active") != true
+        which = generated.include?("hmac") ? "is not active: set feature.hmac.active, or" :
+          "is not in this SDK:"
+        raise CleanSupport.clean(cleanctx, ctx.make_error("hmac_inactive",
+          "#{sdkname}: the auth scheme '#{scheme["name"]}' signs every request, and the hmac " \
+          "feature that signs #{which} choose another scheme with auth.scheme")), cause: nil
       end
     end
 
@@ -262,7 +380,10 @@ module EdgetierUtilities
     # Again over the merged result: the config's own defaults can carry one.
     CleanSupport.add_options(cleanctx, opts.reject { |k, _| k == "clean" })
 
-    opts["__derived__"] = { "featureorder" => featureorder }
+    opts["__derived__"] = {
+      "featureorder" => featureorder, "testmode" => testmode,
+      "scheme" => scheme.nil? || authsuppressed ? nil : EdgetierStruct.clone(scheme),
+    }
 
     # Beside the options, not in them: options_map hands them to callers.
     ctx.cleancfg = cleancfg

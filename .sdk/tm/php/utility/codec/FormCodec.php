@@ -11,6 +11,10 @@ class EdgetierFormCodec
 
     // application/x-www-form-urlencoded byte serialisation: alphanumerics
     // and `*-._` as they are, a space as `+`, every other byte as %HH.
+    /**
+     * @param string $bytes
+     * @return string
+     */
     public static function escape(string $bytes): string
     {
         $out = '';
@@ -40,6 +44,12 @@ class EdgetierFormCodec
         return EdgetierBinaryUtility::toBytes($content);
     }
 
+    /**
+     * @param EdgetierContext $ctx
+     * @param mixed $data
+     * @param array<string, mixed> $lifted
+     * @return array{type: string, body: string}|EdgetierError
+     */
     public static function encode(EdgetierContext $ctx, mixed $data, array $lifted): array|EdgetierError
     {
         $body = \Voxgig\Struct\Struct::getprop($ctx->point, 'body');

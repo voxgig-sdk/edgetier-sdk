@@ -15,6 +15,7 @@ const utility_1 = require("../../utility");
     (0, node_test_1.afterEach)((0, utility_1.liveDelay)('EDGETIER_TEST_LIVE'));
     (0, node_test_1.test)('direct-exists', async () => {
         const sdk = new __1.EdgetierSDK({
+            auth: null,
             base: 'http://localhost:8080',
             system: { fetch: async () => ({}) }
         });
@@ -97,6 +98,7 @@ function directSetup(mockres) {
         };
     };
     const client = new __1.EdgetierSDK({
+        auth: null,
         base: 'http://localhost:8080',
         system: { fetch: mockFetch },
     });

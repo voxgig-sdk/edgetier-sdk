@@ -9,7 +9,9 @@ main: kit: target: lua: {
   package: '@voxgig/sdkgen'
   srcfeature: false
 
-  provides: { sekreto: true, schema: true }
+  # `sign`: it carries the hmac signer, whose vendored crypto has SHA-256 alone.
+  provides: { sekreto: true, schema: true, sign: true }
+  sign: digest: ['sha256']
   codec: tier: 'encoded'
 
   # Files earlier toolchains generated that this target has RETIRED

@@ -11,6 +11,10 @@ require_once __DIR__ . '/../core/Spec.php';
 
 class EdgetierMakeSpec
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return array{0: ?EdgetierSpec, 1: ?EdgetierError}
+     */
     public static function call(EdgetierContext $ctx): array
     {
         if (isset($ctx->out['spec'])) {

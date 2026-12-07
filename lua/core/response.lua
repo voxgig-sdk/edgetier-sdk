@@ -2,6 +2,7 @@
 
 local vs = require("utility.struct.struct")
 
+---@class EdgetierResponse
 local Response = {}
 Response.__index = Response
 

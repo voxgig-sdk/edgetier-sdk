@@ -43,8 +43,20 @@ class RecordingUrlEntityTest extends TestCase
     public function test_create_route(): void
     {
         $client = EdgetierSDK::test(null, null);
-        foreach ([[$client->RecordingUrl(["interaction_id" => 'route101']), []], [$client->RecordingUrl(null), ["interaction_id" => 'route101']]] as [$ent, $data]) {
+        $dflt = EdgetierSDK::test(null, ["params" => ["interaction_id" => 'route101']]);
+        foreach ([[$client->RecordingUrl(["interaction_id" => 'route101']), []], [$client->RecordingUrl(null), ["interaction_id" => 'route101']],
+            [$dflt->RecordingUrl(null), []]] as [$ent, $data]) {
             $this->assertSame($ent, $ent->create($data, null));
+        }
+    }
+
+    public function test_direct_route(): void
+    {
+        $given = ["interaction_id" => 'route101'];
+        $fetchdef = EdgetierSDK::test(null, ["params" => $given])
+            ->prepare(["path" => '/interactions/{interaction_id}/recordings/urls', "method" => "GET"]);
+        foreach ($given as $val) {
+            $this->assertStringContainsString((string) $val, $fetchdef["url"]);
         }
     }
 

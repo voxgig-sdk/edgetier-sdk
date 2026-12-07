@@ -40,10 +40,19 @@ class TestEventWebhookSecretEntity:
             client.EventWebhookSecret(None).list({"event_webhook_id": 1}, None)
         assert "validate_failed" == getattr(err.value, "code", None)
 
-    def test_should_take_create_route_params_from_entity_or_data(self):
+    def test_should_take_create_route_params(self):
         client = EdgetierSDK.test(None, None)
-        for ent, data in [(client.EventWebhookSecret({"event_webhook_id": "route101"}), {}), (client.EventWebhookSecret(None), {"event_webhook_id": "route101"})]:
+        dflt = EdgetierSDK.test(None, {"params": {"event_webhook_id": "route101"}})
+        for ent, data in [(client.EventWebhookSecret({"event_webhook_id": "route101"}), {}), (client.EventWebhookSecret(None), {"event_webhook_id": "route101"}),
+                          (dflt.EventWebhookSecret(None), {})]:
             assert ent.create(data, None) is ent
+
+    def test_should_take_direct_route_params(self):
+        given = {"event_webhook_id": "route101"}
+        fetchdef = EdgetierSDK.test(None, {"params": given}).prepare(
+            {"path": "/event-webhooks/{event_webhook_id}/secrets", "method": "GET"})
+        for val in given.values():
+            assert str(val) in fetchdef["url"], fetchdef["url"]
 
     def test_should_run_basic_flow(self):
         setup = _event_webhook_secret_basic_setup(None)

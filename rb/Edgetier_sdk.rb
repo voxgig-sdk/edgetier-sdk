@@ -91,8 +91,17 @@ class EdgetierSDK
       utility.feature_add.call(@_rootctx, f)
     end
 
-    # Initialize features.
-    @features.each do |f|
+    # A signer wraps the base transport wherever it sits in the order: it
+    # inits after the last base feature and before every wrapping one.
+    role = ->(f) {
+      name = f.respond_to?(:get_name) ? f.get_name : nil
+      name.nil? ? nil : EdgetierStruct.getpath(config, ["feature", name, "transport"])
+    }
+    rest = @features.reject { |f| role.(f) == "sign" }
+    last = rest.rindex { |f| role.(f) == "base" }
+    at = last.nil? ? 0 : last + 1
+    signers = @features.select { |f| role.(f) == "sign" }
+    (rest[0...at] + signers + rest[at..]).each do |f|
       utility.feature_init.call(@_rootctx, f)
     end
 
@@ -150,7 +159,8 @@ class EdgetierSDK
       raise ctx.make_error("spec_method_allow",
         "Method \"#{method_val}\" not allowed by SDK option allow.method value: \"#{allow_method}\"")
     end
-    params = EdgetierHelpers.to_map(EdgetierStruct.getprop(fetchargs, "params")) || {}
+    params = EdgetierUtilities.direct_params(ctx, path,
+      EdgetierHelpers.to_map(EdgetierStruct.getprop(fetchargs, "params")))
     query = EdgetierHelpers.to_map(EdgetierStruct.getprop(fetchargs, "query")) || {}
     headers = utility.prepare_headers.call(ctx)
 

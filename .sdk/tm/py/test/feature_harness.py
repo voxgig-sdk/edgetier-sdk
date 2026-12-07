@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import json
 from urllib.parse import quote
 
 from projectname_sdk.config import shared_config
@@ -132,14 +133,6 @@ class _Utility:
         # The real ones: every feature record leaves through clean.
         self.clean = clean_util
         self.clean_add = clean_add_util
-
-        def param(ctx, name):
-            params = ctx.spec.params if ctx.spec is not None else {}
-            query = ctx.spec.query if ctx.spec is not None else {}
-            val = (params or {}).get(name)
-            return val if val is not None else (query or {}).get(name)
-
-        self.param = param
 
 
 class _Client:
@@ -339,12 +332,15 @@ class Harness:
             response = ctx.out.get("request")
             fetch_err = None
             if response is None:
+                body = ctx.spec.body
                 fetchdef = {
                     "url": ctx.spec.url,
                     "method": ctx.spec.method,
                     "headers": ctx.spec.headers,
-                    "body": ctx.spec.body,
+                    # Serialised, as make_fetch_def serialises a structured body.
+                    "body": json.dumps(body) if isinstance(body, (dict, list)) else body,
                 }
+                ctx.out["fetchdef"] = fetchdef
                 response, fetch_err = self.utility.fetcher(
                     ctx, fetchdef["url"], fetchdef)
             ctx.response = response

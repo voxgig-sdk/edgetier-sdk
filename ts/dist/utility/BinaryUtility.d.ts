@@ -28,6 +28,6 @@ type BodyItem = {
     binary: boolean;
 };
 declare function itemText(value: any): string;
-declare function bodyItems(body: any, data: any, lifted: Record<string, any>): BodyItem[];
+declare function bodyItems(body: Record<string, any> | undefined, data: any, lifted: Record<string, any>): BodyItem[];
 export { BinarySource, bodyItems, itemText, binary, bytesRefused, isBlob, isBytes, isSource, liftSources, toBytes, };
 export type { BodyItem, SourceOptions, };

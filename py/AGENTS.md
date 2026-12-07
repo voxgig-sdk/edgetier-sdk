@@ -51,7 +51,7 @@ listed here: customise that and regenerate.
 
 | Feature | Template | Active hooks |
 | --- | --- | --- |
-| **debug** — Debug capture | `.sdk/tm/py/pkg/feature/debug_feature.py` | `PreDone`, `PreRequest`, `PreResponse`, `PreUnexpected` |
+| **debug** — Debug capture | `.sdk/tm/py/pkg/feature/debug_feature.py` | `PreDone`, `PrePoint`, `PreRequest`, `PreResponse`, `PreUnexpected` |
 | **idempotency** — Idempotency | `.sdk/tm/py/pkg/feature/idempotency_feature.py` | `PreRequest` |
 | **metrics** — Metrics | `.sdk/tm/py/pkg/feature/metrics_feature.py` | `PreDone`, `PrePoint`, `PreUnexpected` |
 | **paging** — Paging | `.sdk/tm/py/pkg/feature/paging_feature.py` | `PreRequest`, `PreResult` |

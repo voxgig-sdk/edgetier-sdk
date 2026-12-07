@@ -16,6 +16,7 @@ import (
 	"time"
 
 	sdk "github.com/voxgig-sdk/edgetier-sdk/go"
+	"github.com/voxgig-sdk/edgetier-sdk/go/core"
 )
 
 // Features with a corpus section are read from the corpus itself (see
@@ -35,8 +36,8 @@ type fcOp struct {
 // fcFetcher builds a scripted transport from a case's `res` list. Responses
 // are consumed in order and the last one repeats, so a case that does not
 // care how many attempts happen need only declare one. Each URL it is sent is
-// kept in sent, with the time it was sent; a `cut` response is one whose body
-// stops before its end.
+// kept in sent, with the time it was sent and its headers and body; a `cut`
+// response is one whose body stops before its end.
 func fcFetcher(res []any, sent *fcSent) sdk.FetcherFunc {
 	n := -1
 	return func(ctx *sdk.Context, fullurl string, fetchdef map[string]any) (any, error) {
@@ -45,6 +46,8 @@ func fcFetcher(res []any, sent *fcSent) sdk.FetcherFunc {
 		at := n
 		sent.at = append(sent.at, time.Now().UnixMilli())
 		sent.url = append(sent.url, fullurl)
+		reqheaders, _ := fetchdef["headers"].(map[string]any)
+		sent.got = append(sent.got, fcGot{headers: reqheaders, body: fetchdef["body"]})
 		sent.mu.Unlock()
 		var spec map[string]any
 		if len(res) > 0 {
@@ -130,7 +133,16 @@ type fcSent struct {
 	mu  sync.Mutex
 	at  []int64
 	url []string
+	got []fcGot
 }
+
+type fcGot struct {
+	headers map[string]any
+	body    any
+}
+
+// A `direct` step's stand-in for an operation.
+var fcDirect = fcOp{key: "direct", method: "direct"}
 
 // fcBusiest is the most requests seen in any window of ms.
 func (sent *fcSent) fcBusiest(ms int64) int {
@@ -153,12 +165,15 @@ func fcClient(kase map[string]any) *sdk.EdgetierSDK {
 	return fcClientSent(kase, &fcSent{})
 }
 
+// A case's `options` are client options beside its features: a credential,
+// a seam, even `test` itself.
 func fcClientSent(kase map[string]any, sent *fcSent) *sdk.EdgetierSDK {
 	res, _ := kase["res"].([]any)
-	opts := map[string]any{
-		"test":    map[string]any{"active": true},
-		"utility": map[string]any{"fetcher": fcFetcher(res, sent)},
+	opts := map[string]any{"test": map[string]any{"active": true}}
+	for k, v := range core.ToMapAny(kase["options"]) {
+		opts[k] = v
 	}
+	opts["utility"] = map[string]any{"fetcher": fcFetcher(res, sent)}
 	if f, ok := kase["feature"]; ok {
 		opts["feature"] = f
 	}
@@ -475,11 +490,12 @@ func fcSinks(node any, sunk *fcSunk) any {
 func fcRefusal(t *testing.T, kase map[string]any, label string) {
 	t.Helper()
 	want, _ := kase["refused"].(string)
-	opts := map[string]any{
-		"test":    map[string]any{"active": true},
-		"utility": map[string]any{"fetcher": fcFetcher(nil, &fcSent{})},
-		"feature": fcSinks(kase["feature"], &fcSunk{}),
+	opts := map[string]any{"test": map[string]any{"active": true}}
+	for k, v := range core.ToMapAny(kase["options"]) {
+		opts[k] = v
 	}
+	opts["utility"] = map[string]any{"fetcher": fcFetcher(nil, &fcSent{})}
+	opts["feature"] = fcSinks(kase["feature"], &fcSunk{})
 	_, err := sdk.NewEdgetierSDK(opts)
 	if err == nil {
 		t.Errorf("%s: the client was built, want it refused naming %s", label, want)
@@ -528,9 +544,6 @@ func fcStreamArgs(client *sdk.EdgetierSDK, op fcOp, args map[string]any, ctrl ma
 	return 0, fmt.Errorf("no entity accessor for %s", op.accessor)
 }
 
-// fcCheckSent checks each request a case expects, in order: its path, and its
-// whole query. A path is compared without its leading slash, which an SDK
-// with no base omits.
 // fcShaped fails a field present in the wrong shape rather than skipping it,
 // as the other runners do by comparing it.
 func fcShaped[T any](t *testing.T, kase map[string]any, field string, label string) (T, bool) {
@@ -547,7 +560,11 @@ func fcShaped[T any](t *testing.T, kase map[string]any, field string, label stri
 	return val, ok
 }
 
-func fcCheckSent(t *testing.T, sent []string, expect []any, label string) {
+// fcCheckSent checks each request a case expects, in order: its path, its
+// whole query, the headers it names, matched in any case and nil where one
+// must be absent, and its body as the text sent. A path is compared without
+// its leading slash, which an SDK with no base omits.
+func fcCheckSent(t *testing.T, sent []string, got []fcGot, expect []any, label string) {
 	t.Helper()
 	if len(sent) != len(expect) {
 		t.Errorf("%s: %d request(s) sent, want %d: %s", label, len(sent), len(expect),
@@ -572,6 +589,24 @@ func fcCheckSent(t *testing.T, sent []string, expect []any, label string) {
 			}
 			if fmt.Sprintf("%v", got) != fmt.Sprintf("%v", wq) {
 				t.Errorf("%s: request %d query: got %v, want %v", label, i, got, wq)
+			}
+		}
+		if wh, ok := want["headers"].(map[string]any); ok {
+			for name, wv := range wh {
+				var gv any
+				for k, v := range got[i].headers {
+					if strings.EqualFold(k, name) {
+						gv = v
+					}
+				}
+				if fmt.Sprintf("%v", gv) != fmt.Sprintf("%v", wv) {
+					t.Errorf("%s: request %d header %s: got %v, want %v", label, i, name, gv, wv)
+				}
+			}
+		}
+		if wb, ok := want["body"]; ok && wb != nil {
+			if fmt.Sprintf("%v", got[i].body) != fmt.Sprintf("%v", wb) {
+				t.Errorf("%s: request %d body: got %v, want %v", label, i, got[i].body, wb)
 			}
 		}
 	}
@@ -628,6 +663,21 @@ func fcStepCall(client *sdk.EdgetierSDK, op fcOp, step map[string]any, ctrl map[
 				delete(options, "headers")
 			}
 		}()
+	}
+	// A `direct` step is a raw request, which fails unless it answers 2xx.
+	if direct, ok := step["direct"].(map[string]any); ok {
+		fetchargs := map[string]any{"ctrl": ctrl}
+		for k, v := range direct {
+			fetchargs[k] = v
+		}
+		res, err := client.Direct(fetchargs)
+		if err == nil && true != res["ok"] {
+			err, _ = res["err"].(error)
+			if err == nil {
+				err = fmt.Errorf("direct: %v", res["status"])
+			}
+		}
+		return err
 	}
 	args, _ := step["args"].(map[string]any)
 	if args == nil {
@@ -819,8 +869,7 @@ func fcRecord(client *sdk.EdgetierSDK, name string) any {
 }
 
 // fcMissingFeature names the first feature a case composes that this SDK
-// does not generate, probed as a section's own feature is. Such a case is
-// skipped rather than failed.
+// does not generate. Such a case is skipped rather than failed.
 func fcMissingFeature(kase map[string]any, have map[string]bool) string {
 	var names []string
 	switch f := kase["feature"].(type) {
@@ -842,10 +891,7 @@ func fcMissingFeature(kase map[string]any, have map[string]bool) string {
 	for _, name := range names {
 		known, seen := have[name]
 		if !seen {
-			probe := fcClient(map[string]any{
-				"feature": []any{map[string]any{"name": name, "active": true}},
-			})
-			known = fcRecord(probe, name) != nil
+			known = fhHasFeature(name)
 			have[name] = known
 		}
 		if !known {
@@ -855,11 +901,53 @@ func fcMissingFeature(kase map[string]any, have map[string]bool) string {
 	return ""
 }
 
+// fcAbsent names, sorted, the features the cases compose that this SDK does
+// not generate, when every case composes one; else nil.
+func fcAbsent(cases []any, have map[string]bool) []string {
+	seen := map[string]bool{}
+	for _, raw := range cases {
+		kase, _ := raw.(map[string]any)
+		if kase == nil {
+			return nil
+		}
+		missing := fcMissingFeature(kase, have)
+		if missing == "" {
+			return nil
+		}
+		seen[missing] = true
+	}
+	if len(seen) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(seen))
+	for n := range seen {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // fcLacking names the first token a case uses that this SDK cannot drive.
 func fcLacking(encoded string, have map[string]bool) string {
-	for _, tok := range []string{"#ITEM", "#OTHER", "#ACTION", "#ACTNAME", "#ALT", "#ACCEPT"} {
+	for _, tok := range []string{"#ITEM", "#OTHER", "#ACTION", "#ACTNAME", "#ALT", "#ACCEPT", "#HMAC"} {
 		if !have[tok] && regexp.MustCompile(tok+`\b`).MatchString(encoded) {
 			return tok
+		}
+	}
+	return ""
+}
+
+// #HMAC: the name of a declared scheme that signs; where the case carries
+// `format`, one that signs with exactly that compiled format.
+func fcSigningScheme(client *sdk.EdgetierSDK, format any) string {
+	schemes, _ := client.GetRootCtx().Config["schemes"].([]any)
+	want, _ := json.Marshal(format)
+	for _, s := range schemes {
+		sm := core.ToMapAny(s)
+		have, _ := json.Marshal(sm["hmac"])
+		if "hmac" == sm["kind"] && (nil == format || string(want) == string(have)) {
+			name, _ := sm["name"].(string)
+			return name
 		}
 	}
 	return ""
@@ -919,13 +1007,8 @@ func TestFeatureCorpus(t *testing.T) {
 			}
 
 			// Only run what this SDK actually has, the same rule the rest of
-			// the feature tests use. Probed by ACTIVATING it: the feature
-			// defaults to inactive, so an idle client never constructs it and
-			// its absence from Features says nothing about the SDK.
-			probe := fcClient(map[string]any{
-				"feature": []any{map[string]any{"name": name, "active": true}},
-			})
-			if fcRecord(probe, name) == nil {
+			// the feature tests use.
+			if !fhHasFeature(name) {
 				t.Logf("feature.%s: inert (this SDK does not generate the feature)", name)
 				t.Skipf("this SDK was generated without the %s feature", name)
 			}
@@ -953,9 +1036,11 @@ func TestFeatureCorpus(t *testing.T) {
 					continue
 				}
 
+				signing := fcSigningScheme(fcClient(map[string]any{}), kase["format"])
 				lacking := fcLacking(string(encoded), map[string]bool{
 					"#ITEM": hasItem, "#OTHER": hasOther,
 					"#ACTION": hasAction, "#ACTNAME": hasAction, "#ALT": hasAlt, "#ACCEPT": hasAlt,
+					"#HMAC": "" != signing,
 				})
 				if lacking != "" {
 					t.Logf("skip %q: needs %s, which this SDK cannot drive", kase["name"], lacking)
@@ -989,6 +1074,9 @@ func TestFeatureCorpus(t *testing.T) {
 				if hasAlt {
 					tokens["#ALT"] = altOp.key
 					tokens["#ACCEPT"] = altAccept
+				}
+				if "" != signing {
+					tokens["#HMAC"] = signing
 				}
 				resolved, _ := fcResolve(kase, tokens).(map[string]any)
 
@@ -1033,6 +1121,9 @@ func TestFeatureCorpus(t *testing.T) {
 					}
 					opkey, _ := step["op"].(string)
 					op, ok := byKey[opkey]
+					if _, direct := step["direct"]; direct {
+						op, ok, opkey = fcDirect, true, fcDirect.key
+					}
 					if !ok {
 						t.Errorf("%s: no operation %s", label, opkey)
 						continue
@@ -1085,7 +1176,7 @@ func TestFeatureCorpus(t *testing.T) {
 				}
 
 				if expect, ok := fcShaped[[]any](t, resolved, "sent", label); ok {
-					fcCheckSent(t, sent.url, expect, label)
+					fcCheckSent(t, sent.url, sent.got, expect, label)
 				}
 				if expect, ok := fcShaped[[]any](t, resolved, "sink", label); ok {
 					fcSubset(t, sunk.got, expect, label+": sink")
@@ -1095,6 +1186,13 @@ func TestFeatureCorpus(t *testing.T) {
 			}
 
 			if ran == 0 {
+				// A section whose every case composes a feature this SDK does
+				// not generate is inert, as one naming such a feature is.
+				if absent := fcAbsent(cases, have); absent != nil {
+					t.Logf("feature.%s: inert (every case needs a feature this SDK does not generate: %s)",
+						name, strings.Join(absent, ", "))
+					t.Skipf("every %s case needs a feature this SDK was generated without", name)
+				}
 				t.Fatalf("every feature.%s case was skipped", name)
 			}
 			// Say how many ran. A partial run is legitimate (an SDK with one

@@ -58,7 +58,7 @@ class EdgetierCodecTest < Minitest::Test
     sock.write(out)
   end
 
-  PROBE = EdgetierSDK.new({ "base" => "http://127.0.0.1:1" })
+  PROBE = EdgetierSDK.new({ "base" => "http://127.0.0.1:1", "auth" => nil })
   CONFIG = EdgetierConfig.shared_config
 
   # The client's entity accessors, by entity name.
@@ -243,7 +243,7 @@ class EdgetierCodecTest < Minitest::Test
       @@arrivals.clear
       @@answer = {}
       begin
-        run.call(self, EdgetierSDK.new({ "base" => self.class.listener }))
+        run.call(self, EdgetierSDK.new({ "base" => self.class.listener, "auth" => nil }))
       rescue StandardError, Minitest::Assertion
         @@failed += 1
         raise

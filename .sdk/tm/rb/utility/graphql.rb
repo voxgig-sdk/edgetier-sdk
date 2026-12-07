@@ -25,6 +25,8 @@ module EdgetierUtilities
   # a caller handles auth or rate limiting identically on both transports.
   # Servers put the machine-readable code in `extensions.code`;
   # Linear-style APIs use `extensions.type`.
+  # @param gqlerr [Hash]
+  # @return [String]
   GraphqlErrorCode = ->(gqlerr) {
     ext = EdgetierStruct.getprop(gqlerr, 'extensions') || {}
 
@@ -54,6 +56,8 @@ module EdgetierUtilities
   # the like-named argument (`from`), and the input-object variable (empty
   # `from`) takes the request data as a whole — which is what makes a
   # generated create/update call look exactly like its REST equivalent.
+  # @param ctx [EdgetierContext]
+  # @return [Hash, nil]
   GraphqlBody = ->(ctx) {
     gql = EdgetierStruct.getprop(ctx.point, 'graphql')
     next nil unless gql.is_a?(Hash)
@@ -109,6 +113,8 @@ module EdgetierUtilities
   # REST surface has no partial-success concept, and silently returning
   # half an object would be worse than failing. The raw envelope stays
   # available on the result for callers that need it.
+  # @param ctx [EdgetierContext]
+  # @return [Boolean]
   GraphqlErrors = ->(ctx) {
     result = ctx.result
     point = ctx.point

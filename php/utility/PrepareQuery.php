@@ -7,6 +7,10 @@ require_once __DIR__ . '/Param.php';
 
 class EdgetierPrepareQuery
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return array<string, mixed>
+     */
     public static function call(EdgetierContext $ctx): array
     {
         $point = $ctx->point;
@@ -80,9 +84,16 @@ class EdgetierPrepareQuery
                 }
             }
         }
-        // A create or update passes its query arguments in its data.
+        // A create or update passes its query arguments in its data, and the
+        // client's params option gives one the call does not.
         foreach (EdgetierParam::callArgs($ctx, 'query') as [$name, $orig, $val]) {
-            if (null !== $val && !in_array($name, $params, true)) {
+            if (in_array($name, $params, true)) {
+                continue;
+            }
+            if (null === $val && null === ($out[$orig] ?? null)) {
+                $val = EdgetierParam::paramDefault($ctx, $name, $orig);
+            }
+            if (null !== $val) {
                 $out[$orig] = $val;
             }
         }

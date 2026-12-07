@@ -14,6 +14,11 @@ module EdgetierUtilities
   HTTP_POOL_LOCK = Mutex.new
   HTTP_POOL_IDLE_MAX = 4
 
+  # @param key [Array]
+  # @param uri [URI::Generic]
+  # @param proxy [String, nil]
+  # @param trust [Array, nil]
+  # @return [Net::HTTP]
   def self.http_checkout(key, uri, proxy, trust = nil)
     http = HTTP_POOL_LOCK.synchronize { HTTP_POOL[key].pop }
     return http if http && http.started?
@@ -31,6 +36,8 @@ module EdgetierUtilities
 
   # The tls option: a SHA-256 pin, bare or colon-paired, and a PEM trusted as
   # the authority. Empty is unset; nil for neither.
+  # @param ctx [EdgetierContext]
+  # @return [Array(Array, nil), Array(nil, String)]
   def self.tls_trust(ctx)
     options = ctx.client.options_map
     fingerprint = EdgetierStruct.getpath(options, "tls.fingerprint")
@@ -50,6 +57,10 @@ module EdgetierUtilities
   # and its dates and name are still checked; a ca is the only authority.
   CHAIN_UNTRUSTED = [2, 18, 19, 20, 21, 27].freeze
 
+  # @param http [Net::HTTP]
+  # @param host [String]
+  # @param trust [Array, nil]
+  # @return [void]
   def self.apply_trust(http, host, trust)
     pin, ca = trust
     http.verify_mode = OpenSSL::SSL::VERIFY_PEER
@@ -70,6 +81,9 @@ module EdgetierUtilities
     end
   end
 
+  # @param key [Array]
+  # @param http [Net::HTTP]
+  # @return [void]
   def self.http_checkin(key, http)
     kept = HTTP_POOL_LOCK.synchronize do
       HTTP_POOL[key].size < HTTP_POOL_IDLE_MAX && HTTP_POOL[key].push(http)
@@ -79,6 +93,8 @@ module EdgetierUtilities
     nil
   end
 
+  # @param http [Net::HTTP]
+  # @return [void]
   def self.http_discard(http)
     http.finish if http.started?
   rescue IOError
@@ -88,6 +104,9 @@ module EdgetierUtilities
   # A compressed body, decoded here rather than by Net::HTTP: its inflater
   # stops at the end of the first gzip member and silently drops the rest of a
   # body sent as several, and it cannot read a raw deflate stream either.
+  # @param body [String, nil]
+  # @param encoding [String, nil]
+  # @return [String, nil]
   def self.decode_body(body, encoding)
     return body if body.nil? || body.empty?
     case encoding
@@ -126,6 +145,10 @@ module EdgetierUtilities
 
   # A GET-only live run refuses any other method before it is sent. The error
   # names the path alone: the query can carry a credential.
+  # @param ctx [EdgetierContext]
+  # @param fullurl [String]
+  # @param method [String]
+  # @return [EdgetierError, nil]
   def self.getonly_refusal(ctx, fullurl, method)
     method = method.to_s.upcase
     method = "GET" if method.empty?
@@ -141,6 +164,8 @@ module EdgetierUtilities
   REDIRECT_MAX = 5
   CREDENTIAL_HEADERS = %w[authorization cookie proxy-authorization].freeze
 
+  # @param url [String]
+  # @return [Array]
   def self.redirect_origin(url)
     uri = URI.parse(url)
     [uri.scheme, uri.host, uri.port]
@@ -148,6 +173,10 @@ module EdgetierUtilities
 
   # What another origin is not sent: the names every client drops, and
   # whatever the SDK holds as a secret, by its name or by its value.
+  # @param ctx [EdgetierContext]
+  # @param name [String]
+  # @param value [Object]
+  # @return [Boolean]
   def self.credential?(ctx, name, value)
     return true if CREDENTIAL_HEADERS.include?(name.to_s.downcase)
     secret = ctx.utility.respond_to?(:clean_secret) ? ctx.utility.clean_secret : nil
@@ -158,16 +187,29 @@ module EdgetierUtilities
   # fetch definition says "manual", each hop passing the GET-only guard first;
   # past REDIRECT_MAX hops, or where a body would go to another origin, the
   # 3xx is the answer. Another origin is not sent the request's credentials.
+  # @param ctx [EdgetierContext]
+  # @param fullurl [String]
+  # @param fetchdef [Hash]
+  # @return [Array(Hash, nil), Array(nil, Object)]
   def self.follow_redirects(ctx, fullurl, fetchdef)
     trust, untrusted = tls_trust(ctx)
     return nil, untrusted if untrusted
     method = fetchdef["method"].to_s.upcase
     follow = ["", "GET", "HEAD"].include?(method) && fetchdef["redirect"] != "manual"
+    client = ctx.respond_to?(:client) ? ctx.client : nil
+    signer = client.nil? ? nil : client.instance_variable_get(:@_signer)
     url = fullurl
     hops = 0
+    resign = false
     loop do
       refused = getonly_refusal(ctx, url, fetchdef["method"])
       return nil, refused if refused
+      # A signature covers one request, so a same-origin hop is signed afresh;
+      # a cross-origin hop has already lost it with the credentials.
+      if resign
+        fetchdef, refused = signer.call(ctx, url, fetchdef)
+        return nil, refused if refused
+      end
       res, err = DefaultHttpFetch.call(url, fetchdef, trust)
       location = res.is_a?(Hash) && res["headers"].is_a?(Hash) ? res["headers"]["location"] : nil
       return res, err unless follow && location.is_a?(String) && hops < REDIRECT_MAX &&
@@ -178,16 +220,22 @@ module EdgetierUtilities
         nil
       end
       return res, err if nxt.nil?
-      if redirect_origin(nxt) != redirect_origin(url)
+      crosses = redirect_origin(nxt) != redirect_origin(url)
+      if crosses
         return res, err unless fetchdef["body"].nil?
         headers = (fetchdef["headers"] || {}).reject { |k, v| credential?(ctx, k, v) }
         fetchdef = fetchdef.merge("headers" => headers)
       end
+      resign = !crosses && !signer.nil?
       url = nxt
       hops += 1
     end
   end
 
+  # @param fullurl [String]
+  # @param fetchdef [Hash]
+  # @param trust [Array, nil]
+  # @return [Array(Hash, nil), Array(nil, Object)]
   DefaultHttpFetch = ->(fullurl, fetchdef, trust = nil) {
     method_str = fetchdef["method"] || "GET"
     body_str = fetchdef["body"]
@@ -285,6 +333,10 @@ module EdgetierUtilities
     end
   }
 
+  # @param ctx [EdgetierContext]
+  # @param fullurl [String]
+  # @param fetchdef [Hash]
+  # @return [Array(Hash, nil), Array(nil, Object)]
   Fetcher = ->(ctx, fullurl, fetchdef) {
     if ctx.client.mode != "live"
       return nil, ctx.make_error("fetch_mode_block",

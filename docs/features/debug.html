@@ -55,13 +55,15 @@
     &quot;apikey&quot;,
     &quot;x-api-key&quot;,
     &quot;idempotency-key&quot;
-  ]
+  ],
+  &quot;trace&quot;: false
 }
 </code></pre>
 <h2 id="pipeline-stages">Pipeline stages</h2>
 <p>The points in the request lifecycle where this feature runs. The SDK calls each stage in order as it prepares a request, sends it, and handles the response.</p>
 <ul>
 <li><code>PreDone</code></li>
+<li><code>PrePoint</code></li>
 <li><code>PreRequest</code></li>
 <li><code>PreResponse</code></li>
 <li><code>PreUnexpected</code></li>

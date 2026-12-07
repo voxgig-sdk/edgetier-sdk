@@ -1,4 +1,5 @@
-declare function opAction(ctx: any): string | undefined;
-declare function opKeys(ctx: any): string[];
-declare function opFileKey(ctx: any): string;
+import { Context } from '../types';
+declare function opAction(ctx: Context): string | undefined;
+declare function opKeys(ctx: Context): string[];
+declare function opFileKey(ctx: Context): string;
 export { opAction, opFileKey, opKeys, };

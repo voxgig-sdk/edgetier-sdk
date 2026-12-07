@@ -1,5 +1,7 @@
 # Edgetier SDK utility: make_response
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [Array(EdgetierResponse, nil), Array(nil, EdgetierError)]
   MakeResponse = ->(ctx) {
     return ctx.out["response"], nil if ctx.out["response"]
     utility = ctx.utility

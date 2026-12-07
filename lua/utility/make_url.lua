@@ -2,6 +2,9 @@
 
 local vs = require("utility.struct.struct")
 
+---@param ctx EdgetierContext
+---@return string
+---@return EdgetierError?
 local function make_url_util(ctx)
   local spec = ctx.spec
   local result = ctx.result

@@ -5,6 +5,10 @@ declare(strict_types=1);
 
 class EdgetierMakeResponse
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return array{0: ?EdgetierResponse, 1: ?EdgetierError}
+     */
     public static function call(EdgetierContext $ctx): array
     {
         if (isset($ctx->out['response'])) {

@@ -238,6 +238,7 @@ Creates a new SDK client.
 | `prefix` | `string` | URL path prefix prepended to all requests. |
 | `suffix` | `string` | URL path suffix appended to all requests. |
 | `headers` | `table` | Headers sent with every request. |
+| `params` | `table` | Defaults for the path and query parameters an operation declares, keyed by the model's name or the API's: used where the call and the entity give none, and for the placeholders of a direct request's path. A parameter no operation declares is never sent. |
 | `feature` | `table` | Feature activation flags. |
 | `extend` | `table` | Additional feature instances to load. |
 | `system` | `table` | System overrides, such as a custom fetch function. |
@@ -1013,6 +1014,7 @@ Debug capture.
 | `active` | `false` |
 | `max` | `100` |
 | `redact` | `['authorization', 'cookie', 'set-cookie', 'api-key', 'apikey', 'x-api-key', 'idempotency-key']` |
+| `trace` | `false` |
 
 | Option | Type |
 |---|---|

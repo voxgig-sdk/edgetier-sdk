@@ -7,6 +7,10 @@ require_once __DIR__ . '/../core/Helpers.php';
 
 class EdgetierTransformResponse
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return mixed
+     */
     public static function call(EdgetierContext $ctx): mixed
     {
         $spec = $ctx->spec;

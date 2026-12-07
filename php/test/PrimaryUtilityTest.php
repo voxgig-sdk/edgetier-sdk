@@ -420,6 +420,7 @@ class PrimaryUtilityTest extends TestCase
     {
         $calls = [];
         $live_client = new EdgetierSDK([
+            'auth' => null,
             // Concrete base: a live construction must satisfy any server
             // variables a templated base URL declares; a literal base
             // sidesteps the requirement.
@@ -451,6 +452,7 @@ class PrimaryUtilityTest extends TestCase
     public function test_fetcher_blocked_test_mode(): void
     {
         $blocked_client = new EdgetierSDK([
+            'auth' => null,
             'base' => 'http://localhost:8080',
             'system' => [
                 'fetch' => function (string $url, array $fetchdef) {
@@ -794,7 +796,7 @@ class PrimaryUtilityTest extends TestCase
             $ctx = EdgetierOmni::ctx_from_map(
                 is_array($ctxmap) ? $ctxmap : [], $client, $utility);
 
-            $result = ($utility->param)($ctx, $name);
+            $result = ($utility->param)($ctx, is_string($name) ? ['name' => $name] : $name);
 
             if (is_array($ctxmap)) {
                 EdgetierOmni::sync_ctx($ctxmap, $ctx);

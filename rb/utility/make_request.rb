@@ -2,6 +2,8 @@
 require_relative '../core/response'
 require_relative '../core/result'
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [Array(EdgetierResponse, nil), Array(nil, EdgetierError)]
   MakeRequest = ->(ctx) {
     return ctx.out["request"], nil if ctx.out["request"]
 
@@ -22,6 +24,9 @@ module EdgetierUtilities
     end
 
     ctx.ctrl.explain["fetchdef"] = fetchdef if ctx.ctrl.explain
+
+    # What the transport is handed, for the hooks after this step.
+    ctx.out["fetchdef"] = fetchdef
 
     spec.step = "prerequest"
     url = fetchdef["url"] || ""

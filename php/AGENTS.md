@@ -51,7 +51,7 @@ listed here: customise that and regenerate.
 
 | Feature | Template | Active hooks |
 | --- | --- | --- |
-| **debug** — Debug capture | `.sdk/tm/php/feature/DebugFeature.php` | `PreDone`, `PreRequest`, `PreResponse`, `PreUnexpected` |
+| **debug** — Debug capture | `.sdk/tm/php/feature/DebugFeature.php` | `PreDone`, `PrePoint`, `PreRequest`, `PreResponse`, `PreUnexpected` |
 | **idempotency** — Idempotency | `.sdk/tm/php/feature/IdempotencyFeature.php` | `PreRequest` |
 | **metrics** — Metrics | `.sdk/tm/php/feature/MetricsFeature.php` | `PreDone`, `PrePoint`, `PreUnexpected` |
 | **paging** — Paging | `.sdk/tm/php/feature/PagingFeature.php` | `PreRequest`, `PreResult` |

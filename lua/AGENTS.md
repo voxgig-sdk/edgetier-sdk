@@ -51,7 +51,7 @@ listed here: customise that and regenerate.
 
 | Feature | Template | Active hooks |
 | --- | --- | --- |
-| **debug** — Debug capture | `.sdk/tm/lua/feature/debug_feature.lua` | `PreDone`, `PreRequest`, `PreResponse`, `PreUnexpected` |
+| **debug** — Debug capture | `.sdk/tm/lua/feature/debug_feature.lua` | `PreDone`, `PrePoint`, `PreRequest`, `PreResponse`, `PreUnexpected` |
 | **idempotency** — Idempotency | `.sdk/tm/lua/feature/idempotency_feature.lua` | `PreRequest` |
 | **metrics** — Metrics | `.sdk/tm/lua/feature/metrics_feature.lua` | `PreDone`, `PrePoint`, `PreUnexpected` |
 | **paging** — Paging | `.sdk/tm/lua/feature/paging_feature.lua` | `PreRequest`, `PreResult` |

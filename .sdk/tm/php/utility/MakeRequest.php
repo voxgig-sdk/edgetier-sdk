@@ -8,6 +8,10 @@ require_once __DIR__ . '/../core/Result.php';
 
 class EdgetierMakeRequest
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return array{0: mixed, 1: ?EdgetierError}
+     */
     public static function call(EdgetierContext $ctx): array
     {
         if (isset($ctx->out['request'])) {
@@ -35,6 +39,9 @@ class EdgetierMakeRequest
         if ($ctx->ctrl->explain) {
             $ctx->ctrl->explain['fetchdef'] = $fetchdef;
         }
+
+        // What the transport is handed, for the hooks after this step.
+        $ctx->out['fetchdef'] = $fetchdef;
 
         $spec->step = 'prerequest';
         $url = $fetchdef['url'] ?? '';

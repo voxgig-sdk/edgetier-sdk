@@ -32,9 +32,18 @@ class Edgetier::RecordingUrlEntityTest < Minitest::Test
 
   def test_create_route
     client = EdgetierSDK.test(nil, nil)
-    [[client.RecordingUrl({ "interaction_id" => "route101" }), {}], [client.RecordingUrl(nil), { "interaction_id" => "route101" }]].each do |ent, data|
+    dflt = EdgetierSDK.test(nil, { "params" => { "interaction_id" => "route101" } })
+    [[client.RecordingUrl({ "interaction_id" => "route101" }), {}], [client.RecordingUrl(nil), { "interaction_id" => "route101" }],
+     [dflt.RecordingUrl(nil), {}]].each do |ent, data|
       assert_same ent, ent.create(data, nil)
     end
+  end
+
+  def test_direct_route
+    given = { "interaction_id" => "route101" }
+    fetchdef = EdgetierSDK.test(nil, { "params" => given })
+      .prepare({ "path" => "/interactions/{interaction_id}/recordings/urls", "method" => "GET" })
+    given.each_value { |val| assert_includes fetchdef["url"], val.to_s }
   end
 
   def test_basic_flow

@@ -1,13 +1,17 @@
 # Edgetier SDK utility: make_error
 
 from __future__ import annotations
+from typing import TYPE_CHECKING, Any
 from edgetier_sdk.core.operation import EdgetierOperation
 from edgetier_sdk.core.result import EdgetierResult
 from edgetier_sdk.core.control import EdgetierControl
 from edgetier_sdk.core.error import EdgetierError
 
+if TYPE_CHECKING:
+    from edgetier_sdk.core.context import EdgetierContext
 
-def make_error_util(ctx, err):
+
+def make_error_util(ctx: EdgetierContext | None, err: Any) -> Any:
     if ctx is None:
         from edgetier_sdk.core.context import EdgetierContext
         ctx = EdgetierContext({}, None)

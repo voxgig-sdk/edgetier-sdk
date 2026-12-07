@@ -199,6 +199,29 @@ function utilWith(fetcher) {
         await __1.stdutil.makeRequest(ctx);
         (0, node_assert_1.ok)(null != ctx.ctrl.explain.fetchdef);
     });
+    (0, node_test_1.test)('the cleaned explain record keeps the body size, never a sensitive field', async () => {
+        const FIELD = 'CANARY-PW-j4k8m2n6p0';
+        let sent = null;
+        const ctx = base({
+            ctrl: { explain: {} },
+            utility: utilWith(async (_ctx, _url, fetchdef) => {
+                sent = fetchdef.body;
+                return resp(200, {});
+            }),
+            spec: { step: 's', method: 'POST', headers: {}, base: 'http://h', prefix: '', suffix: '',
+                parts: ['a'], body: { password: FIELD, title: 't' } },
+        });
+        await __1.stdutil.makeRequest(ctx);
+        ctx.ctrl.explain.spec = ctx.spec;
+        ctx.result.ok = true;
+        __1.stdutil.done(ctx);
+        const fetchdef = ctx.ctrl.explain.fetchdef;
+        (0, node_assert_1.ok)('string' === typeof sent && sent.includes(FIELD), 'the transport was not handed the field');
+        (0, node_assert_1.ok)(!JSON.stringify(ctx.ctrl.explain).includes(FIELD), 'the explain record carries the field');
+        (0, node_assert_1.strictEqual)(fetchdef.bodySize, sent.length);
+        (0, node_assert_1.ok)(!('body' in fetchdef), 'the explain record keeps the body');
+        (0, node_assert_1.strictEqual)(fetchdef.method, 'POST');
+    });
     (0, node_test_1.test)('a fetchdef error surfaces as a response error', async () => {
         const u = Object.assign(Object.create(__1.stdutil), {
             makeFetchDef: () => err('fetchdef_boom', 'boom'),
@@ -279,8 +302,10 @@ function utilWith(fetcher) {
     });
 });
 (0, node_test_1.describe)('pipeline:feature order', () => {
+    // The config declares each feature named here: makeOptions refuses any other.
     function resolve(feature) {
-        const ctx = { utility: __1.stdutil, options: { feature }, config: { options: {} } };
+        const config = { options: {}, feature: { cache: {}, metrics: {}, retry: {}, test: {} } };
+        const ctx = { utility: __1.stdutil, options: { feature }, config };
         return __1.stdutil.makeOptions(ctx);
     }
     (0, node_test_1.test)('map form is ordered test-first (test is the base transport)', () => {

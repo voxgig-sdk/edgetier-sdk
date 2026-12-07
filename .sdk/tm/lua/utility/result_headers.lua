@@ -1,5 +1,7 @@
 -- Edgetier SDK utility: result_headers
 
+---@param ctx EdgetierContext
+---@return EdgetierResult?
 local function result_headers_util(ctx)
   local response = ctx.response
   local result = ctx.result

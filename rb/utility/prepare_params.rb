@@ -1,6 +1,8 @@
 # Edgetier SDK utility: prepare_params
 require_relative 'struct/voxgig_struct'
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [Hash]
   PrepareParams = ->(ctx) {
     utility = ctx.utility
     point = ctx.point
@@ -14,11 +16,9 @@ module EdgetierUtilities
     end
     out = {}
     params.each do |pd|
+      next unless pd.is_a?(Hash) && pd["name"].is_a?(String) && !pd["name"].empty?
       val = utility.param.call(ctx, pd)
-      if val && pd.is_a?(Hash)
-        name = EdgetierStruct.getprop(pd, "name")
-        out[name] = val if name.is_a?(String) && !name.empty?
-      end
+      out[pd["name"]] = val if val
     end
     out
   }

@@ -35,6 +35,11 @@ class EdgetierFetcher
     // A GET-only live run refuses any other method before it is sent, on
     // either transport below. The path alone: the query can carry a
     // credential, and nothing has cleaned this line.
+    /**
+     * @param string $fullurl
+     * @param string $method
+     * @return ?EdgetierError
+     */
     public static function getOnlyRefusal(string $fullurl, string $method): ?EdgetierError
     {
         if (getenv(self::GETONLY_ENV) !== 'TRUE' || $method === 'GET') {
@@ -67,6 +72,12 @@ class EdgetierFetcher
     // GET-only guard first; past REDIRECT_MAX hops, or where a body would go
     // to another origin, the 3xx is the answer. Another origin is not sent
     // the request's credentials.
+    /**
+     * @param string $fullurl
+     * @param array<string, mixed> $fetchdef
+     * @param ?EdgetierContext $ctx
+     * @return array{0: ?array<string, mixed>, 1: ?EdgetierError}
+     */
     public static function defaultHttpFetch(
         string $fullurl, array $fetchdef, ?EdgetierContext $ctx = null
     ): array {
@@ -76,11 +87,21 @@ class EdgetierFetcher
         }
         $method_str = strtoupper($fetchdef['method'] ?? 'GET');
         $follow = in_array($method_str, ['GET', 'HEAD'], true) && ($fetchdef['redirect'] ?? null) !== 'manual';
+        $signer = $ctx?->client?->_signer ?? null;
+        $resign = false;
         $url = $fullurl;
         for ($hops = 0; ; $hops++) {
             $refused = self::getOnlyRefusal($url, $method_str);
             if (null !== $refused) {
                 return [null, $refused];
+            }
+            // A signature covers one request, so a same-origin hop is signed
+            // afresh; a cross-origin hop has already lost it with the credentials.
+            if ($resign) {
+                [$fetchdef, $refused] = $signer($ctx, $url, $fetchdef);
+                if (null !== $refused) {
+                    return [null, $refused];
+                }
             }
             [$res, $err] = self::sendOnce($url, $method_str, $fetchdef, $trust);
             $location = is_array($res) ? ($res['headers']['location'] ?? null) : null;
@@ -90,18 +111,25 @@ class EdgetierFetcher
             if (null === $next) {
                 return [$res, $err];
             }
-            if (self::origin($next) !== self::origin($url)) {
+            $crosses = self::origin($next) !== self::origin($url);
+            if ($crosses) {
                 if (null !== ($fetchdef['body'] ?? null)) {
                     return [$res, $err];
                 }
                 $fetchdef['headers'] = array_filter($fetchdef['headers'] ?? [],
                     fn($v, $k) => !self::isCredential($ctx, (string)$k, $v), ARRAY_FILTER_USE_BOTH);
             }
+            $resign = !$crosses && is_callable($signer);
             $url = $next;
         }
     }
 
     // The Location resolved against the URL that answered with it (RFC 3986 5.2).
+    /**
+     * @param string $base
+     * @param string $loc
+     * @return ?string
+     */
     public static function resolveLocation(string $base, string $loc): ?string
     {
         $loc = preg_replace('/#.*$/s', '', preg_replace('/\s+/', '', $loc));
@@ -150,6 +178,10 @@ class EdgetierFetcher
 
     // The tls option: a SHA-256 pin, bare or colon-paired, and a PEM trusted
     // as the authority. Empty is unset; null for neither.
+    /**
+     * @param ?EdgetierContext $ctx
+     * @return array{0: ?array{pin: ?string, ca: mixed}, 1: ?string}
+     */
     public static function tlsTrust(?EdgetierContext $ctx): array
     {
         $options = null === $ctx ? [] : $ctx->client->options_map();
@@ -351,6 +383,11 @@ class EdgetierFetcher
     // A gzip or deflate body decoded, as cURL does with CURLOPT_ENCODING; a
     // deflate body is zlib-wrapped, or raw as some servers
     // send it. Any other encoding is left as it came.
+    /**
+     * @param string $body
+     * @param string $encoding
+     * @return array{0: ?string, 1: ?string}
+     */
     public static function decodeBody(string $body, string $encoding): array
     {
         $encoding = strtolower(trim($encoding));
@@ -474,6 +511,12 @@ class EdgetierFetcher
         ];
     }
 
+    /**
+     * @param EdgetierContext $ctx
+     * @param string $fullurl
+     * @param array<string, mixed> $fetchdef
+     * @return array{0: mixed, 1: ?EdgetierError}
+     */
     public static function call(EdgetierContext $ctx, string $fullurl, array $fetchdef): array
     {
         if ($ctx->client->mode !== 'live') {
@@ -505,6 +548,10 @@ class EdgetierFetcher
     // getpath answers a missing path with the struct port's UNDEF sentinel:
     // one stdClass for the whole process, which setprop writes into when it
     // is handed as a parent. It must never be read, or kept, as a fetcher.
+    /**
+     * @param mixed $options
+     * @return ?callable
+     */
     public static function systemFetch(mixed $options): mixed
     {
         $fetch = \Voxgig\Struct\Struct::getpath($options, 'system.fetch');
@@ -512,6 +559,10 @@ class EdgetierFetcher
     }
 
     // An empty map or list for `system.fetch` names no fetcher either.
+    /**
+     * @param EdgetierContext $ctx
+     * @return bool
+     */
     public static function usesDefault(EdgetierContext $ctx): bool
     {
         $sys_fetch = self::systemFetch($ctx->client->options_map());
@@ -523,6 +574,10 @@ class EdgetierFetcher
     // The headers the default transport sends: the request's own, with its
     // agent when they name none. A request's headers travel by value, so the
     // transport cannot record the agent where the response is read.
+    /**
+     * @param array<string, mixed> $headers
+     * @return array<string, mixed>
+     */
     public static function sentHeaders(array $headers): array
     {
         foreach ($headers as $k => $v) {

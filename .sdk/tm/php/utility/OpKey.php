@@ -7,6 +7,10 @@ class EdgetierOpKey
 {
     // The custom action a call names: `$action` in its own request argument,
     // never in a response.
+    /**
+     * @param EdgetierContext $ctx
+     * @return ?string
+     */
     public static function action(EdgetierContext $ctx): ?string
     {
         $req = 'data' === $ctx->op->input ? $ctx->reqdata : $ctx->reqmatch;
@@ -16,6 +20,10 @@ class EdgetierOpKey
 
     // The keys an operation is looked up and filed by, most specific first:
     // `<entity>.<op>:<action>`, `<entity>.<op>`, `<op>`, `*`.
+    /**
+     * @param EdgetierContext $ctx
+     * @return list<string>
+     */
     public static function keys(EdgetierContext $ctx): array
     {
         $name = '' !== $ctx->op->name ? $ctx->op->name : '_';
@@ -32,6 +40,10 @@ class EdgetierOpKey
     // The key a call is filed under where a consumer reads it: the first key,
     // with the action cleaned as the `action` field of a record, so a
     // sensitive key name masks it as well as a registered value.
+    /**
+     * @param EdgetierContext $ctx
+     * @return string
+     */
     public static function fileKey(EdgetierContext $ctx): string
     {
         $keys = self::keys($ctx);

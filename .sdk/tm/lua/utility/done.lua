@@ -1,5 +1,8 @@
 -- Edgetier SDK utility: done
 
+---@param ctx EdgetierContext
+---@return any
+---@return EdgetierError?
 local function done_util(ctx)
   ctx.utility.clean_explain(ctx)
 

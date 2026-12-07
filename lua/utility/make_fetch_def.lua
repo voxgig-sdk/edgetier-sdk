@@ -2,6 +2,9 @@
 
 local media = require("utility.media")
 
+---@param ctx EdgetierContext
+---@return table?
+---@return EdgetierError?
 local function make_fetch_def_util(ctx)
   local spec = ctx.spec
   if spec == nil then

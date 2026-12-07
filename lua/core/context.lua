@@ -10,6 +10,7 @@ local Response = require("core.response")
 local EdgetierError = require("core.error")
 local helpers = require("core.helpers")
 
+---@class EdgetierContext
 local Context = {}
 Context.__index = Context
 

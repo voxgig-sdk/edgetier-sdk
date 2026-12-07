@@ -9,6 +9,10 @@ require_once __DIR__ . '/Binary.php';
 class EdgetierPrepareBody
 {
     // A refusal is answered as the body; make_spec raises it.
+    /**
+     * @param EdgetierContext $ctx
+     * @return mixed
+     */
     public static function call(EdgetierContext $ctx): mixed
     {
         if ($ctx->op->input === 'data') {

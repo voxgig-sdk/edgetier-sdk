@@ -28,6 +28,7 @@ type Operation = core.Operation
 type Control = core.Control
 type EdgetierError = core.EdgetierError
 type BinarySource = core.BinarySource
+type ParamDef = core.ParamDef
 
 // BaseFeature from feature package.
 type BaseFeature = feature.BaseFeature

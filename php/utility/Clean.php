@@ -23,6 +23,11 @@ class EdgetierClean
     // Clean a value on its way out. A string is redacted; a Throwable is
     // redacted IN PLACE (it is about to be thrown, and its identity matters
     // to the caller); anything else comes back as a masked plain-data copy.
+    /**
+     * @param ?EdgetierContext $ctx
+     * @param mixed $val
+     * @return mixed a cleaned plain-data copy
+     */
     public static function call(?EdgetierContext $ctx, mixed $val): mixed
     {
         $cfg = self::config_of($ctx);
@@ -48,6 +53,11 @@ class EdgetierClean
 
     // Register a secret value (clean_add). Idempotent; shorter than `min` is
     // not a secret the SDK can mask without blanking ordinary text.
+    /**
+     * @param ?EdgetierContext $ctx
+     * @param mixed $value
+     * @return void
+     */
     public static function add(?EdgetierContext $ctx, mixed $value): void
     {
         $cfg = self::config_of($ctx);
@@ -71,6 +81,11 @@ class EdgetierClean
     // Every scalar under a sensitive name, at any depth and of any shape: a
     // credential mistyped as a map or a number is still a credential, and
     // the validation error that rejects it quotes it.
+    /**
+     * @param ?EdgetierContext $ctx
+     * @param mixed $val
+     * @return void
+     */
     public static function add_sensitive(?EdgetierContext $ctx, mixed $val): void
     {
         $seen = [];
@@ -108,6 +123,11 @@ class EdgetierClean
     // its settings count, so `secrets` does not make every setting a secret.
     // Entity blocks (per-entity settings, seeded records) hold no credential,
     // and nor do rbac's rules, keyed by entity and operation names.
+    /**
+     * @param ?EdgetierContext $ctx
+     * @param array<string, mixed> $opts
+     * @return void
+     */
     public static function add_options(?EdgetierContext $ctx, array $opts): void
     {
         $feature = $opts['feature'] ?? null;
@@ -135,7 +155,22 @@ class EdgetierClean
         return $block;
     }
 
+    // Whether `call` cleans for this context: off, it returns what it is given.
+    /**
+     * @param ?EdgetierContext $ctx
+     * @return bool
+     */
+    public static function active(?EdgetierContext $ctx): bool
+    {
+        return false !== self::config_of($ctx)->active;
+    }
+
     // Is this key name sensitive under the context's clean configuration?
+    /**
+     * @param ?EdgetierContext $ctx
+     * @param mixed $key
+     * @return bool
+     */
     public static function key(?EdgetierContext $ctx, mixed $key): bool
     {
         return self::sensitive_key(self::config_of($ctx), $key);
@@ -145,6 +180,10 @@ class EdgetierClean
     // OBJECT, deliberately: every context copies the options array, and the
     // registry must be one shared, mutable thing for a feature to add to
     // after construction.
+    /**
+     * @param array<string, mixed>|\stdClass|null $cleanopts
+     * @return \stdClass
+     */
     public static function config(mixed $cleanopts): \stdClass
     {
         $opts = is_object($cleanopts) ? get_object_vars($cleanopts)
@@ -161,6 +200,10 @@ class EdgetierClean
 
     // The comma-separated literal values a caller registers; a list is taken
     // as-is for a caller that has one.
+    /**
+     * @param mixed $values
+     * @return list<string>
+     */
     public static function splitvalues(mixed $values): array
     {
         if (is_array($values)) {
@@ -545,6 +588,12 @@ class EdgetierClean
     // Whether a named value is a secret (clean_secret): by its name, or by a
     // registered value it holds. Answered with clean off too: a redirect
     // asks, not a diagnostic.
+    /**
+     * @param ?EdgetierContext $ctx
+     * @param mixed $key
+     * @param mixed $value
+     * @return bool
+     */
     public static function secret(?EdgetierContext $ctx, mixed $key, mixed $value): bool
     {
         $cfg = self::config_of($ctx);

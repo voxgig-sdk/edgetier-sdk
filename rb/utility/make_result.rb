@@ -1,5 +1,7 @@
 # Edgetier SDK utility: make_result
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [Array(EdgetierResult, nil), Array(nil, EdgetierError)]
   MakeResult = ->(ctx) {
     return ctx.out["result"], nil if ctx.out["result"]
     utility = ctx.utility

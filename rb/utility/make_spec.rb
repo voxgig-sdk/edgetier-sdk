@@ -5,6 +5,8 @@ require_relative 'prepare_method'
 require_relative 'media'
 require_relative '../core/spec'
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @return [Array(EdgetierSpec, nil), Array(nil, EdgetierError)]
   MakeSpec = ->(ctx) {
     if ctx.out["spec"]
       # A PreSpec hook (validate) rejects the operation by placing its error

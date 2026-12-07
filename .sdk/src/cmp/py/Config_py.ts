@@ -207,10 +207,23 @@ ${serverBlock}${authBlock}            "headers": ${formatPyDict(headers, 3)},
         },
         "entity": ${templateSafe('py', formatPyDict(
 configDef.entity, 2))},
-    }
+${constructEntries(configDef)}    }
 `)
   })
 })
+
+
+
+// The servers a caller names, the options a client is refused without, and
+// the security schemes it can choose between.
+function constructEntries(configDef: any): string {
+  return (null == configDef.servers ? '' :
+    `        "servers": ${templateSafe('py', formatPyDict(configDef.servers, 2))},\n`) +
+    (null == configDef.credential ? '' :
+      `        "credential": ${formatPyDict(configDef.credential, 2)},\n`) +
+    (null == configDef.schemes ? '' :
+      `        "schemes": ${templateSafe('py', formatPyDict(configDef.schemes, 2))},\n`)
+}
 
 
 export {

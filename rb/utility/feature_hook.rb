@@ -1,5 +1,8 @@
 # Edgetier SDK utility: feature_hook
 module EdgetierUtilities
+  # @param ctx [EdgetierContext]
+  # @param name [String]
+  # @return [void]
   FeatureHook = ->(ctx, name) {
     return unless ctx.client
     features = ctx.client.features

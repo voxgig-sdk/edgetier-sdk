@@ -8,6 +8,10 @@ require_once __DIR__ . '/Param.php';
 
 class EdgetierTransformRequest
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return mixed
+     */
     public static function call(EdgetierContext $ctx): mixed
     {
         $spec = $ctx->spec;
@@ -63,6 +67,11 @@ class EdgetierTransformRequest
 
     // The request data read the way the transform reads it, holding each field
     // of a flat transform under its canonical name only.
+    /**
+     * @param array<string, mixed>|null $point
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
     public static function canonical_request(mixed $point, array $data): array
     {
         $transform = EdgetierHelpers::to_map(\Voxgig\Struct\Struct::getprop($point, 'transform'));

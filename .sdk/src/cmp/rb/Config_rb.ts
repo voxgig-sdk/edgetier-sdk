@@ -206,7 +206,7 @@ ${serverBlock}${authBlock}        "headers" => ${formatRubyHash(headers, 4)},
       },
       "entity" => ${templateSafe('rb', formatRubyHash(
 configDef.entity, 3))},
-    }
+${constructEntries(configDef)}    }
   end
 `)
     }
@@ -221,6 +221,19 @@ end
 `)
   })
 })
+
+
+
+// The servers a caller names, the options a client is refused without, and
+// the security schemes it can choose between.
+function constructEntries(configDef: any): string {
+  return (null == configDef.servers ? '' :
+    `      "servers" => ${templateSafe('rb', formatRubyHash(configDef.servers, 3))},\n`) +
+    (null == configDef.credential ? '' :
+      `      "credential" => ${formatRubyHash(configDef.credential, 3)},\n`) +
+    (null == configDef.schemes ? '' :
+      `      "schemes" => ${templateSafe('rb', formatRubyHash(configDef.schemes, 3))},\n`)
+}
 
 
 export {

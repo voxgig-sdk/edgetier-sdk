@@ -45,6 +45,84 @@ class EdgetierMakeOptions
         return $out;
     }
 
+    // The caller's scheme, else the named server's, else the default server's
+    // where the caller gave no base, else the primary.
+    private static function auth_scheme(EdgetierContext $ctx, EdgetierContext $cleanctx,
+        array $config, array $given, bool $authsuppressed, string $sdkname): ?array
+    {
+        $maps = function (mixed $list): array {
+            $list = self::to_array_deep($list);
+            return array_values(array_filter(is_array($list) ? $list : [], 'is_array'));
+        };
+        $schemes = $maps($config['schemes'] ?? null);
+        if ($authsuppressed || empty($schemes)) {
+            return null;
+        }
+
+        $servers = $maps($config['servers'] ?? null);
+        $server = null;
+        if (is_string($given['server'] ?? null)) {
+            foreach ($servers as $s) {
+                if ($given['server'] === ($s['name'] ?? null)) {
+                    $server = $s;
+                    break;
+                }
+            }
+        } elseif (!is_string($given['base'] ?? null) || '' === $given['base']) {
+            $server = $servers[0] ?? null;
+        }
+        $asked = \Voxgig\Struct\Struct::getpath($given, 'auth.scheme');
+        $name = is_string($asked) && '' !== $asked ? $asked : ($server['scheme'] ?? null);
+        if (!is_string($name) || '' === $name) {
+            return $schemes[0];
+        }
+
+        // A declared name, else a kind exactly one scheme has.
+        $found = null;
+        $kinded = [];
+        $names = [];
+        foreach ($schemes as $s) {
+            if (null === $found && $name === ($s['name'] ?? null)) {
+                $found = $s;
+            }
+            if ($name === ($s['kind'] ?? null)) {
+                $kinded[] = $s;
+            }
+            if ('' !== (string)($s['name'] ?? '')) {
+                $names[] = (string)$s['name'];
+            }
+        }
+        if (null === $found && 1 === count($kinded)) {
+            $found = $kinded[0];
+        }
+        if (null === $found && 1 < count($kinded)) {
+            throw EdgetierClean::call($cleanctx, $ctx->make_error('scheme_ambiguous',
+                $sdkname . ': the API declares ' . count($kinded) . " '" . $name .
+                "' schemes: name one of " . implode(', ', array_map(
+                    fn ($s) => (string)($s['name'] ?? ''), $kinded))));
+        }
+        if (null === $found) {
+            throw EdgetierClean::call($cleanctx, $ctx->make_error('scheme_unknown',
+                $sdkname . ": no auth scheme is named '" . $name . "': the API declares " .
+                (empty($names) ? 'none' : implode(', ', $names))));
+        }
+
+        // prepareAuth places a credential where the primary scheme does, and nowhere else.
+        $where = function (mixed $auth): string {
+            $in = is_array($auth) ? ($auth['in'] ?? null) : null;
+            return is_string($in) && '' !== $in ? $in : 'header';
+        };
+        $cfgauth = self::to_array_deep(\Voxgig\Struct\Struct::getpath($config, 'options.auth'));
+        if ('hmac' !== ($found['kind'] ?? null) && $where($found['auth'] ?? null) !== $where($cfgauth)) {
+            throw EdgetierClean::call($cleanctx, $ctx->make_error('scheme_placement',
+                $sdkname . ": the auth scheme '" . $name . "' sends its credential in the " .
+                $where($found['auth'] ?? null) . ', and this client places one in the ' .
+                $where($cfgauth)));
+        }
+
+        return $found;
+    }
+
     // The spec less the optional entries the options leave out, one per set:
     // validating their alternatives is the bulk of a client's construction.
     private static array $given_optspec = [];
@@ -110,6 +188,10 @@ class EdgetierMakeOptions
             && (1 === $least || 1.0 === $least);
     }
 
+    /**
+     * @param EdgetierContext $ctx
+     * @return array<string, mixed>
+     */
     public static function call(EdgetierContext $ctx): array
     {
         $options = $ctx->options ?? [];
@@ -201,6 +283,12 @@ class EdgetierMakeOptions
         // construction. Strip it here so it never enters the cloned option
         // map: Struct::clone flattens arbitrary objects, and options_map()
         // re-clones $this->options on every request.
+        $extended = [];
+        foreach (is_array($options['extend'] ?? null) ? $options['extend'] : [] as $ef) {
+            if (is_object($ef) && method_exists($ef, 'get_name')) {
+                $extended[] = $ef->get_name();
+            }
+        }
         if (isset($options['extend'])) {
             unset($options['extend']);
         }
@@ -278,6 +366,18 @@ class EdgetierMakeOptions
             $opts['feature'] = $fdefaults;
         }
 
+        $sdkname = \Voxgig\Struct\Struct::getpath($config, 'main.name');
+        if (!is_string($sdkname) || $sdkname === '') {
+            $sdkname = 'SDK';
+        }
+
+        // The chosen scheme's auth options sit beneath the caller's, as the primary's do.
+        $scheme = self::auth_scheme($ctx, $cleanctx, is_array($config) ? $config : [],
+            $rawopts, $authsuppressed, $sdkname);
+        if (is_array($scheme['auth'] ?? null)) {
+            $cfgopts['auth'] = $scheme['auth'];
+        }
+
         // Empty [] would be treated as a list and clobber the map under merge;
         // substitute an empty stdClass to preserve map semantics.
         $cfgopts = EdgetierHelpers::empty_maps($cfgopts, $optspec);
@@ -325,16 +425,42 @@ class EdgetierMakeOptions
         // that resolves to '' is a construction ERROR in live mode — the URL
         // cannot work — but in test mode substitutes the deterministic value
         // "test-<name>" so offline tests need no configuration.
+        $testmode =
+            \Voxgig\Struct\Struct::getpath($opts, 'test.active') === true
+            || \Voxgig\Struct\Struct::getpath($opts, 'feature.test.active') === true;
+
+        // A server named by the caller gives the base URL, unless the caller
+        // gave one, and its own variables' defaults.
+        $server = $opts['server'] ?? null;
+        $given = $rawopts['server'] ?? null;
+        if (is_string($given)) {
+            $named = null;
+            $names = [];
+            $servers = \Voxgig\Struct\Struct::getprop($config, 'servers');
+            foreach (is_array($servers) ? $servers : [] as $s) {
+                $s = is_object($s) ? get_object_vars($s) : $s;
+                if (is_array($s) && is_string($s['name'] ?? null)) {
+                    $names[] = $s['name'];
+                    if (null === $named && $given === $s['name']) {
+                        $named = $s;
+                    }
+                }
+            }
+            if (null === $named) {
+                throw EdgetierClean::call($cleanctx, $ctx->make_error('server_unknown',
+                    $sdkname . ": no server is named '" . $given . "': the API declares " .
+                    (empty($names) ? 'none' : implode(', ', $names))));
+            }
+            $givenbase = $rawopts['base'] ?? null;
+            if (!is_string($givenbase) || $givenbase === '') {
+                $opts['base'] = $named['url'] ?? null;
+            }
+            $server = $named['variables'] ?? null;
+        }
+        $server = is_object($server) ? get_object_vars($server) : (is_array($server) ? $server : []);
+
         $base = $opts['base'] ?? null;
         if (is_string($base) && strpos($base, '{') !== false) {
-            $testmode =
-                \Voxgig\Struct\Struct::getpath($opts, 'test.active') === true
-                || \Voxgig\Struct\Struct::getpath($opts, 'feature.test.active') === true;
-            $server = is_array($opts['server'] ?? null) ? $opts['server'] : [];
-            $sdkname = \Voxgig\Struct\Struct::getpath($config, 'main.name');
-            if (!is_string($sdkname) || $sdkname === '') {
-                $sdkname = 'SDK';
-            }
             $opts['base'] = preg_replace_callback(
                 '/\{([A-Za-z0-9_]+)\}/',
                 function ($m) use ($server, $testmode, $sdkname, $base, $cleanctx) {
@@ -357,6 +483,58 @@ class EdgetierMakeOptions
                 },
                 $base
             );
+        }
+
+        // An active feature is one this SDK generates, or one an extend
+        // instance carries (station's adopt path): the constructor can add no
+        // other.
+        $generated = array_map('strval', array_keys(is_array($config['feature'] ?? null)
+            ? $config['feature'] : []));
+        sort($generated, SORT_STRING);
+        $fmap = is_array($opts['feature'] ?? null) ? $opts['feature'] : [];
+        $fnames = array_map('strval', array_keys($fmap));
+        sort($fnames, SORT_STRING);
+        foreach ($fnames as $fname) {
+            if (true === \Voxgig\Struct\Struct::getprop($fmap[$fname] ?? null, 'active')
+                && !in_array($fname, $generated, true) && !in_array($fname, $extended, true)) {
+                throw EdgetierClean::call($cleanctx, $ctx->make_error('feature_unknown',
+                    $sdkname . ": no feature is named '" . $fname . "': the SDK generates " .
+                    (empty($generated) ? 'none' : implode(', ', $generated))));
+            }
+        }
+
+        // Refused without the credential the scheme needs, unless auth is off,
+        // the client is in test mode, or the secrets feature supplies it later.
+        $missing = [];
+        $credential = is_array($scheme['credential'] ?? null) ? $scheme['credential']
+            : \Voxgig\Struct\Struct::getprop($config, 'credential');
+        foreach (is_array($credential) ? $credential : [] as $name) {
+            $val = $opts[$name] ?? null;
+            if (!is_string($val) || $val === '') {
+                $missing[] = $name;
+            }
+        }
+        if (!empty($missing) && !$authsuppressed && !$testmode
+            && \Voxgig\Struct\Struct::getpath($opts, 'feature.secrets.active') !== true) {
+            throw EdgetierClean::call($cleanctx, $ctx->make_error('auth_required',
+                $sdkname . ': the API requires a credential: set the ' . implode(' and ', $missing) .
+                ' option' . (1 < count($missing) ? 's' : '') . ', or, for a client that calls ' .
+                "only endpoints needing no credential, pass 'auth' => null"));
+        }
+
+        if (null !== $scheme) {
+            if (is_array($opts['auth'] ?? null)) {
+                $opts['auth']['scheme'] = $scheme['name'] ?? null;
+            }
+            if ('hmac' === ($scheme['kind'] ?? null) && !$testmode
+                && \Voxgig\Struct\Struct::getpath($opts, 'feature.hmac.active') !== true) {
+                $which = in_array('hmac', $generated, true)
+                    ? 'is not active: set feature.hmac.active, or' : 'is not in this SDK:';
+                throw EdgetierClean::call($cleanctx, $ctx->make_error('hmac_inactive',
+                    $sdkname . ": the auth scheme '" . ($scheme['name'] ?? '') . "' signs every " .
+                    'request, and the hmac feature that signs ' . $which .
+                    ' choose another scheme with auth.scheme'));
+            }
         }
 
         if ($sys_fetch) {
@@ -404,7 +582,9 @@ class EdgetierMakeOptions
         unset($merged['clean']);
         EdgetierClean::add_options($cleanctx, $merged);
 
-        $opts['__derived__'] = ['featureorder' => $featureorder];
+        $opts['__derived__'] = [
+            'featureorder' => $featureorder, 'testmode' => $testmode, 'scheme' => $scheme,
+        ];
 
         // Beside the options, not in them: options_map hands them to callers.
         $ctx->cleancfg = $cleancfg;

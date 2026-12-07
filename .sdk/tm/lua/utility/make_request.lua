@@ -3,6 +3,9 @@
 local Response = require("core.response")
 local Result = require("core.result")
 
+---@param ctx EdgetierContext
+---@return EdgetierResponse?
+---@return EdgetierError?
 local function make_request_util(ctx)
   if ctx.out["request"] ~= nil then
     return ctx.out["request"], nil
@@ -31,6 +34,9 @@ local function make_request_util(ctx)
   if ctx.ctrl.explain ~= nil then
     ctx.ctrl.explain["fetchdef"] = fetchdef
   end
+
+  -- What the transport is handed, for the hooks after this step.
+  ctx.out["fetchdef"] = fetchdef
 
   spec.step = "prerequest"
 

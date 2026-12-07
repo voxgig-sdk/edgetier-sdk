@@ -1,22 +1,28 @@
 # Edgetier SDK utility: prepare_auth
 
 from __future__ import annotations
+from typing import TYPE_CHECKING, Any
 from edgetier_sdk.utility.voxgig_struct import voxgig_struct as vs
 from edgetier_sdk.utility.param import call_args
+
+if TYPE_CHECKING:
+    from edgetier_sdk.core.context import EdgetierContext
+    from edgetier_sdk.core.spec import EdgetierSpec
+
 
 HEADER_AUTH = "authorization"
 OPTION_APIKEY = "apikey"
 NOT_FOUND = "__NOTFOUND__"
 
 
-def _auth_name(options):
+def _auth_name(options: dict[str, Any]) -> str:
     name = vs.getpath(options, "auth.name")
     if isinstance(name, str) and name != "":
         return name.lower()
     return HEADER_AUTH
 
 
-def _credential(client, options):
+def _credential(client: Any, options: dict[str, Any]) -> Any:
     """What the secrets feature resolved or bought, else what the caller set."""
     secrets = getattr(client, "_secrets", None)
     held = None if secrets is None else secrets.credential()
@@ -25,7 +31,7 @@ def _credential(client, options):
     return vs.getprop(options, OPTION_APIKEY, NOT_FOUND)
 
 
-def prepare_auth_util(ctx):
+def prepare_auth_util(ctx: EdgetierContext) -> tuple[EdgetierSpec | None, Any]:
     spec = ctx.spec
     if spec is None:
         return None, ctx.make_error("auth_no_spec",

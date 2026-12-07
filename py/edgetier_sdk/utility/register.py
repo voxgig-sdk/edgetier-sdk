@@ -1,5 +1,7 @@
 # Edgetier SDK utility registration
 
+from __future__ import annotations
+
 from edgetier_sdk.core.utility_type import EdgetierUtility
 
 from edgetier_sdk.utility.clean import clean_util, clean_add_util, clean_secret_util
@@ -35,7 +37,7 @@ from edgetier_sdk.utility.transform_response import transform_response_util
 from edgetier_sdk.utility.codec import CODEC
 
 
-def register_all(u):
+def register_all(u: EdgetierUtility) -> None:
     u.clean = clean_util
     u.clean_add = clean_add_util
     u.clean_secret = clean_secret_util

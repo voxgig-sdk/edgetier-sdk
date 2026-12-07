@@ -6,6 +6,8 @@ module EdgetierUtilities
 
   # application/x-www-form-urlencoded byte serialisation: alphanumerics and
   # `*-._` as they are, a space as `+`, every other byte as %HH.
+  # @param bytes [String]
+  # @return [String]
   def self.form_escape(bytes)
     out = +""
     bytes.each_byte do |byte|
@@ -21,6 +23,10 @@ module EdgetierUtilities
     out
   end
 
+  # @param ctx [EdgetierContext]
+  # @param name [String]
+  # @param value [Object]
+  # @return [Array(String, nil), Array(nil, EdgetierError)]
   def self.form_value(ctx, name, value)
     content = source?(value) ? value.data : value
     if stream?(content)
@@ -30,6 +36,10 @@ module EdgetierUtilities
     bytes?(content) ? content : to_bytes(item_text(content))
   end
 
+  # @param ctx [EdgetierContext]
+  # @param data [Hash, nil]
+  # @param lifted [Hash]
+  # @return [Array(Hash, nil), Array(nil, EdgetierError)]
   EncodeForm = ->(ctx, data, lifted) {
     body = EdgetierStruct.getprop(ctx.point, "body")
     pairs = []

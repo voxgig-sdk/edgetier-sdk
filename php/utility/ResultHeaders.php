@@ -5,6 +5,10 @@ declare(strict_types=1);
 
 class EdgetierResultHeaders
 {
+    /**
+     * @param EdgetierContext $ctx
+     * @return ?EdgetierResult
+     */
     public static function call(EdgetierContext $ctx): ?EdgetierResult
     {
         $response = $ctx->response;

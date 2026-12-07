@@ -6,6 +6,8 @@ module EdgetierUtilities
   OPTION_APIKEY = "apikey"
   NOT_FOUND = "__NOTFOUND__"
 
+  # @param ctx [EdgetierContext]
+  # @return [Array(EdgetierSpec, nil), Array(nil, EdgetierError)]
   PrepareAuth = ->(ctx) {
     spec = ctx.spec
     return nil, ctx.make_error("auth_no_spec", "Expected context spec property to be defined.") unless spec

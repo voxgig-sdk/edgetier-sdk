@@ -35,6 +35,8 @@ async function makeRequest(ctx) {
         if (ctx.ctrl.explain) {
             ctx.ctrl.explain.fetchdef = fetchdef;
         }
+        // What the transport is handed, for the hooks after this step.
+        ctx.out.fetchdef = fetchdef;
         spec.step = 'prerequest';
         const fetched = await fetcher(ctx, fetchdef.url, fetchdef);
         if (null == fetched) {

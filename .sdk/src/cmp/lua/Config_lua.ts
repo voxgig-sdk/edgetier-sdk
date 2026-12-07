@@ -171,7 +171,7 @@ ${serverBlock}${authBlock}      headers = ${formatLuaTable(headers, 3)},
     },
     entity = ${templateSafe('lua', formatLuaTable(
 configDef.entity, 2))},
-  }
+${constructEntries(configDef)}  }
 end
 `)
     }
@@ -252,6 +252,19 @@ end
 `)
   })
 })
+
+
+
+// The servers a caller names, the options a client is refused without, and
+// the schemes it may choose among.
+function constructEntries(configDef: any): string {
+  return (null == configDef.servers ? '' :
+    `    servers = ${templateSafe('lua', formatLuaTable(configDef.servers, 2))},\n`) +
+    (null == configDef.credential ? '' :
+      `    credential = ${formatLuaTable(configDef.credential, 2)},\n`) +
+    (null == configDef.schemes ? '' :
+      `    schemes = ${templateSafe('lua', formatLuaTable(configDef.schemes, 2))},\n`)
+}
 
 
 export {
