@@ -39,6 +39,7 @@ class EventEntity extends EdgetierEntityBase<Event> {
 
 
 
+
   async create(this: any, reqdata?: EventCreateData, ctrl?: Control): Promise<EventEntity> {
 
     const utility = this._utility

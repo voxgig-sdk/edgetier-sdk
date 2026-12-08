@@ -39,6 +39,7 @@ class InteractionEntity extends EdgetierEntityBase<Interaction> {
 
 
 
+
   async load(this: any, reqmatch?: InteractionLoadMatch, ctrl?: Control): Promise<InteractionEntity> {
 
     const utility = this._utility

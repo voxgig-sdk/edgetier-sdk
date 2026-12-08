@@ -39,6 +39,7 @@ class TokenEntity extends EdgetierEntityBase<Token> {
 
 
 
+
   async create(this: any, reqdata?: TokenCreateData, ctrl?: Control): Promise<TokenEntity> {
 
     const utility = this._utility

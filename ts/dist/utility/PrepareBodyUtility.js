@@ -16,7 +16,8 @@ function prepareBody(ctx) {
         }
         if ((0, MediaUtility_1.isRawRequest)(ctx.point)) {
             const raw = ctx.sources?.[MediaUtility_1.RAW_BODY];
-            return raw instanceof BinaryUtility_1.BinarySource ? raw.data : raw;
+            return raw instanceof BinaryUtility_1.BinarySource ? raw.data :
+                raw instanceof BinaryUtility_1.BinarySourceBase ? new BinaryUtility_1.BodyPlan([raw], raw.type) : raw;
         }
         try {
             body = transformRequest(ctx);

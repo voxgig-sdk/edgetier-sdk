@@ -134,6 +134,7 @@ declare class Config {
                 active: boolean;
             };
             optspec: {
+                binary: string;
                 entity: string;
                 net: string;
             };
@@ -1591,11 +1592,10 @@ declare class Config {
         name: string;
         url: string;
     }[];
-    credential: string[];
     schemes: {
         name: string;
         kind: string;
-        credential: string[];
+        credential: never[];
         auth: {
             prefix: string;
         };

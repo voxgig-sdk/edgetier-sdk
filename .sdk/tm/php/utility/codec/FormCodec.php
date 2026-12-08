@@ -36,8 +36,8 @@ class EdgetierFormCodec
 
     private static function value(EdgetierContext $ctx, string $name, mixed $value): string|EdgetierError
     {
-        $content = EdgetierBinaryUtility::isSource($value) ? $value->data : $value;
-        if (EdgetierBinaryUtility::isStream($content)) {
+        $content = $value instanceof EdgetierBinarySource ? $value->data : $value;
+        if (EdgetierBinaryUtility::isStream($content) || EdgetierBinaryUtility::isSource($content)) {
             return $ctx->make_error('binary_source_refused', "The form field \"{$name}\" holds a Blob or a " .
                 'stream, which a form body cannot carry: pass its bytes.');
         }

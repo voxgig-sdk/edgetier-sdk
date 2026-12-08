@@ -290,10 +290,14 @@ declare const OPTSPEC: {
         test: (string | {
             min: number;
             active?: undefined;
+            binary?: undefined;
             entity?: undefined;
             net?: undefined;
         } | {
             active: (string | {
+                min: number;
+            })[];
+            binary: (string | {
                 min: number;
             })[];
             entity: (string | {

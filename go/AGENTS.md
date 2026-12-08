@@ -56,7 +56,7 @@ listed here: customise that and regenerate.
 | **paging** — Paging | `.sdk/tm/go/feature/paging_feature.go` | `PreRequest`, `PreResult` |
 | **ratelimit** — Rate limiting | `.sdk/tm/go/feature/ratelimit_feature.go` | — |
 | **retry** — Retry | `.sdk/tm/go/feature/retry_feature.go` | — |
-| **secrets** — Secrets | `.sdk/tm/go/feature/secrets/` | `PreSpec` |
+| **secrets** — Secrets | `.sdk/tm/go/feature/secrets_feature.go` | `PreSpec` |
 | **test** — Test transport | `.sdk/tm/go/feature/test_feature.go` | `GetData`, `GetMatch`, `PostConstruct`, `PostConstructEntity`, `PrePoint`, `PreRequest`, `PreResponse`, `PreResult`, `PreSpec`, `SetData`, `SetMatch` |
 | **timeout** — Timeout | `.sdk/tm/go/feature/timeout_feature.go` | — |
 

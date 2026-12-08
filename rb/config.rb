@@ -195,6 +195,7 @@ module EdgetierConfig
             "active" => false,
           },
           "optspec" => {
+            "binary" => "`$MAP`",
             "entity" => "`$MAP`",
             "net" => "`$MAP`",
           },
@@ -2433,16 +2434,11 @@ module EdgetierConfig
           "url" => "https://mcp.edgetier.com/mcp",
         },
       ],
-      "credential" => [
-        "apikey",
-      ],
       "schemes" => [
         {
           "name" => "bearer",
           "kind" => "key",
-          "credential" => [
-            "apikey",
-          ],
+          "credential" => [],
           "auth" => {
             "prefix" => "Bearer",
           },

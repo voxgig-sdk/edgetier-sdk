@@ -57,7 +57,7 @@ listed here: customise that and regenerate.
 | **paging** — Paging | `.sdk/tm/py/pkg/feature/paging_feature.py` | `PreRequest`, `PreResult` |
 | **ratelimit** — Rate limiting | `.sdk/tm/py/pkg/feature/ratelimit_feature.py` | — |
 | **retry** — Retry | `.sdk/tm/py/pkg/feature/retry_feature.py` | — |
-| **secrets** — Secrets | `.sdk/tm/py/pkg/feature/secrets/` | `PreSpec` |
+| **secrets** — Secrets | `.sdk/tm/py/pkg/feature/secrets_feature.py` | `PreSpec` |
 | **test** — Test transport | `.sdk/tm/py/pkg/feature/test_feature.py` | `GetData`, `GetMatch`, `PostConstruct`, `PostConstructEntity`, `PrePoint`, `PreRequest`, `PreResponse`, `PreResult`, `PreSpec`, `SetData`, `SetMatch` |
 | **timeout** — Timeout | `.sdk/tm/py/pkg/feature/timeout_feature.py` | — |
 

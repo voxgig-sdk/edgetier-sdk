@@ -1099,7 +1099,7 @@ A credential's default is never printed.
 | `allow.method` | string | `'GET,PUT,POST,PATCH,DELETE,OPTIONS'` | The HTTP methods the client may send, comma-separated. |
 | `allow.op` | string | `'create,update,patch,load,list,remove,command,direct,graphql'` | The operations the client may call, comma-separated, each an operation key such as `load` or `<entity>.<op>`. |
 | `apikey` | string | none | The API key the client authenticates with. |
-| `auth` | map | `{basic: false, in: '', name: '', prefix: 'Bearer', scheme: ''}` | How the client sends its credential, set key by key in the `auth.*` rows. Null sends no credential, so a client that calls only endpoints needing none is created without one. |
+| `auth` | map | `{basic: false, in: '', name: '', prefix: 'Bearer', scheme: ''}` | How the client sends its credential, set key by key in the `auth.*` rows. Null sends no credential, even where one is set. |
 | `auth.basic` | boolean | `false` | Whether the API key is sent as an HTTP Basic credential. |
 | `auth.in` | string | `''` | Where the credential is sent: `header`, `query` or `cookie`. Empty is the header. |
 | `auth.name` | string | `''` | The header, query parameter or cookie that carries the credential. Empty is the name the API declares. |
@@ -1418,6 +1418,7 @@ Test transport.
 
 | Option | Type |
 |---|---|
+| `binary` | map |
 | `entity` | map |
 | `net` | map |
 

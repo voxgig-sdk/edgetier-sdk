@@ -18,6 +18,10 @@ type EventEntity struct {
 	match   map[string]any
 	entctx  *core.Context
 	deleted bool
+	// What the last transfer of each binary slot recorded, and the token of
+	// its last kept partial.
+	binaryInfo  map[string]map[string]any
+	binaryToken map[string]map[string]any
 }
 
 // `active` is the one entity option; any other member of the accessor's
@@ -93,6 +97,32 @@ func (e *EventEntity) MarkDeleted() {
 }
 
 
+func (e *EventEntity) BinaryInfo(slot string) map[string]any {
+	return e.binaryInfo[slot]
+}
+
+func (e *EventEntity) SetBinaryInfo(slot string, info map[string]any) {
+	if nil == e.binaryInfo {
+		e.binaryInfo = map[string]map[string]any{}
+	}
+	e.binaryInfo[slot] = info
+}
+
+func (e *EventEntity) BinaryToken(slot string) map[string]any {
+	return e.binaryToken[slot]
+}
+
+func (e *EventEntity) SetBinaryToken(slot string, token map[string]any) {
+	if nil == token {
+		delete(e.binaryToken, slot)
+		return
+	}
+	if nil == e.binaryToken {
+		e.binaryToken = map[string]map[string]any{}
+	}
+	e.binaryToken[slot] = token
+}
+
 // Deleted reports whether a remove has marked this instance deleted.
 func (e *EventEntity) Deleted() bool {
 	return e.deleted
@@ -108,8 +138,16 @@ func (e *EventEntity) Make() core.Entity {
 }
 
 
+
+// A record never holds a binary source: setting one panics with the SDK's
+// binary_source_refused, Go's form of the throw, and leaves the record as it was.
 func (e *EventEntity) Data(args ...any) any {
 	if len(args) > 0 && args[0] != nil {
+		if at, found := core.SourceAt(args[0]); found {
+			panic(e.entctx.MakeError("binary_source_refused", "A binary source was passed to "+
+				"Data() in \""+at+"\": a record never holds one. Send it with the operation that "+
+				"declares the field, or with entity.Binary(slot).Put()."))
+		}
 		e.data = vs.Clone(args[0])
 		e.utility.FeatureHook(e.entctx, "SetData")
 	}

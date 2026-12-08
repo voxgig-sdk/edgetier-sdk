@@ -44,15 +44,59 @@ class EdgetierPrepareBody
         return null;
     }
 
-    // A source is sent as its bytes. A stream can be read once, so it is
-    // read here, before the first attempt, and a retry sends the same bytes.
+    // A source is sent as its bytes. A bare stream can be read once, so it is
+    // read here, before the first attempt and within maxBuffer, and a retry
+    // sends the same bytes.
     private static function rawSource(EdgetierContext $ctx): mixed
     {
         $raw = ($ctx->sources ?? [])[EdgetierMedia::RAW_BODY] ?? null;
-        if (EdgetierBinaryUtility::isSource($raw)) {
+        if ($raw instanceof EdgetierBinarySource) {
             return $raw->data;
         }
-        return is_resource($raw) ? stream_get_contents($raw) : $raw;
+        if (EdgetierBinaryUtility::isSource($raw)) {
+            return new EdgetierBodyPlan([$raw], $raw->type);
+        }
+        if (is_resource($raw) || $raw instanceof \Traversable) {
+            return self::bareStream($ctx, $raw);
+        }
+        return $raw;
+    }
+
+    private const MAX_BUFFER = 16777216;
+
+    private static function bareStream(EdgetierContext $ctx, mixed $raw): mixed
+    {
+        $val = $ctx->options['maxBuffer'] ?? null;
+        $max = is_numeric($val) && 0 <= (float)$val ? (int)floor((float)$val) : self::MAX_BUFFER;
+        $out = '';
+        $over = false;
+        if (is_resource($raw)) {
+            while (!$over && !feof($raw)) {
+                $piece = fread($raw, 65536);
+                if (false === $piece || '' === $piece) {
+                    break;
+                }
+                $out .= $piece;
+                $over = $max < strlen($out);
+            }
+            if ($over) {
+                @fclose($raw);
+            }
+        } else {
+            foreach ($raw as $chunk) {
+                $out .= EdgetierBinaryUtility::toBytes($chunk);
+                if ($max < strlen($out)) {
+                    $over = true;
+                    break;
+                }
+            }
+        }
+        if ($over) {
+            return $ctx->make_error('binary_too_large', 'A stream given as the body is read into memory ' .
+                "before it is sent, and this one is longer than maxBuffer ({$max} bytes): send it as " .
+                '$client->binary()->stream(...), which the binary feature streams.');
+        }
+        return $out;
     }
 
     // The encoded body, with its content type replacing any the headers

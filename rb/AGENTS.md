@@ -57,7 +57,7 @@ listed here: customise that and regenerate.
 | **paging** — Paging | `.sdk/tm/rb/feature/paging_feature.rb` | `PreRequest`, `PreResult` |
 | **ratelimit** — Rate limiting | `.sdk/tm/rb/feature/ratelimit_feature.rb` | — |
 | **retry** — Retry | `.sdk/tm/rb/feature/retry_feature.rb` | — |
-| **secrets** — Secrets | `.sdk/tm/rb/feature/secrets/` | `PreSpec` |
+| **secrets** — Secrets | `.sdk/tm/rb/feature/secrets_feature.rb` | `PreSpec` |
 | **test** — Test transport | `.sdk/tm/rb/feature/test_feature.rb` | `GetData`, `GetMatch`, `PostConstruct`, `PostConstructEntity`, `PrePoint`, `PreRequest`, `PreResponse`, `PreResult`, `PreSpec`, `SetData`, `SetMatch` |
 | **timeout** — Timeout | `.sdk/tm/rb/feature/timeout_feature.rb` | — |
 

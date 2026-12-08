@@ -38,6 +38,7 @@ class TagGroupEntity extends EdgetierEntityBase<TagGroup> {
 
 
 
+
   async load(this: any, reqmatch?: TagGroupLoadMatch, ctrl?: Control): Promise<TagGroupEntity> {
 
     const utility = this._utility

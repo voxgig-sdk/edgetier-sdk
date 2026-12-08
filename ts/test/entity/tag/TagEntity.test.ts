@@ -2,6 +2,7 @@
 
 import Path from 'node:path'
 import * as Fs from 'node:fs'
+import { createHash } from 'node:crypto'
 
 import { test, describe, afterEach } from 'node:test'
 import assert from 'node:assert'
@@ -13,6 +14,7 @@ import { EdgetierSDK, BaseFeature, config, stdutil } from '../../..'
 
 import {
   envOverride,
+  fileContent,
   liveClientOptions,
   liveDelay,
   loadEnvLocal,
@@ -134,6 +136,8 @@ describe('TagEntity', async () => {
 
 
   })
+
+  // <[SLOT:file]>
 })
 
 

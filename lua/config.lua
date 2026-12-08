@@ -175,6 +175,7 @@ local function make_config()
           ["active"] = false,
         },
         ["optspec"] = {
+          ["binary"] = "`$MAP`",
           ["entity"] = "`$MAP`",
           ["net"] = "`$MAP`",
         },
@@ -2413,16 +2414,11 @@ local function make_config()
         ["url"] = "https://mcp.edgetier.com/mcp",
       },
     },
-    credential = {
-      "apikey",
-    },
     schemes = {
       {
         ["name"] = "bearer",
         ["kind"] = "key",
-        ["credential"] = {
-          "apikey",
-        },
+        ["credential"] = setmetatable({}, { __jsontype = "array" }),
         ["auth"] = {
           ["prefix"] = "Bearer",
         },

@@ -17,6 +17,7 @@ import { config } from './Config';
 import { EdgetierEntityBase } from './EdgetierEntityBase';
 import { Utility } from './utility/Utility';
 import { BinarySource, binary } from './utility/BinaryUtility';
+import type { BinarySources } from './utility/BinaryUtility';
 import { BaseFeature } from './feature/base/BaseFeature';
 import * as sekreto from './feature/secrets/sekreto';
 declare const stdutil: Utility;
@@ -42,9 +43,7 @@ declare class EdgetierSDK {
     _features: Feature[];
     _rootctx: Context;
     _secrets?: any;
-    binary: {
-        bytes(data: Uint8Array | ArrayBuffer | ArrayBufferView | Blob | string, opts?: import("./utility/BinaryUtility").SourceOptions): BinarySource;
-    };
+    binary: BinarySources;
     constructor(options?: any);
     options(): any;
     utility(): any;

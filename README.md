@@ -21,8 +21,7 @@ Full documentation for this SDK: [https://voxgig-sdk.github.io/edgetier-sdk/](ht
 ## About EdgeTier API
 
 **Credentials.** EdgeTier issues an API client ID and secret through its Customer Success team.
-`Token` create exchanges them for a bearer token, and is the one call that needs no token, so
-its client is built with `auth: null`. Pass
+`Token` create exchanges them for a bearer token, and is the one call that needs no token. Pass
 the token as the `apikey` option; the SDK sends it as `Authorization: Bearer ...`. EdgeTier's
 definition declares no security scheme, so this SDK declares the bearer header in its own model
 (`.sdk/model/project.aontu`). The base URL is `https://api.edgetier.com`.
@@ -31,7 +30,7 @@ definition declares no security scheme, so this SDK declares the bearer header i
 import { EdgetierSDK } from '@voxgig-sdk/edgetier-sdk'
 
 // Exchange the client ID and secret for a bearer token.
-const token = await new EdgetierSDK({ auth: null }).Token().create({
+const token = await new EdgetierSDK().Token().create({
   client_id: process.env.EDGETIER_CLIENT_ID ?? '',
   client_secret: process.env.EDGETIER_CLIENT_SECRET ?? '',
   grant_type: 'client_credentials',

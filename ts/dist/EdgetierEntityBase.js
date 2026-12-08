@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EdgetierEntityBase = void 0;
 const node_util_1 = require("node:util");
+const BinaryUtility_1 = require("./utility/BinaryUtility");
 class EdgetierEntityBase {
     name = '';
     name_ = '';
@@ -63,6 +64,13 @@ class EdgetierEntityBase {
         const struct = this._utility.struct;
         const featureHook = this._utility.featureHook;
         if (null != data) {
+            // A record never holds bytes or a source: they move with an operation.
+            const stray = (0, BinaryUtility_1.sourceIn)(data);
+            if (null != stray) {
+                throw this._entctx.error('binary_source_refused', 'A binary source was passed to ' +
+                    'data() in "' + stray + '": a record never holds one. Send it with the operation ' +
+                    'that declares the field, or with entity.binary(slot).put().');
+            }
             this._data = struct.clone(data);
             featureHook(this._entctx, 'SetData');
         }

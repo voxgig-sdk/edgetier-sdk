@@ -138,6 +138,7 @@ const utility_1 = require("../../utility");
         const agent_ref01_data_dt0 = (await agent_ref01_ent.load(agent_ref01_match_dt0)).data();
         (0, node_assert_1.default)(agent_ref01_data_dt0.agentId === agent_ref01_data.agentId);
     });
+    // <[SLOT:file]>
 });
 // main.kit.test.live.strict is true (the default is true): a live
 // request that fails, or a live test missing an input it needs,

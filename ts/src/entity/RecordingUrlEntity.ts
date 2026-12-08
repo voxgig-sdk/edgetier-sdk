@@ -39,6 +39,7 @@ class RecordingUrlEntity extends EdgetierEntityBase<RecordingUrl> {
 
 
 
+
   async create(this: any, reqdata?: RecordingUrlCreateData, ctrl?: Control): Promise<RecordingUrlEntity> {
 
     const utility = this._utility

@@ -6,18 +6,19 @@ declare(strict_types=1);
 require_once __DIR__ . '/struct/Struct.php';
 require_once __DIR__ . '/Media.php';
 
-// File content a caller hands the SDK, held as given. A PHP string is bytes
-// already, so text is sent as the bytes it holds: nothing here reads a path.
-class EdgetierBinarySource implements \JsonSerializable
+// What every source answers: its size when known, whether it can be read
+// again for another attempt, and a fresh reader of its content. A source
+// serialised anywhere is described, never copied, and never names a path.
+abstract class EdgetierBinarySourceBase implements \JsonSerializable
 {
-    public string $kind = 'bytes';
-    public string $data;
     public ?string $name = null;
     public ?string $type = null;
 
-    public function __construct(string $data, array $opts = [])
+    /**
+     * @param array<mixed> $opts
+     */
+    public function __construct(array $opts = [])
     {
-        $this->data = $data;
         if (is_string($opts['name'] ?? null)) {
             $this->name = $opts['name'];
         }
@@ -26,24 +27,138 @@ class EdgetierBinarySource implements \JsonSerializable
         }
     }
 
-    public function size(): int
+    abstract public function kind(): string;
+
+    /**
+     * @return int|null
+     */
+    public function size(): ?int
     {
-        return strlen($this->data);
+        return null;
     }
 
-    // A source serialised anywhere is described, never copied.
+    /**
+     * @return bool
+     */
+    public function replayable(): bool
+    {
+        return false;
+    }
+
+    // A source that is not replayable and has been read.
+    /**
+     * @return bool
+     */
+    public function spent(): bool
+    {
+        return false;
+    }
+
+    // Each chunk of the content for one attempt.
+    abstract public function open(EdgetierContext $ctx): iterable;
+
+    // Each chunk of the content from an offset, for one attempt: the bytes
+    // before it are read and dropped where a source has no better way.
+    /**
+     * @param EdgetierContext $ctx
+     * @param int $offset
+     * @return iterable
+     */
+    public function openAt(EdgetierContext $ctx, int $offset): iterable
+    {
+        $count = 0;
+        foreach ($this->open($ctx) as $chunk) {
+            $chunk = EdgetierBinaryUtility::toBytes($chunk);
+            $count += strlen($chunk);
+            $skip = max(0, $offset - ($count - strlen($chunk)));
+            if ($skip < strlen($chunk)) {
+                yield 0 === $skip ? $chunk : substr($chunk, $skip);
+            }
+        }
+    }
+
+    /**
+     * @return array<mixed>
+     */
     public function jsonSerialize(): array
     {
-        $desc = ['binary$' => 'bytes', 'size' => $this->size()];
+        $desc = ['binary$' => $this->kind()];
+        if (null !== $this->size()) {
+            $desc['size'] = $this->size();
+        }
         if (null !== $this->type) {
             $desc['type'] = $this->type;
         }
         return $desc;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function __debugInfo(): array
     {
         return $this->jsonSerialize();
+    }
+}
+
+
+// File content a caller hands the SDK, held as given. A PHP string is bytes
+// already, so text is sent as the bytes it holds: nothing here reads a path.
+class EdgetierBinarySource extends EdgetierBinarySourceBase
+{
+    public string $data;
+
+    /**
+     * @param string $data
+     * @param array<mixed> $opts
+     */
+    public function __construct(string $data, array $opts = [])
+    {
+        parent::__construct($opts);
+        $this->data = $data;
+    }
+
+    /**
+     * @return string
+     */
+    public function kind(): string
+    {
+        return 'bytes';
+    }
+
+    /**
+     * @return int|null
+     */
+    public function size(): ?int
+    {
+        return strlen($this->data);
+    }
+
+    /**
+     * @return bool
+     */
+    public function replayable(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @param EdgetierContext $ctx
+     * @return iterable
+     */
+    public function open(EdgetierContext $ctx): iterable
+    {
+        return $this->openAt($ctx, 0);
+    }
+
+    /**
+     * @param EdgetierContext $ctx
+     * @param int $offset
+     * @return iterable
+     */
+    public function openAt(EdgetierContext $ctx, int $offset): iterable
+    {
+        yield 0 === $offset ? $this->data : substr($this->data, $offset);
     }
 }
 
@@ -64,9 +179,309 @@ class EdgetierBinary
 }
 
 
+// A client's source constructors. Those beyond bytes belong to a plugin of
+// the binary feature, reached through the client while it is active.
+class EdgetierBinaryMaker
+{
+    /**
+     * @param mixed $client
+     */
+    public function __construct(private mixed $client)
+    {
+    }
+
+    /**
+     * @param string|resource $data
+     * @param array<string, mixed> $opts
+     * @return EdgetierBinarySource
+     */
+    public function bytes(mixed $data, array $opts = []): EdgetierBinarySource
+    {
+        return EdgetierBinary::bytes($data, $opts);
+    }
+
+    /**
+     * @param mixed $stream
+     * @param array<mixed> $opts
+     * @return EdgetierBinarySourceBase
+     */
+    public function stream(mixed $stream, array $opts = []): EdgetierBinarySourceBase
+    {
+        return $this->make('stream plugin', 'stream', $stream, $opts);
+    }
+
+    /**
+     * @param mixed $path
+     * @param array<mixed> $opts
+     * @return EdgetierBinarySourceBase
+     */
+    public function path(mixed $path, array $opts = []): EdgetierBinarySourceBase
+    {
+        return $this->make('fs plugin', 'path', $path, $opts);
+    }
+
+    private function make(string $plugin, string $kind, mixed $arg, array $opts): EdgetierBinarySourceBase
+    {
+        $feature = $this->client->_binary;
+        $source = null === $feature ? null : $feature->source($kind);
+        if (null === $source) {
+            throw $this->client->get_root_ctx()->make_error('binary_feature_inactive',
+                "\$client->binary()->{$kind}() needs the binary feature's {$plugin}, which this SDK " .
+                'does not have active.');
+        }
+        return $source($this->client->get_root_ctx(), $arg, $opts);
+    }
+}
+
+
+// A body that streams from its sources, read part by part per attempt. Only
+// a source of the binary feature's plugins makes one.
+class EdgetierBodyPlan implements \JsonSerializable
+{
+    // What a source threw while the transport read it, which the transport
+    // reports as its own failure.
+    public ?\Throwable $failure = null;
+
+    /**
+     * @param array<mixed> $parts
+     * @param string|null $type
+     */
+    public function __construct(public array $parts, public ?string $type = null)
+    {
+    }
+
+    /**
+     * @return int|null
+     */
+    public function size(): ?int
+    {
+        $size = 0;
+        foreach ($this->parts as $part) {
+            $n = $part instanceof EdgetierBinarySourceBase ? $part->size() : strlen($part);
+            if (null === $n) {
+                return null;
+            }
+            $size += $n;
+        }
+        return $size;
+    }
+
+    /**
+     * @return bool
+     */
+    public function replayable(): bool
+    {
+        foreach ($this->parts as $part) {
+            if ($part instanceof EdgetierBinarySourceBase && !$part->replayable()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * @return bool
+     */
+    public function spent(): bool
+    {
+        foreach ($this->parts as $part) {
+            if ($part instanceof EdgetierBinarySourceBase && $part->spent()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // A request that ended before its body was read whole lets its sources
+    // go: a caller's stream is closed, a file closed.
+    /**
+     * @return void
+     */
+    public function release(): void
+    {
+        foreach ($this->parts as $part) {
+            if (is_object($part) && method_exists($part, 'release')) {
+                try {
+                    $part->release();
+                } catch (\Throwable $_e) {
+                }
+            }
+        }
+    }
+
+    /**
+     * @param EdgetierContext $ctx
+     * @return EdgetierBodyReader
+     */
+    public function open(EdgetierContext $ctx): EdgetierBodyReader
+    {
+        return new EdgetierBodyReader($this, $ctx);
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        $desc = ['binary$' => 'stream'];
+        if (null !== $this->size()) {
+            $desc['size'] = $this->size();
+        }
+        if (null !== $this->type) {
+            $desc['type'] = $this->type;
+        }
+        return $desc;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return $this->jsonSerialize();
+    }
+}
+
+
+// One attempt's request body, read as the transport sends it, one part at a
+// time and counted into the transfer.
+class EdgetierBodyReader implements \JsonSerializable
+{
+    private int $at = 0;
+    private ?\Iterator $reader = null;
+    private string $pending = '';
+
+    /**
+     * @param EdgetierBodyPlan $plan
+     * @param EdgetierContext $ctx
+     */
+    public function __construct(private EdgetierBodyPlan $plan, private EdgetierContext $ctx)
+    {
+        if (null !== $ctx->transfer) {
+            $ctx->transfer['attempt'] = ($ctx->transfer['attempt'] ?? 0) + 1;
+            $ctx->transfer['count'] = 0;
+        }
+    }
+
+    // Up to $length bytes, '' at the end.
+    /**
+     * @param int $length
+     * @return string
+     */
+    public function read(int $length): string
+    {
+        while (strlen($this->pending) < $length) {
+            $chunk = $this->next();
+            if (null === $chunk) {
+                break;
+            }
+            $this->pending .= $chunk;
+        }
+        $out = substr($this->pending, 0, $length);
+        $this->pending = (string)substr($this->pending, strlen($out));
+        return $out;
+    }
+
+    /**
+     * @return string
+     */
+    public function readAll(): string
+    {
+        $out = '';
+        while (null !== ($chunk = $this->next())) {
+            $out .= $chunk;
+        }
+        return $out;
+    }
+
+    private function next(): ?string
+    {
+        try {
+            for (;;) {
+                EdgetierBinaryUtility::cancelled($this->ctx);
+                if (null !== $this->reader) {
+                    if ($this->reader->valid()) {
+                        $chunk = EdgetierBinaryUtility::toBytes($this->reader->current());
+                        $this->reader->next();
+                        return $this->count($chunk);
+                    }
+                    $this->reader = null;
+                }
+                if (count($this->plan->parts) <= $this->at) {
+                    return null;
+                }
+                $part = $this->plan->parts[$this->at++];
+                if ($part instanceof EdgetierBinarySourceBase) {
+                    $opened = $part->open($this->ctx);
+                    $this->reader = $opened instanceof \Iterator ? $opened :
+                        new \ArrayIterator(is_array($opened) ? $opened : iterator_to_array($opened, false));
+                    $this->reader->rewind();
+                } elseif ('' !== $part) {
+                    return $this->count($part);
+                }
+            }
+        } catch (\Throwable $err) {
+            $this->plan->failure = $err;
+            throw $err;
+        }
+    }
+
+    private function count(string $chunk): string
+    {
+        $transfer = $this->ctx->transfer;
+        if (null !== $transfer) {
+            $transfer['count'] = ($transfer['count'] ?? 0) + strlen($chunk);
+            $tick = $transfer['tick'] ?? null;
+            // A report that fails is the caller's, never the body's.
+            if (is_callable($tick)) {
+                try {
+                    $tick(false);
+                } catch (\Throwable $_e) {
+                }
+            }
+        }
+        return $chunk;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->plan->jsonSerialize();
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return $this->jsonSerialize();
+    }
+}
+
+
 class EdgetierBinaryUtility
 {
     private const MAXDEPTH = 32;
+
+    // A string cut to at most `max` bytes of UTF-8, never inside a character.
+    /**
+     * @param string $text
+     * @param int $max
+     * @return string
+     */
+    public static function cutUtf8(string $text, int $max): string
+    {
+        $out = '';
+        foreach (mb_str_split($text, 1, 'UTF-8') as $char) {
+            if ($max < strlen($out) + strlen($char)) {
+                break;
+            }
+            $out .= $char;
+        }
+        return $out;
+    }
 
     /**
      * @param mixed $value
@@ -74,7 +489,20 @@ class EdgetierBinaryUtility
      */
     public static function isSource(mixed $value): bool
     {
-        return $value instanceof EdgetierBinarySource;
+        return $value instanceof EdgetierBinarySourceBase;
+    }
+
+    // A caller's cancellation: a callable answering true, checked between chunks.
+    /**
+     * @param EdgetierContext $ctx
+     * @return void
+     */
+    public static function cancelled(EdgetierContext $ctx): void
+    {
+        $signal = $ctx->ctrl->signal ?? null;
+        if (is_callable($signal) && true === (bool)$signal()) {
+            throw $ctx->make_error('request_aborted', "request: aborted by the caller's signal");
+        }
     }
 
     /**
@@ -93,6 +521,17 @@ class EdgetierBinaryUtility
     public static function toBytes(mixed $value): string
     {
         return is_string($value) ? $value : self::itemText($value);
+    }
+
+    // The dotted path of the first source anywhere in a value, or null.
+    /**
+     * @param mixed $value
+     * @return string|null
+     */
+    public static function sourceIn(mixed $value): ?string
+    {
+        $seen = [];
+        return self::sourceAt($value, '', 0, $seen);
     }
 
     // The path of the first source in a value, or null.

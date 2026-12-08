@@ -3,36 +3,41 @@ require 'json'
 require_relative 'struct/voxgig_struct'
 require_relative 'media'
 
-# File content a caller hands the SDK, held as bytes. A String is content,
-# sent as its UTF-8 encoding: nothing here reads a path.
-class EdgetierBinarySource
-  attr_reader :data, :name, :type
+# What every source answers: its size when known, whether it can be read
+# again for another attempt, and a fresh reader of its content. A source
+# serialised anywhere is described, never copied, and never names a path.
+class EdgetierBinarySourceBase
+  attr_reader :name, :type
 
-  # @param data [String]
   # @param opts [Hash]
   # @return [void]
-  def initialize(data, opts = {})
-    @data = data
+  def initialize(opts = {})
     name = EdgetierUtilities.binary_opt(opts, "name")
     type = EdgetierUtilities.binary_opt(opts, "type")
     @name = name if name.is_a?(String)
     @type = type if type.is_a?(String) && !type.empty?
   end
 
-  # @return [String]
-  def kind
-    "bytes"
-  end
-
-  # @return [Integer]
+  # @return [Integer, nil]
   def size
-    @data.bytesize
+    nil
   end
 
-  # A source serialised anywhere is described, never copied.
+  # @return [Boolean]
+  def replayable
+    false
+  end
+
+  # A source that is not replayable and has been read.
+  # @return [Boolean]
+  def spent
+    false
+  end
+
   # @return [Hash]
   def to_h
-    desc = { "binary$" => "bytes", "size" => size }
+    desc = { "binary$" => kind }
+    desc["size"] = size unless size.nil?
     desc["type"] = @type unless @type.nil?
     desc
   end
@@ -54,6 +59,50 @@ class EdgetierBinarySource
   end
 end
 
+# File content a caller hands the SDK, held as bytes. A String is content,
+# sent as its UTF-8 encoding: nothing here reads a path.
+class EdgetierBinarySource < EdgetierBinarySourceBase
+  attr_reader :data
+
+  # @param data [String]
+  # @param opts [Hash]
+  # @return [void]
+  def initialize(data, opts = {})
+    super(opts)
+    @data = data
+  end
+
+  # @return [String]
+  def kind
+    "bytes"
+  end
+
+  # @return [Integer]
+  def size
+    @data.bytesize
+  end
+
+  # @return [Boolean]
+  def replayable
+    true
+  end
+
+  # Each chunk of the content for one attempt.
+  # @param ctx [EdgetierContext]
+  # @return [Enumerator]
+  def open(ctx)
+    open_at(ctx, 0)
+  end
+
+  # The content from an offset, for one attempt.
+  # @param _ctx [EdgetierContext]
+  # @param offset [Integer]
+  # @return [Enumerator]
+  def open_at(_ctx, offset)
+    [@data.byteslice(offset..) || "".b].each
+  end
+end
+
 # The one source core builds. Ruby has no platform blob: a String of bytes
 # (binary encoding) is taken as it is, any other String as its UTF-8.
 module EdgetierBinary
@@ -62,6 +111,246 @@ module EdgetierBinary
   # @return [EdgetierBinarySource]
   def self.bytes(data, opts = {})
     EdgetierBinarySource.new(EdgetierUtilities.to_bytes(data), opts || {})
+  end
+end
+
+# A client's source constructors. Those beyond bytes belong to a plugin of
+# the binary feature, reached through the client while it is active.
+class EdgetierBinaryMaker
+  # @param client [Object]
+  # @return [void]
+  def initialize(client)
+    @client = client
+  end
+
+  # @param data [String]
+  # @param opts [Hash]
+  # @return [EdgetierBinarySource]
+  def bytes(data, opts = {})
+    EdgetierBinary.bytes(data, opts)
+  end
+
+  # @param stream [Object]
+  # @param opts [Hash]
+  # @return [EdgetierBinarySourceBase]
+  def stream(stream, opts = {})
+    make("stream plugin", "stream", stream, opts)
+  end
+
+  # @param path [String]
+  # @param opts [Hash]
+  # @return [EdgetierBinarySourceBase]
+  def path(path, opts = {})
+    make("fs plugin", "path", path, opts)
+  end
+
+  # @return [String]
+  def inspect
+    "BinaryMaker"
+  end
+
+  private
+
+  # @param plugin [String]
+  # @param kind [String]
+  # @param arg [Object]
+  # @param opts [Hash]
+  # @return [EdgetierBinarySourceBase]
+  def make(plugin, kind, arg, opts)
+    feature = @client._binary
+    source = feature.nil? ? nil : feature.source(kind)
+    if source.nil?
+      raise @client.get_root_ctx.make_error("binary_feature_inactive", "client.binary.#{kind}() " \
+        "needs the binary feature's #{plugin}, which this SDK does not have active.")
+    end
+    source.call(@client.get_root_ctx, arg, opts || {})
+  end
+end
+
+# A body that streams from its sources, read part by part per attempt. Only
+# a source of the binary feature's plugins makes one.
+class EdgetierBodyPlan
+  attr_reader :parts, :type
+  # What a source raised while the transport read it, which the transport
+  # reports as its own failure.
+  attr_accessor :failure
+
+  # @param parts [Array<String, EdgetierBinarySourceBase>]
+  # @param type [String, nil]
+  # @return [void]
+  def initialize(parts, type = nil)
+    @parts = parts
+    @type = type
+    @failure = nil
+  end
+
+  # @return [Integer, nil]
+  def size
+    @parts.sum do |part|
+      n = part.is_a?(EdgetierBinarySourceBase) ? part.size : part.bytesize
+      return nil if n.nil?
+      n
+    end
+  end
+
+  # @return [Boolean]
+  def replayable
+    @parts.all? { |part| !part.is_a?(EdgetierBinarySourceBase) || part.replayable }
+  end
+
+  # @return [Boolean]
+  def spent
+    @parts.any? { |part| part.is_a?(EdgetierBinarySourceBase) && part.spent }
+  end
+
+  # @param ctx [EdgetierContext]
+  # @return [EdgetierBodyReader]
+  def open(ctx)
+    EdgetierBodyReader.new(self, ctx)
+  end
+
+  # A request that ended before its body was read whole lets its sources go:
+  # a caller's stream is closed, a file closed.
+  # @return [void]
+  def release
+    @parts.each do |part|
+      next unless part.respond_to?(:release)
+      begin
+        part.release
+      rescue StandardError
+        nil
+      end
+    end
+  end
+
+  # @return [Hash]
+  def to_h
+    desc = { "binary$" => "stream" }
+    desc["size"] = size unless size.nil?
+    desc["type"] = @type unless @type.nil?
+    desc
+  end
+
+  # @param args [Array]
+  # @return [String]
+  def to_json(*args)
+    to_h.to_json(*args)
+  end
+
+  # @return [String]
+  def inspect
+    "BodyPlan " + JSON.generate(to_h)
+  end
+end
+
+# One attempt's request body, read as the transport sends it: the IO a
+# Net::HTTP body_stream reads, one part at a time, counted into the transfer.
+class EdgetierBodyReader
+  # @param plan [EdgetierBodyPlan]
+  # @param ctx [EdgetierContext]
+  # @return [void]
+  def initialize(plan, ctx)
+    @plan = plan
+    @ctx = ctx
+    @at = 0
+    @reader = nil
+    @pending = "".b
+    @transfer = ctx.respond_to?(:transfer) ? ctx.transfer : nil
+    return if @transfer.nil?
+    @transfer["attempt"] = (@transfer["attempt"] || 0) + 1
+    @transfer["count"] = 0
+  end
+
+  # IO#read semantics: up to length bytes, nil at the end; everything when
+  # length is nil.
+  # @param length [Integer, nil]
+  # @param outbuf [String, nil]
+  # @return [String, nil]
+  def read(length = nil, outbuf = nil)
+    if length.nil?
+      out = "".b
+      while (chunk = next_chunk)
+        out << chunk
+      end
+      return outbuf.nil? ? out : outbuf.replace(out)
+    end
+    while @pending.bytesize < length
+      chunk = next_chunk
+      break if chunk.nil?
+      @pending << chunk
+    end
+    return nil if @pending.empty? && 0 < length
+    out = @pending.byteslice(0, length)
+    @pending = @pending.byteslice(length..) || "".b
+    outbuf.nil? ? out : outbuf.replace(out)
+  end
+
+  # @param length [Integer]
+  # @param outbuf [String, nil]
+  # @return [String]
+  def readpartial(length, outbuf = nil)
+    got = read(length, outbuf)
+    raise EOFError if got.nil?
+    got
+  end
+
+  # @return [void]
+  def close
+    @reader = nil
+  end
+
+  # @return [Hash]
+  def to_h
+    @plan.to_h
+  end
+
+  # @return [String]
+  def inspect
+    "BodyReader"
+  end
+
+  private
+
+  # @return [String, nil]
+  def next_chunk
+    loop do
+      EdgetierUtilities.binary_cancelled!(@ctx)
+      unless @reader.nil?
+        begin
+          chunk = @reader.next
+          return count(EdgetierUtilities.to_bytes(chunk))
+        rescue StopIteration
+          @reader = nil
+        end
+      end
+      return nil if @plan.parts.length <= @at
+      part = @plan.parts[@at]
+      @at += 1
+      if part.is_a?(EdgetierBinarySourceBase)
+        @reader = part.open(@ctx)
+      elsif 0 < part.bytesize
+        return count(part.b)
+      end
+    end
+  rescue StandardError => e
+    @plan.failure = e
+    raise
+  end
+
+  # @param chunk [String]
+  # @return [String]
+  def count(chunk)
+    unless @transfer.nil?
+      @transfer["count"] = (@transfer["count"] || 0) + chunk.bytesize
+      tick = @transfer["tick"]
+      # A report that fails is the caller's, never the body's.
+      begin
+        tick.call(false) if tick.respond_to?(:call)
+      rescue StandardError
+        nil
+      end
+    end
+    chunk
   end
 end
 
@@ -74,6 +363,21 @@ module EdgetierUtilities
   def self.binary_opt(opts, key)
     return nil unless opts.is_a?(Hash)
     opts.key?(key) ? opts[key] : opts[key.to_sym]
+  end
+
+  # A string cut to at most `max` bytes of UTF-8, never inside a character.
+  # @param text [String]
+  # @param max [Integer]
+  # @return [String]
+  def self.cut_utf8(text, max)
+    out = +""
+    size = 0
+    text.each_char do |char|
+      size += char.bytesize
+      break if max < size
+      out << char
+    end
+    out
   end
 
   # @param value [Object]
@@ -99,7 +403,22 @@ module EdgetierUtilities
   # @param value [Object]
   # @return [Boolean]
   def self.source?(value)
-    value.is_a?(EdgetierBinarySource)
+    value.is_a?(EdgetierBinarySourceBase)
+  end
+
+  # A caller's cancellation, checked between chunks.
+  # @param ctx [EdgetierContext]
+  # @return [Boolean]
+  def self.binary_cancelled?(ctx)
+    ctrl = ctx.respond_to?(:ctrl) ? ctx.ctrl : nil
+    EdgetierControl.cancelled?(ctrl.respond_to?(:signal) ? ctrl.signal : nil)
+  end
+
+  # @param ctx [EdgetierContext]
+  # @return [void]
+  def self.binary_cancelled!(ctx)
+    return unless binary_cancelled?(ctx)
+    raise ctx.make_error("request_aborted", "request: aborted by the caller's signal")
   end
 
   # The path of the first source in a value, or nil.

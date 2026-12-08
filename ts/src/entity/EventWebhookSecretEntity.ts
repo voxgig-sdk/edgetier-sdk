@@ -40,6 +40,7 @@ class EventWebhookSecretEntity extends EdgetierEntityBase<EventWebhookSecret> {
 
 
 
+
   async list(this: any, reqmatch?: EventWebhookSecretListMatch, ctrl?: Control): Promise<EventWebhookSecretEntity[]> {
 
     const utility = this._utility

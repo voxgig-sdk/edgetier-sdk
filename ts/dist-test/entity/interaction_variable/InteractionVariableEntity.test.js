@@ -124,6 +124,7 @@ const utility_1 = require("../../utility");
         const interaction_variable_ref01_match = {};
         const interaction_variable_ref01_list = (await interaction_variable_ref01_ent.list(interaction_variable_ref01_match)).map((e) => e.data());
     });
+    // <[SLOT:file]>
 });
 // main.kit.test.live.strict is true (the default is true): a live
 // request that fails, or a live test missing an input it needs,

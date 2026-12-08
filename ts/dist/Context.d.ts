@@ -31,6 +31,7 @@ declare class Context {
     reqmatch?: any;
     sources?: Record<string, any>;
     entity?: any;
+    transfer?: Record<string, any>;
     shared: WeakMap<String, any>;
     constructor(ctxmap: Record<string, any>, basectx?: Context);
     resolveOp(opname: string): Operation;

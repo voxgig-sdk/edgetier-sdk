@@ -13,7 +13,9 @@
 //      drives `client.`) is rewritten to seeded test mode, transpiled to
 //      JS, and run offline. A programming error (undefined method,
 //      wrong-arg-count, bad symbol) fails the test; only an expected domain
-//      error (a 404 / "Not found" for an unseeded id) is tolerated.
+//      error (a 404 / "Not found" for an unseeded id) is tolerated. A block
+//      that drives an upload session is type-checked only: the mock answers
+//      no session.
 //  (3) COMPLETENESS — every block is partitioned into exactly one of
 //      { executed, typechecked-only, illustration } and the counts must sum
 //      to the total. A block that does NOT type-check is allowed ONLY if it
@@ -80,6 +82,8 @@ const SEEDED_CTOR = SDK_NAME + '.test(' + SEED_ARG + ')';
 // hyphens (@voxgig-sdk/multifon-client-sdk).
 const CLIENT = /(?<![\w$.\-\/'"`])client(?![\w$\-\/'"`])/;
 const CLIENT_CALL = new RegExp(CLIENT.source + '\\s*\\.');
+// A block that drives an upload session, which the mock does not answer.
+const SESSION_CALL = null;
 // The three docs this gate covers, resolved relative to dist-test/.
 const DOCS = [
     { label: 'root README.md', key: 'root_readme', path: Path.join(__dirname, '..', '..', 'README.md') },
@@ -132,9 +136,12 @@ function isIllustrationShape(code) {
 // `<Sdk>SDK.test`) or drives a `client.` — those are the blocks the execute
 // gate rewrites to seeded test mode and runs.
 function isRunnable(code) {
-    return (/new\s+EdgetierSDK\b/.test(code) ||
+    return !drivesSession(code) && (/new\s+EdgetierSDK\b/.test(code) ||
         /\bEdgetierSDK\.test\b/.test(code) ||
         CLIENT_CALL.test(code));
+}
+function drivesSession(code) {
+    return null != SESSION_CALL && SESSION_CALL.test(code);
 }
 // Wrap ONE block as a self-contained temp module: the block goes in its own
 // scope inside an async function with a shared seeded `client`.
@@ -347,6 +354,10 @@ async function executeBlocks(blocks) {
                 String((err && err.message) || err));
             continue;
         }
+        // A file example writes where it runs: a directory of its own, removed after.
+        const cwd = process.cwd();
+        const dir = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'readme-run-'));
+        process.chdir(dir);
         try {
             await runner(__1.EdgetierSDK, silentConsole);
         }
@@ -360,6 +371,10 @@ async function executeBlocks(blocks) {
                 continue;
             }
             failures.push('snippet ' + i + ' threw at runtime: ' + msg);
+        }
+        finally {
+            process.chdir(cwd);
+            Fs.rmSync(dir, { recursive: true, force: true });
         }
     }
     return failures;
@@ -384,6 +399,8 @@ function indentBlock(code) {
             let typecheckedOnly = 0;
             let illustration = 0;
             const unrecognized = [];
+            const ran = [];
+            const sessionOnly = [];
             blocks.forEach((b, i) => {
                 const typechecks = !failing.has(i);
                 const shape = isIllustrationShape(b);
@@ -397,9 +414,13 @@ function indentBlock(code) {
                 }
                 else if (typechecks && runnable) {
                     executed++;
+                    ran.push(i);
                 }
                 else {
                     typecheckedOnly++;
+                    if (drivesSession(b)) {
+                        sessionOnly.push(i);
+                    }
                 }
             });
             // Emit the coverage summary FIRST so it is always visible, even when
@@ -407,6 +428,9 @@ function indentBlock(code) {
             console.log('README examples [' + doc.label + ']: total=' + blocks.length +
                 ' executed=' + executed + ' typechecked=' + typecheckedOnly +
                 ' illustration=' + illustration);
+            console.log('README examples [' + doc.label + ']: executed blocks ' +
+                (0 === ran.length ? 'none' : ran.join(', ')) + (0 === sessionOnly.length ? '' :
+                '; type-checked only, as the mock answers no upload session: ' + sessionOnly.join(', ')));
             node_assert_1.default.strictEqual(unrecognized.length, 0, 'These ' + doc.label + ' ```ts blocks neither type-check nor match the ' +
                 'illustration allowlist. Fix the snippet (or the SDK), or — if it is ' +
                 'genuinely illustrative — reshape it to the allowlist:\n\n' +

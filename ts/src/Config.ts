@@ -220,6 +220,7 @@ class Config {
         "active": false
       },
       "optspec": {
+        "binary": "`$MAP`",
         "entity": "`$MAP`",
         "net": "`$MAP`"
       },
@@ -2493,15 +2494,11 @@ class Config {
     }
   ]
 
-  credential = ["apikey"]
-
   schemes = [
     {
       "name": "bearer",
       "kind": "key",
-      "credential": [
-        "apikey"
-      ],
+      "credential": [],
       "auth": {
         "prefix": "Bearer"
       }

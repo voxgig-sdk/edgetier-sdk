@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Response = void 0;
 const StructUtility_1 = require("./utility/StructUtility");
+const MediaUtility_1 = require("./utility/MediaUtility");
 class Response {
     status;
     statusText;
@@ -11,6 +12,8 @@ class Response {
     text;
     err;
     body;
+    // A reader of the body, its headers readable before the first byte.
+    stream;
     constructor(resmap) {
         this.status = (0, StructUtility_1.getprop)(resmap, 'status', -1);
         this.statusText = (0, StructUtility_1.getprop)(resmap, 'statusText', '');
@@ -18,6 +21,7 @@ class Response {
         this.text = readText(resmap);
         this.json = readJson(resmap, this.text);
         this.body = (0, StructUtility_1.getprop)(resmap, 'body');
+        this.stream = (0, StructUtility_1.getprop)(resmap, 'stream') ?? ((0, MediaUtility_1.isStream)(this.body) ? this.body : undefined);
         this.err = (0, StructUtility_1.getprop)(resmap, 'err');
     }
 }

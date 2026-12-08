@@ -4541,6 +4541,7 @@
               "active": false
             },
             "optspec": {
+              "binary": "`$MAP`",
               "entity": "`$MAP`",
               "net": "`$MAP`"
             },
@@ -5361,139 +5362,173 @@
       "optdoc": {
         "allow.method": {
           "credential": false,
-          "desc": "The HTTP methods the client may send, comma-separated."
+          "desc": "The HTTP methods the client may send, comma-separated.",
+          "required": ""
         },
         "allow.op": {
           "credential": false,
-          "desc": "The operations the client may call, comma-separated, each an operation key such as `load` or `<entity>.<op>`."
+          "desc": "The operations the client may call, comma-separated, each an operation key such as `load` or `<entity>.<op>`.",
+          "required": ""
         },
         "apikey": {
           "credential": true,
-          "desc": "The API key the client authenticates with."
+          "desc": "The API key the client authenticates with.",
+          "required": ""
         },
         "auth": {
           "credential": false,
-          "desc": "How the client sends its credential, set key by key in the `auth.*` rows. Null sends no credential, so a client that calls only endpoints needing none is created without one."
+          "desc": "How the client sends its credential, set key by key in the `auth.*` rows. Null sends no credential, even where one is set.",
+          "required": "How the client sends its credential, set key by key in the `auth.*` rows. Null sends no credential, so a client that calls only endpoints needing none is created without one."
         },
         "auth.basic": {
           "credential": false,
-          "desc": "Whether the API key is sent as an HTTP Basic credential."
+          "desc": "Whether the API key is sent as an HTTP Basic credential.",
+          "required": ""
         },
         "auth.in": {
           "credential": false,
-          "desc": "Where the credential is sent: `header`, `query` or `cookie`. Empty is the header."
+          "desc": "Where the credential is sent: `header`, `query` or `cookie`. Empty is the header.",
+          "required": ""
         },
         "auth.name": {
           "credential": false,
-          "desc": "The header, query parameter or cookie that carries the credential. Empty is the name the API declares."
+          "desc": "The header, query parameter or cookie that carries the credential. Empty is the name the API declares.",
+          "required": ""
         },
         "auth.prefix": {
           "credential": false,
-          "desc": "The scheme word sent before the credential, such as `Bearer`. Empty sends the credential alone."
+          "desc": "The scheme word sent before the credential, such as `Bearer`. Empty sends the credential alone.",
+          "required": ""
         },
         "auth.scheme": {
           "credential": false,
-          "desc": "The security scheme the client authenticates with, by the name the API declares or by a kind only one scheme has: basic, key or hmac. Empty is the scheme of the server the client uses, else the API's own."
+          "desc": "The security scheme the client authenticates with, by the name the API declares or by a kind only one scheme has: basic, key or hmac. Empty is the scheme of the server the client uses, else the API's own.",
+          "required": ""
         },
         "base": {
           "credential": false,
-          "desc": "The base URL every request path is joined to."
+          "desc": "The base URL every request path is joined to.",
+          "required": ""
         },
         "clean.active": {
           "credential": false,
-          "desc": "Whether the client masks credentials in everything it emits."
+          "desc": "Whether the client masks credentials in everything it emits.",
+          "required": ""
         },
         "clean.hint": {
           "credential": false,
-          "desc": "How many trailing characters of a masked value stay visible."
+          "desc": "How many trailing characters of a masked value stay visible.",
+          "required": ""
         },
         "clean.keys": {
           "credential": false,
-          "desc": "Field names whose values are masked, comma-separated, matched by containment ignoring case, `-` and `_`."
+          "desc": "Field names whose values are masked, comma-separated, matched by containment ignoring case, `-` and `_`.",
+          "required": ""
         },
         "clean.mask": {
           "credential": false,
-          "desc": "The text that replaces a masked value."
+          "desc": "The text that replaces a masked value.",
+          "required": ""
         },
         "clean.min": {
           "credential": false,
-          "desc": "The length of the shortest value the client registers for masking."
+          "desc": "The length of the shortest value the client registers for masking.",
+          "required": ""
         },
         "clean.values": {
           "credential": false,
-          "desc": "Further values to mask wherever they appear, comma-separated."
+          "desc": "Further values to mask wherever they appear, comma-separated.",
+          "required": ""
         },
         "entity": {
           "credential": false,
-          "desc": "Settings per entity, keyed by entity name."
+          "desc": "Settings per entity, keyed by entity name.",
+          "required": ""
         },
         "extend": {
           "credential": false,
-          "desc": "Feature instances to add to the client, beside those its options switch on."
+          "desc": "Feature instances to add to the client, beside those its options switch on.",
+          "required": ""
         },
         "feature": {
           "credential": false,
-          "desc": "Settings per feature, keyed by feature name. Each feature lists its own options."
+          "desc": "Settings per feature, keyed by feature name. Each feature lists its own options.",
+          "required": ""
         },
         "headers": {
           "credential": false,
-          "desc": "Headers sent with every request, keyed by header name."
+          "desc": "Headers sent with every request, keyed by header name.",
+          "required": ""
         },
         "maxBuffer": {
           "credential": false,
-          "desc": "The most bytes a response body read into memory may hold. Unset, the client allows 16 MiB."
+          "desc": "The most bytes a response body read into memory may hold. Unset, the client allows 16 MiB.",
+          "required": ""
         },
         "params": {
           "credential": false,
-          "desc": "Default values for path and query parameters, keyed by parameter name. A value given on the call or the entity wins, and an operation never receives a parameter it does not declare."
+          "desc": "Default values for path and query parameters, keyed by parameter name. A value given on the call or the entity wins, and an operation never receives a parameter it does not declare.",
+          "required": ""
         },
         "prefix": {
           "credential": false,
-          "desc": "A path added before every request path."
+          "desc": "A path added before every request path.",
+          "required": ""
         },
         "secret": {
           "credential": true,
-          "desc": "The API secret: the password sent with the API key as an HTTP Basic credential, or the key a signing scheme signs each request with."
+          "desc": "The API secret: the password sent with the API key as an HTTP Basic credential, or the key a signing scheme signs each request with.",
+          "required": ""
         },
         "server": {
           "credential": false,
-          "desc": "The name of a declared server, or values for the variables in the base URL keyed by variable name. A non-empty `base` wins."
+          "desc": "The name of a declared server, or values for the variables in the base URL keyed by variable name. A non-empty `base` wins.",
+          "required": ""
         },
         "suffix": {
           "credential": false,
-          "desc": "A path added after every request path."
+          "desc": "A path added after every request path.",
+          "required": ""
         },
         "system.fetch": {
           "credential": false,
-          "desc": "A transport function the client sends every request through, in place of its own."
+          "desc": "A transport function the client sends every request through, in place of its own.",
+          "required": ""
         },
         "system.nonce": {
           "credential": false,
-          "desc": "The nonce a signed request carries. Read in test mode only, to pin a signature."
+          "desc": "The nonce a signed request carries. Read in test mode only, to pin a signature.",
+          "required": ""
         },
         "system.now": {
           "credential": false,
-          "desc": "The time a signed request is stamped with, in seconds since the epoch. Read in test mode only, to pin a signature."
+          "desc": "The time a signed request is stamped with, in seconds since the epoch. Read in test mode only, to pin a signature.",
+          "required": ""
         },
         "test.active": {
           "credential": false,
-          "desc": "Whether the client is in test mode."
+          "desc": "Whether the client is in test mode.",
+          "required": ""
         },
         "test.entity": {
           "credential": false,
-          "desc": "Test-mode settings, keyed by entity name."
+          "desc": "Test-mode settings, keyed by entity name.",
+          "required": ""
         },
         "tls.ca": {
           "credential": false,
-          "desc": "A PEM certificate authority, trusted in place of the system's."
+          "desc": "A PEM certificate authority, trusted in place of the system's.",
+          "required": ""
         },
         "tls.fingerprint": {
           "credential": false,
-          "desc": "The SHA-256 fingerprint of the one server certificate to trust."
+          "desc": "The SHA-256 fingerprint of the one server certificate to trust.",
+          "required": ""
         },
         "utility": {
           "credential": false,
-          "desc": "Utilities to use in place of the client's own, keyed by utility name."
+          "desc": "Utilities to use in place of the client's own, keyed by utility name.",
+          "required": ""
         }
       },
       "option": {},
@@ -5620,7 +5655,7 @@
           },
           "base": "node_modules/@voxgig/sdkgen/project/.sdk",
           "codec": {
-            "tier": "encoded"
+            "tier": "resumable"
           },
           "comment": {
             "line": "//"
@@ -5657,6 +5692,7 @@
           },
           "package": "@voxgig/sdkgen",
           "provides": {
+            "binary": true,
             "schema": true,
             "sekreto": true,
             "sign": true
@@ -5891,7 +5927,7 @@
           },
           "base": "node_modules/@voxgig/sdkgen/project/.sdk",
           "codec": {
-            "tier": "encoded"
+            "tier": "resumable"
           },
           "comment": {
             "line": "--"
@@ -5935,6 +5971,7 @@
           },
           "package": "@voxgig/sdkgen",
           "provides": {
+            "binary": true,
             "schema": true,
             "sekreto": true,
             "sign": true
@@ -5984,7 +6021,7 @@
           },
           "base": "node_modules/@voxgig/sdkgen/project/.sdk",
           "codec": {
-            "tier": "encoded"
+            "tier": "resumable"
           },
           "comment": {
             "line": "//"
@@ -6020,6 +6057,7 @@
           },
           "package": "@voxgig/sdkgen",
           "provides": {
+            "binary": true,
             "schema": true,
             "sekreto": true,
             "sign": true
@@ -6161,7 +6199,7 @@
           },
           "base": "node_modules/@voxgig/sdkgen/project/.sdk",
           "codec": {
-            "tier": "encoded"
+            "tier": "resumable"
           },
           "comment": {
             "line": "#"
@@ -6197,6 +6235,7 @@
           },
           "package": "@voxgig/sdkgen",
           "provides": {
+            "binary": true,
             "schema": true,
             "sekreto": true,
             "sign": true
@@ -6247,7 +6286,7 @@
           },
           "base": "node_modules/@voxgig/sdkgen/project/.sdk",
           "codec": {
-            "tier": "encoded"
+            "tier": "resumable"
           },
           "comment": {
             "line": "#"
@@ -6289,6 +6328,7 @@
           },
           "package": "@voxgig/sdkgen",
           "provides": {
+            "binary": true,
             "schema": true,
             "sekreto": true,
             "sign": true
@@ -6339,7 +6379,7 @@
           },
           "base": "node_modules/@voxgig/sdkgen/project/.sdk",
           "codec": {
-            "tier": "encoded"
+            "tier": "resumable"
           },
           "comment": {
             "line": "//"
@@ -6385,6 +6425,7 @@
           },
           "package": "@voxgig/sdkgen",
           "provides": {
+            "binary": true,
             "schema": true,
             "sekreto": true,
             "sign": true
@@ -6440,7 +6481,7 @@
         }
       },
       "text": {
-        "about_md": "**Credentials.** EdgeTier issues an API client ID and secret through its Customer Success team.\n`Token` create exchanges them for a bearer token, and is the one call that needs no token, so\nits client is built with `auth: null`. Pass\nthe token as the `apikey` option; the SDK sends it as `Authorization: Bearer ...`. EdgeTier's\ndefinition declares no security scheme, so this SDK declares the bearer header in its own model\n(`.sdk/model/project.aontu`). The base URL is `https://api.edgetier.com`.\n\n```ts\nimport { EdgetierSDK } from '@voxgig-sdk/edgetier-sdk'\n\n// Exchange the client ID and secret for a bearer token.\nconst token = await new EdgetierSDK({ auth: null }).Token().create({\n  client_id: process.env.EDGETIER_CLIENT_ID ?? '',\n  client_secret: process.env.EDGETIER_CLIENT_SECRET ?? '',\n  grant_type: 'client_credentials',\n})\n\nconst client = new EdgetierSDK({ apikey: token.data().access_token ?? '' })\n\n// The agent who handled the chat, found by email.\nconst agents = await client.Agent().list({ email: 'jane.doe@example.com' })\n\n// Store a finished chat, with its messages, tags and agent.\nconst chat = await client.Interaction().create({\n  interactionType: 'chat',\n  subject: 'Change of booking dates',\n  externalReference: '{\"chat_id\": \"12345\"}',\n  url: 'https://support.example.com/chats/12345',\n  startDateTime: '2026-11-20T14:00:00Z',\n  endDateTime: '2026-11-20T14:21:00Z',\n  agentId: agents[0]?.data().agentId,\n  tags: { Market: ['EU'], Brand: ['Example Travel'] },\n  interactionMessages: [\n    { message: 'Can I change the dates of my booking?', direction: 'inbound', sendDateTime: '2026-11-20T14:00:00Z' },\n    { message: 'Yes, which dates would suit you?', direction: 'outbound', sendDateTime: '2026-11-20T14:02:00Z' },\n  ],\n})\nconsole.log(chat.data().interactionId)\n```\n\nRegistering a webhook and making its signing secret, in Python:\n\n```python\nimport os\nfrom edgetier_sdk import EdgetierSDK\n\nclient = EdgetierSDK({\"apikey\": os.environ.get(\"EDGETIER_TOKEN\", \"\")})\n\n# Ask EdgeTier to post new and changed interactions to your endpoint.\nhook = client.EventWebhook().create(\n    {\"url\": \"https://hooks.example.com/edgetier\", \"topics\": [\"interaction.created\", \"interaction.updated\"]}\n)\nhook_id = hook.data_get().get(\"eventWebhookId\")\n\n# The secret's value is in this answer only; later lists show a preview.\nsecret = client.EventWebhookSecret().create({\"event_webhook_id\": hook_id})\nprint(secret.data_get().get(\"secretPreview\"))\n```\n\n**Call recordings** go up in three steps. `RecordingUrl` create answers a pre-signed upload: a\n`url`, the form `fields` to send with the file, and the `fileName` it will have. Upload the\naudio there with any HTTP client (it is a storage upload, not an EdgeTier call). Then\n`Recording` create, with that `fileName`, attaches it to the interaction and starts its\ntranscription.\n\n**Event Feed.** `Event` create sends one event from your own system in your own format, and\nEdgeTier maps it to an interaction. EdgeTier enables the Event Feed per account.\n\n**Scope.** All 25 operations in EdgeTier's published definition (version 0.2, marked beta) are\nhere, as 12 entities. Two corrections to the generator's reading of it are in\n`.sdk/model/guide/guide.aontu`: webhook secrets are one entity, and recordings and their upload\nURLs are entities of their own rather than actions on an interaction.\n\n**Not yet run with a key.** Every request was checked against the definition, not against\nEdgeTier.",
+        "about_md": "**Credentials.** EdgeTier issues an API client ID and secret through its Customer Success team.\n`Token` create exchanges them for a bearer token, and is the one call that needs no token. Pass\nthe token as the `apikey` option; the SDK sends it as `Authorization: Bearer ...`. EdgeTier's\ndefinition declares no security scheme, so this SDK declares the bearer header in its own model\n(`.sdk/model/project.aontu`). The base URL is `https://api.edgetier.com`.\n\n```ts\nimport { EdgetierSDK } from '@voxgig-sdk/edgetier-sdk'\n\n// Exchange the client ID and secret for a bearer token.\nconst token = await new EdgetierSDK().Token().create({\n  client_id: process.env.EDGETIER_CLIENT_ID ?? '',\n  client_secret: process.env.EDGETIER_CLIENT_SECRET ?? '',\n  grant_type: 'client_credentials',\n})\n\nconst client = new EdgetierSDK({ apikey: token.data().access_token ?? '' })\n\n// The agent who handled the chat, found by email.\nconst agents = await client.Agent().list({ email: 'jane.doe@example.com' })\n\n// Store a finished chat, with its messages, tags and agent.\nconst chat = await client.Interaction().create({\n  interactionType: 'chat',\n  subject: 'Change of booking dates',\n  externalReference: '{\"chat_id\": \"12345\"}',\n  url: 'https://support.example.com/chats/12345',\n  startDateTime: '2026-11-20T14:00:00Z',\n  endDateTime: '2026-11-20T14:21:00Z',\n  agentId: agents[0]?.data().agentId,\n  tags: { Market: ['EU'], Brand: ['Example Travel'] },\n  interactionMessages: [\n    { message: 'Can I change the dates of my booking?', direction: 'inbound', sendDateTime: '2026-11-20T14:00:00Z' },\n    { message: 'Yes, which dates would suit you?', direction: 'outbound', sendDateTime: '2026-11-20T14:02:00Z' },\n  ],\n})\nconsole.log(chat.data().interactionId)\n```\n\nRegistering a webhook and making its signing secret, in Python:\n\n```python\nimport os\nfrom edgetier_sdk import EdgetierSDK\n\nclient = EdgetierSDK({\"apikey\": os.environ.get(\"EDGETIER_TOKEN\", \"\")})\n\n# Ask EdgeTier to post new and changed interactions to your endpoint.\nhook = client.EventWebhook().create(\n    {\"url\": \"https://hooks.example.com/edgetier\", \"topics\": [\"interaction.created\", \"interaction.updated\"]}\n)\nhook_id = hook.data_get().get(\"eventWebhookId\")\n\n# The secret's value is in this answer only; later lists show a preview.\nsecret = client.EventWebhookSecret().create({\"event_webhook_id\": hook_id})\nprint(secret.data_get().get(\"secretPreview\"))\n```\n\n**Call recordings** go up in three steps. `RecordingUrl` create answers a pre-signed upload: a\n`url`, the form `fields` to send with the file, and the `fileName` it will have. Upload the\naudio there with any HTTP client (it is a storage upload, not an EdgeTier call). Then\n`Recording` create, with that `fileName`, attaches it to the interaction and starts its\ntranscription.\n\n**Event Feed.** `Event` create sends one event from your own system in your own format, and\nEdgeTier maps it to an interaction. EdgeTier enables the Event Feed per account.\n\n**Scope.** All 25 operations in EdgeTier's published definition (version 0.2, marked beta) are\nhere, as 12 entities. Two corrections to the generator's reading of it are in\n`.sdk/model/guide/guide.aontu`: webhook secrets are one entity, and recordings and their upload\nURLs are entities of their own rather than actions on an interaction.\n\n**Not yet run with a key.** Every request was checked against the definition, not against\nEdgeTier.",
         "docs_url": "https://edgetier.github.io/watchtower-api-docs/",
         "entity_desc": {
           "agent": "A contact-centre agent: list agents by email or external reference, add one, read one, or change one.",

@@ -37,6 +37,7 @@ class ContactEntity extends EdgetierEntityBase<Contact> {
 
 
 
+
   async load(this: any, reqmatch?: ContactLoadMatch, ctrl?: Control): Promise<ContactEntity> {
 
     const utility = this._utility

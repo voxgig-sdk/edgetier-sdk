@@ -4,6 +4,8 @@ declare function isJsonMedia(type: unknown): boolean;
 declare function isTextMedia(type: unknown): boolean;
 declare function isBinaryResponse(point: Point | undefined, type: unknown): boolean;
 declare function headerValue(headers: any, name: string): string;
+declare function defineHeader(headers: Record<string, any>, name: string, value: any): void;
+declare function headerInteger(headers: any, name: string): number | null | undefined;
 declare function declaredMedia(point: Point | undefined): string[];
 declare function chosenMedia(point: Point | undefined, accept: unknown): string | undefined;
 declare function acceptOf(point: Point | undefined): string | undefined;
@@ -13,5 +15,6 @@ declare function mediaHeaders(point: Point | undefined, headers: Record<string, 
 declare function rawBody(reqdata: any): any;
 declare function isStream(value: any): boolean;
 declare function readStream(stream: any): Promise<Uint8Array>;
+declare function readStreamWithin(stream: any, max: number): Promise<Uint8Array | undefined>;
 declare function isRawValue(value: any): boolean;
-export { RAW_BODY, acceptOf, chosenMedia, declaredMedia, headerValue, isBinaryResponse, isJsonMedia, isJsonRequest, isRawRequest, isRawValue, isStream, isTextMedia, mediaHeaders, rawBody, readStream, };
+export { RAW_BODY, acceptOf, headerInteger, chosenMedia, declaredMedia, headerValue, isBinaryResponse, isJsonMedia, isJsonRequest, isRawRequest, isRawValue, isStream, isTextMedia, mediaHeaders, defineHeader, rawBody, readStream, readStreamWithin, };

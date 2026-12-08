@@ -126,6 +126,7 @@ const utility_1 = require("../../utility");
         const tag_group_ref01_data_dt0 = (await tag_group_ref01_ent.load(tag_group_ref01_match_dt0)).data();
         (0, node_assert_1.default)(tag_group_ref01_data_dt0.tagGroupId === tag_group_ref01_data.tagGroupId);
     });
+    // <[SLOT:file]>
 });
 // main.kit.test.live.strict is true (the default is true): a live
 // request that fails, or a live test missing an input it needs,

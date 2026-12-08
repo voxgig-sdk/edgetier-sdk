@@ -1,6 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.binary = exports.BinarySource = void 0;
+exports.binary = exports.BodyPlan = exports.BinarySourceBase = exports.BinarySource = void 0;
+exports.cutUtf8 = cutUtf8;
+exports.inMemory = inMemory;
+exports.makeBinary = makeBinary;
 exports.bodyItems = bodyItems;
 exports.itemText = itemText;
 exports.bytesRefused = bytesRefused;
@@ -8,18 +11,17 @@ exports.isBlob = isBlob;
 exports.isBytes = isBytes;
 exports.isSource = isSource;
 exports.liftSources = liftSources;
+exports.sourceIn = sourceIn;
 exports.toBytes = toBytes;
 const MediaUtility_1 = require("./MediaUtility");
 const MAXDEPTH = 32;
-// File content a caller hands the SDK, held as given. A string is content,
-// sent encoded as UTF-8: nothing here reads a path.
-class BinarySource {
-    kind = 'bytes';
-    data;
+// What every source answers: its size when known, whether it can be read
+// again for another attempt, and a fresh reader of its content. A source
+// serialised anywhere is described, never copied, and never names a path.
+class BinarySourceBase {
     name;
     type;
-    constructor(data, opts = {}) {
-        this.data = data;
+    constructor(opts = {}) {
         if ('string' === typeof opts.name) {
             this.name = opts.name;
         }
@@ -27,19 +29,62 @@ class BinarySource {
             this.type = opts.type;
         }
     }
-    get size() {
-        return isBlob(this.data) ? this.data.size : this.data.byteLength;
+    // A source that is not replayable and has been read.
+    get spent() {
+        return false;
     }
-    // A source serialised anywhere is described, never copied.
     toJSON() {
-        const desc = { binary$: 'bytes', size: this.size };
+        const desc = { binary$: this.kind };
+        if (null != this.size) {
+            desc.size = this.size;
+        }
         if (null != this.type) {
             desc.type = this.type;
         }
         return desc;
     }
 }
+exports.BinarySourceBase = BinarySourceBase;
+// File content a caller hands the SDK, held as given. A string is content,
+// sent encoded as UTF-8: nothing here reads a path.
+class BinarySource extends BinarySourceBase {
+    kind = 'bytes';
+    data;
+    constructor(data, opts = {}) {
+        super(opts);
+        this.data = data;
+    }
+    get size() {
+        return isBlob(this.data) ? this.data.size : this.data.byteLength;
+    }
+    get replayable() {
+        return true;
+    }
+    async *open(_ctx) {
+        yield isBlob(this.data) ? new Uint8Array(await this.data.arrayBuffer()) :
+            this.data;
+    }
+    async *openAt(_ctx, offset) {
+        yield isBlob(this.data) ?
+            new Uint8Array(await this.data.slice(offset).arrayBuffer()) :
+            this.data.subarray(offset);
+    }
+}
 exports.BinarySource = BinarySource;
+// A string cut to at most `max` bytes of UTF-8, never inside a character.
+function cutUtf8(text, max) {
+    const encoder = new TextEncoder();
+    let out = '';
+    let size = 0;
+    for (const char of text) {
+        size += encoder.encode(char).byteLength;
+        if (max < size) {
+            break;
+        }
+        out += char;
+    }
+    return out;
+}
 function isBlob(value) {
     return 'undefined' !== typeof Blob && value instanceof Blob;
 }
@@ -73,8 +118,148 @@ const binary = {
 };
 exports.binary = binary;
 function isSource(value) {
+    return value instanceof BinarySourceBase || isBlob(value);
+}
+// A source read from memory: core sends its bytes or Blob as they are.
+function inMemory(value) {
     return value instanceof BinarySource || isBlob(value);
 }
+// A client's source constructors. Those beyond bytes belong to a plugin of
+// the binary feature, reached through the client while it is active.
+function makeBinary(client) {
+    const make = (plugin, kind, args) => {
+        const source = client._binary?.source?.(kind);
+        if ('function' !== typeof source) {
+            throw client._rootctx.error('binary_feature_inactive', 'client.binary.' + kind +
+                '() needs the binary feature\'s ' + plugin + ', which this SDK does not have active.');
+        }
+        return source(client._rootctx, ...args);
+    };
+    return {
+        bytes: binary.bytes,
+        stream: (stream, opts) => make('stream plugin', 'stream', [stream, opts]),
+        path: (path, opts) => make('fs plugin', 'path', [path, opts]),
+    };
+}
+// A body that streams from its sources, read part by part per attempt. Only
+// a source of the binary feature's plugins makes one.
+class BodyPlan {
+    parts;
+    type;
+    // What a source threw while the transport read it, which the transport
+    // reports as its own failure.
+    failure;
+    #open = new Set();
+    constructor(parts, type) {
+        this.parts = parts;
+        this.type = type;
+    }
+    get size() {
+        let size = 0;
+        for (const part of this.parts) {
+            const n = part instanceof BinarySourceBase ? part.size : part.byteLength;
+            if (null == n) {
+                return undefined;
+            }
+            size += n;
+        }
+        return size;
+    }
+    get replayable() {
+        return this.parts.every((part) => !(part instanceof BinarySourceBase) || part.replayable);
+    }
+    open(ctx) {
+        const plan = this;
+        const parts = this.parts;
+        const transfer = ctx.transfer;
+        let at = 0;
+        let reader = undefined;
+        if (null != transfer) {
+            transfer.attempt = (transfer.attempt || 0) + 1;
+            transfer.count = 0;
+        }
+        const count = (chunk) => {
+            if (null != transfer) {
+                transfer.count += chunk.byteLength;
+                // A report that fails is the caller's, never the body's.
+                try {
+                    transfer.tick?.();
+                }
+                catch (_e) { }
+            }
+            return chunk;
+        };
+        const next = async () => {
+            for (;;) {
+                if (null != reader) {
+                    const got = await reader.next();
+                    if (!got.done) {
+                        return count(toBytes(got.value));
+                    }
+                    plan.#open.delete(reader);
+                    reader = undefined;
+                }
+                if (parts.length <= at) {
+                    return undefined;
+                }
+                const part = parts[at++];
+                if (part instanceof BinarySourceBase) {
+                    reader = part.open(ctx)[Symbol.asyncIterator]();
+                    plan.#open.add(reader);
+                }
+                else if (0 < part.byteLength) {
+                    return count(part);
+                }
+            }
+        };
+        return new ReadableStream({
+            async pull(controller) {
+                try {
+                    const chunk = await next();
+                    if (null == chunk) {
+                        controller.close();
+                    }
+                    else {
+                        controller.enqueue(chunk);
+                    }
+                }
+                catch (err) {
+                    plan.failure = err;
+                    throw err;
+                }
+            },
+            async cancel() {
+                await reader?.return?.();
+            },
+        });
+    }
+    // A request that ended before its body was read whole lets its sources go:
+    // a caller's stream is cancelled, a file closed.
+    async release() {
+        const open = [...this.#open];
+        this.#open.clear();
+        for (const reader of open) {
+            try {
+                await reader.return?.(undefined);
+            }
+            catch (_e) { }
+        }
+        for (const part of this.parts) {
+            await part.release?.();
+        }
+    }
+    toJSON() {
+        const desc = { binary$: 'stream' };
+        if (null != this.size) {
+            desc.size = this.size;
+        }
+        if (null != this.type) {
+            desc.type = this.type;
+        }
+        return desc;
+    }
+}
+exports.BodyPlan = BodyPlan;
 // The path of the first source in a value, or undefined.
 function sourceAt(value, path, depth, seen) {
     if (null == value || 'object' !== typeof value || MAXDEPTH <= depth || seen.includes(value)) {
@@ -94,6 +279,10 @@ function sourceAt(value, path, depth, seen) {
         }
     }
     return undefined;
+}
+// The path of the first source anywhere in a value, or undefined.
+function sourceIn(value) {
+    return sourceAt(value, '', 0, []);
 }
 // The data keys whose values are file content: a multipart or form body's
 // binary fields, and the whole of a raw body.

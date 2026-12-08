@@ -82,6 +82,7 @@ const utility_1 = require("../../utility");
         token_ref01_data = (await token_ref01_ent.create(token_ref01_data)).data();
         (0, node_assert_1.default)(null != token_ref01_data);
     });
+    // <[SLOT:file]>
 });
 // main.kit.test.live.strict is true (the default is true): a live
 // request that fails, or a live test missing an input it needs,

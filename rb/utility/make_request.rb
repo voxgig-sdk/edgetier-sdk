@@ -1,10 +1,14 @@
 # Edgetier SDK utility: make_request
 require_relative '../core/response'
 require_relative '../core/result'
+require_relative 'binary'
+require_relative 'transfer'
 module EdgetierUtilities
   # @param ctx [EdgetierContext]
   # @return [Array(EdgetierResponse, nil), Array(nil, EdgetierError)]
   MakeRequest = ->(ctx) {
+    # A PreRequest hook refuses the operation by placing its error here.
+    return nil, ctx.out["request"] if ctx.out["request"].is_a?(EdgetierError)
     return ctx.out["request"], nil if ctx.out["request"]
 
     spec = ctx.spec
@@ -23,7 +27,8 @@ module EdgetierUtilities
       return response, nil
     end
 
-    ctx.ctrl.explain["fetchdef"] = fetchdef if ctx.ctrl.explain
+    # The transfer record can come to hold the bytes it read: never shown.
+    ctx.ctrl.explain["fetchdef"] = fetchdef.reject { |k, _| k == "transfer" || k == "reopen" } if ctx.ctrl.explain
 
     # What the transport is handed, for the hooks after this step.
     ctx.out["fetchdef"] = fetchdef
@@ -46,10 +51,17 @@ module EdgetierUtilities
     elsif fetched.nil?
       response = EdgetierResponse.new({ "err" => ctx.make_error("request_no_response", "response: undefined") })
     elsif fetched.is_a?(Hash)
+      EdgetierUtilities.register_location(ctx, url, fetched)
       response = EdgetierResponse.new(fetched)
     else
       response.err = ctx.make_error("request_invalid_response", "response: invalid type")
     end
+
+    # A source that failed while the transport read it says why; the
+    # transport's own report names only itself.
+    failure = spec.body.is_a?(EdgetierBodyPlan) ? spec.body.failure : nil
+    response.err = failure if !failure.nil? && !response.err.nil?
+    spec.body.release if spec.body.is_a?(EdgetierBodyPlan)
 
     spec.step = "postrequest"
     ctx.response = response

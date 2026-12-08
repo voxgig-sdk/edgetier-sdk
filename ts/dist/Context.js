@@ -9,7 +9,6 @@ class Context {
     id = 'C' + ('' + Math.random()).substring(2, 10);
     // Store the output of each operation step.
     out = {};
-    // Store for the current operation.
     current = new WeakMap();
     // Set by makeError as it fires PreUnexpected, which fires once per operation.
     unexpectedFired = false;
@@ -35,6 +34,8 @@ class Context {
     // The values of the point's binary fields, lifted out of reqdata.
     sources;
     entity;
+    // A binary handle's transfer: the control's own record, counted in place.
+    transfer;
     // Shared persistent store.
     shared;
     constructor(ctxmap, basectx) {
@@ -48,6 +49,7 @@ class Context {
         const basectrl = null == opname ? (0, StructUtility_1.getprop)(basectx, 'ctrl', this.ctrl) : this.ctrl;
         this.ctrl = (0, StructUtility_1.getprop)(ctxmap, 'ctrl', basectrl);
         this.meta = (0, StructUtility_1.getprop)(ctxmap, 'meta', (0, StructUtility_1.getprop)(basectx, 'meta', this.meta));
+        this.transfer = (0, StructUtility_1.getprop)(this.ctrl, 'transfer');
         this.config = (0, StructUtility_1.getprop)(ctxmap, 'config', (0, StructUtility_1.getprop)(basectx, 'config'));
         this.entopts = (0, StructUtility_1.getprop)(ctxmap, 'entopts', (0, StructUtility_1.getprop)(basectx, 'entopts'));
         this.options = (0, StructUtility_1.getprop)(ctxmap, 'options', (0, StructUtility_1.getprop)(basectx, 'options'));

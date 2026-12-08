@@ -179,6 +179,7 @@ func MakeConfig() map[string]any {
 					"active": false,
 				},
 				"optspec": map[string]any{
+					"binary": "`$MAP`",
 					"entity": "`$MAP`",
 					"net": "`$MAP`",
 				},
@@ -2417,16 +2418,11 @@ func MakeConfig() map[string]any {
 				"url": "https://mcp.edgetier.com/mcp",
 			},
 		},
-		"credential": []any{
-			"apikey",
-		},
 		"schemes": []any{
 			map[string]any{
 				"name": "bearer",
 				"kind": "key",
-				"credential": []any{
-					"apikey",
-				},
+				"credential": []any{},
 				"auth": map[string]any{
 					"prefix": "Bearer",
 				},

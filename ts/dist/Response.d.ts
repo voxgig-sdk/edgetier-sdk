@@ -6,6 +6,7 @@ declare class Response {
     text: () => Promise<string | undefined>;
     err?: Error;
     body?: any;
+    stream?: any;
     constructor(resmap: Record<string, any>);
 }
 export { Response, };

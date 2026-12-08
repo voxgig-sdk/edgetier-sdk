@@ -12,17 +12,24 @@
 --      "call a nil value" and FAILS the test, as does an SDK module that
 --      does not load. A seeded-fixture miss surfaces
 --      as a tolerated (nil, err) not-found domain error, not a raised error.
---   3. Completeness: total == executed + illustration per doc. A block that
---      is neither runnable nor an explicit comment-only placeholder FAILS
---      the gate, so no runnable example can be silently skipped.
+--      A block that writes a file names it relative, and runs with that
+--      name moved into a temporary directory of its own, removed after.
+--      A block that drives an upload session is compiled only: the mock
+--      answers no upload session.
+--   3. Completeness: total == executed + session + illustration per doc. A
+--      block that is none of these FAILS the gate, so no runnable example
+--      can be silently skipped.
 
 local SDK_MODULE = "edgetier_sdk"
 
 -- A test-mode client seeded with a fixture for every entity. The constructor
 -- of each runnable snippet is rewritten to this form so the offline mock has
 -- data to return.
-local TEST_SEED = '{ entity = { ["agent"] = { ["test01"] = { id = "test01", ["agentId"] = "test01" } }, ["contact"] = { ["test01"] = { id = "test01", ["contactId"] = "test01" } }, ["event"] = { ["test01"] = { id = "test01" } }, ["event_webhook"] = { ["test01"] = { id = "test01", ["eventWebhookId"] = "test01" } }, ["event_webhook_secret"] = { ["test01"] = { id = "test01" } }, ["interaction"] = { ["test01"] = { id = "test01", ["interactionId"] = "test01" } }, ["interaction_variable"] = { ["test01"] = { id = "test01" } }, ["recording"] = { ["test01"] = { id = "test01" } }, ["recording_url"] = { ["test01"] = { id = "test01" } }, ["tag"] = { ["test01"] = { id = "test01", ["tagId"] = "test01" } }, ["tag_group"] = { ["test01"] = { id = "test01", ["tagGroupId"] = "test01" } }, ["token"] = { ["test01"] = { id = "test01" } } } }'
-local TEST_CTOR = "sdk.test(" .. TEST_SEED .. ")"
+local TEST_SEED = '{ ["entity"] = { ["agent"] = { ["test01"] = { ["id"] = "test01", ["agentId"] = "test01" } }, ["contact"] = { ["test01"] = { ["id"] = "test01", ["contactId"] = "test01" } }, ["event"] = { ["test01"] = { ["id"] = "test01" } }, ["event_webhook"] = { ["test01"] = { ["id"] = "test01", ["eventWebhookId"] = "test01" } }, ["event_webhook_secret"] = { ["test01"] = { ["id"] = "test01" } }, ["interaction"] = { ["test01"] = { ["id"] = "test01", ["interactionId"] = "test01" } }, ["interaction_variable"] = { ["test01"] = { ["id"] = "test01" } }, ["recording"] = { ["test01"] = { ["id"] = "test01" } }, ["recording_url"] = { ["test01"] = { ["id"] = "test01" } }, ["tag"] = { ["test01"] = { ["id"] = "test01", ["tagId"] = "test01" } }, ["tag_group"] = { ["test01"] = { ["id"] = "test01", ["tagGroupId"] = "test01" } }, ["token"] = { ["test01"] = { ["id"] = "test01" } } } }'
+local TEST_CTOR = "sdk.test(" .. TEST_SEED .. ", {})"
+
+-- The accessors of the entities that are upload sessions.
+local SESSIONS = {  }
 
 local function script_dir()
   local src = debug.getinfo(1, "S").source
@@ -47,6 +54,31 @@ local function read_doc(relpath)
     end
   end
   return nil
+end
+
+-- A block that calls send() or resume() on an upload session entity.
+local function is_session(block)
+  for _, name in ipairs(SESSIONS) do
+    local at = block:find("client:" .. name .. "%(")
+    if at ~= nil and (block:find(":send%(", at) or block:find(":resume%(", at)) then
+      return true
+    end
+  end
+  return false
+end
+
+-- A file a block writes, as a relative "<name>.bin", is moved into a new
+-- temporary directory, which the caller removes.
+local function in_tmpdir(src)
+  if not src:find('"[%w_]+%.bin"') then
+    return src, nil
+  end
+  local dir = os.tmpname()
+  os.remove(dir)
+  assert(os.execute("mkdir -p '" .. dir .. "'"))
+  return src:gsub('"([%w_]+%.bin)"', function(name)
+    return '"' .. dir .. "/" .. name .. '"'
+  end), dir
 end
 
 local function trim(s)
@@ -183,14 +215,23 @@ for _, doc in ipairs(DOCS) do
     it(doc.label .. ": every runnable lua block runs offline in test mode",
       function()
       local ran = 0
+      local executed, checked = {}, {}
       for i, block in ipairs(blocks) do
-        if is_runnable(block) and not is_illustration(block) then
-          local src = make_runnable(block)
+        if is_session(block) and not is_illustration(block) then
+          local chunk, err = load(make_runnable(block), "=" .. doc.label .. "-session-" .. i)
+          assert.is_not_nil(chunk,
+            doc.label .. " session block #" .. i .. " failed to compile: " .. tostring(err))
+          checked[#checked + 1] = i
+        elseif is_runnable(block) and not is_illustration(block) then
+          local src, dir = in_tmpdir(make_runnable(block))
           local chunk, err = load(src, "=" .. doc.label .. "-run-" .. i)
           assert.is_not_nil(chunk,
             doc.label .. " runnable block #" .. i .. " failed to compile: " ..
             tostring(err) .. "\n----\n" .. src .. "\n----")
           local ok, e = pcall(chunk)
+          if dir ~= nil then
+            os.execute("rm -rf '" .. dir .. "'")
+          end
           if not ok then
             local msg = tostring(e)
             if type(e) == "table" and e.is_sdk_error then
@@ -218,19 +259,26 @@ for _, doc in ipairs(DOCS) do
               "\n----\n" .. src .. "\n----")
           end
           ran = ran + 1
+          executed[#executed + 1] = i
         end
       end
+      print(string.format("[readme-lua] %s: executed blocks %s%s", doc.label,
+        0 == #executed and "none" or table.concat(executed, ", "),
+        0 == #checked and "" or ("; compiled only, as the mock answers no upload session: " ..
+          table.concat(checked, ", "))))
       assert.is_true(ran > 0,
         "expected at least one runnable lua block in " .. doc.label)
     end)
 
     it(doc.label .. ": every lua block is executed or an explicit " ..
       "illustration (completeness)", function()
-      local executed, illustration = 0, 0
+      local executed, session, illustration = 0, 0, 0
       local unclassified = {}
       for i, block in ipairs(blocks) do
         if is_illustration(block) then
           illustration = illustration + 1
+        elseif is_session(block) then
+          session = session + 1
         elseif is_runnable(block) then
           executed = executed + 1
         else
@@ -241,12 +289,13 @@ for _, doc in ipairs(DOCS) do
         doc.label .. " has lua block(s) that are neither runnable nor a " ..
         "recognized illustration and would be silently untested: #" ..
         table.concat(unclassified, ", #"))
-      assert.are.equal(#blocks, executed + illustration,
+      assert.are.equal(#blocks, executed + session + illustration,
         doc.label .. " completeness: total " .. #blocks ..
-        " != executed " .. executed .. " + illustration " .. illustration)
+        " != executed " .. executed .. " + session " .. session ..
+        " + illustration " .. illustration)
       print(string.format(
-        "[readme-lua] %s: total=%d executed=%d illustration=%d",
-        doc.label, #blocks, executed, illustration))
+        "[readme-lua] %s: total=%d executed=%d session=%d illustration=%d",
+        doc.label, #blocks, executed, session, illustration))
     end)
   end)
 end

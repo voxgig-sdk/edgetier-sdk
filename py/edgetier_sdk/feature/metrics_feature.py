@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 
 from edgetier_sdk.feature.base_feature import EdgetierBaseFeature
+from edgetier_sdk.utility.transfer import transfer_moved
 from edgetier_sdk.utility.op_key import op_file_key
 
 
@@ -78,6 +79,13 @@ class EdgetierMetricsFeature(EdgetierBaseFeature):
 
         self._bump(metrics["total"], ok, dur)
         self._bump(op_bucket, ok, dur)
+
+        moved = transfer_moved(ctx)
+        if moved is not None and isinstance(moved.get("bytes"), int):
+            way = "read" if moved["direction"] == "read" else "written"
+            for bucket in (metrics["total"], op_bucket):
+                tally = bucket.setdefault("bytes", {"read": 0, "written": 0})
+                tally[way] += moved["bytes"]
 
         sink = self.options.get("sink")
         if callable(sink):

@@ -54,8 +54,9 @@ EdgetierSDK.__newindex = function(self, key, val)
   end
 end
 
--- Builds the file sources a binary field or a raw body takes:
--- `client.binary.bytes(data, { name = ..., type = ... })`.
+-- Builds the file sources a binary field or a raw body takes. On the class,
+-- `bytes` alone; per client, `stream` and `path` too, which belong to the
+-- binary feature's plugins: `client.binary.bytes(data, { name = ..., type = ... })`.
 EdgetierSDK.binary = require("utility.binary").binary
 
 -- The client's own record: what a serialiser or clean's snapshot sees in
@@ -86,6 +87,7 @@ EdgetierSDK._make_feature = _make_feature
 
 function EdgetierSDK.new(options)
   local self = setmetatable({}, EdgetierSDK)
+  self.binary = require("utility.binary").make_binary(self)
   self.mode = "live"
   self.features = {}
   self.options = nil

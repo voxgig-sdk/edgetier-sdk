@@ -33,6 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.fileContent = fileContent;
 exports.makeStepData = makeStepData;
 exports.makeMatch = makeMatch;
 exports.makeReqdata = makeReqdata;
@@ -242,5 +243,13 @@ function loadEnvLocal(file) {
             process.env[key] = val;
         }
     }
+}
+// A file flow's content, by apidef's rule; a text line feed stands for k = 95.
+function fileContent(content, size, seed) {
+    const n = 'text' === content ? 96 : 256;
+    const ks = Array.from({ length: size }, (_, i) => (seed + 7 * Math.floor(i / 2)) % n);
+    return 'text' === content ?
+        ks.map((k) => 95 === k ? '\n' : String.fromCharCode(32 + k)).join('') :
+        Uint8Array.from(ks);
 }
 //# sourceMappingURL=utility.js.map

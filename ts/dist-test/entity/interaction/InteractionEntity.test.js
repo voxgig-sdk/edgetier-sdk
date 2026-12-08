@@ -95,6 +95,7 @@ const utility_1 = require("../../utility");
         const interaction_ref01_data_dt0 = (await interaction_ref01_ent.load(interaction_ref01_match_dt0)).data();
         (0, node_assert_1.default)(interaction_ref01_data_dt0.interactionId === interaction_ref01_data.interactionId);
     });
+    // <[SLOT:file]>
 });
 // main.kit.test.live.strict is true (the default is true): a live
 // request that fails, or a live test missing an input it needs,

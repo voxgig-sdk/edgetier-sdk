@@ -38,7 +38,7 @@ module EdgetierUtilities
     type = nil
 
     if source?(value)
-      content = value.data
+      content = value.is_a?(EdgetierBinarySource) ? value.data : value
       filename = base_name(value.name)
       type = value.type
     end
@@ -53,7 +53,7 @@ module EdgetierUtilities
       "name" => name,
       "filename" => filename,
       "type" => type || field["media"] || OCTET_MEDIA,
-      "content" => bytes?(content) ? content : to_bytes(item_text(content)),
+      "content" => source?(content) || bytes?(content) ? content : to_bytes(item_text(content)),
     }
   end
 
@@ -76,7 +76,7 @@ module EdgetierUtilities
   EncodeMultipart = ->(ctx, data, lifted) {
     body = EdgetierStruct.getprop(ctx.point, "body")
     boundary = ctx.utility.multipart_boundary.call(ctx).to_s
-    out = "".b
+    chunks = []
 
     EdgetierUtilities.body_items(body, data, lifted).each do |item|
       part = if item["binary"]
@@ -96,13 +96,18 @@ module EdgetierUtilities
         (part["filename"].nil? ? "" : "; filename=\"" +
           EdgetierUtilities.multipart_quoted(part["filename"]) + "\"") + CRLF +
         (part["type"].nil? ? "" : "Content-Type: #{part['type']}#{CRLF}") + CRLF
-      out << EdgetierUtilities.to_bytes(head) << part["content"].b << CRLF.b
+      content = part["content"]
+      chunks << EdgetierUtilities.to_bytes(head) << (content.is_a?(String) ? content.b : content) << CRLF.b
     end
 
-    out << "--#{boundary}--#{CRLF}".b
+    chunks << "--#{boundary}--#{CRLF}".b
 
     media = EdgetierStruct.getprop(body, "media")
     declared = media.is_a?(String) ? media.split(";").first.to_s.strip : ""
-    { "type" => (declared.empty? ? MULTIPART_MEDIA : declared) + "; boundary=" + boundary, "body" => out }
+    type = (declared.empty? ? MULTIPART_MEDIA : declared) + "; boundary=" + boundary
+    if chunks.any? { |chunk| EdgetierUtilities.source?(chunk) }
+      return { "type" => type, "body" => EdgetierBodyPlan.new(chunks, type) }
+    end
+    { "type" => type, "body" => chunks.join.b }
   }
 end

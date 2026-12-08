@@ -16,8 +16,18 @@ type EdgetierSDK struct {
 	rootctx  *Context
 	// Builds the file sources a binary field or a raw body takes.
 	Binary BinaryMaker
+	// The active binary feature, set by its Init.
+	binarySeam BinarySeam
 	// Signs a redirect hop the transport follows; set by a signing feature.
 	Signer func(ctx *Context, fullurl string, fetchdef map[string]any) (map[string]any, error) `json:"-"`
+}
+
+func (sdk *EdgetierSDK) BinarySeam() BinarySeam {
+	return sdk.binarySeam
+}
+
+func (sdk *EdgetierSDK) SetBinarySeam(seam BinarySeam) {
+	sdk.binarySeam = seam
 }
 
 func NewEdgetierSDK(options map[string]any) (*EdgetierSDK, error) {
@@ -25,6 +35,7 @@ func NewEdgetierSDK(options map[string]any) (*EdgetierSDK, error) {
 		Mode:     "live",
 		Features: []Feature{},
 	}
+	sdk.Binary = BinaryMaker{client: sdk}
 
 	sdk.utility = NewUtility()
 

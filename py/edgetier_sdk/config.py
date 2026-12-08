@@ -204,6 +204,7 @@ def make_config():
           "active": False,
         },
         "optspec": {
+          "binary": "`$MAP`",
           "entity": "`$MAP`",
           "net": "`$MAP`",
         },
@@ -2442,16 +2443,11 @@ def make_config():
         "url": "https://mcp.edgetier.com/mcp",
       },
     ],
-        "credential": [
-      "apikey",
-    ],
         "schemes": [
       {
         "name": "bearer",
         "kind": "key",
-        "credential": [
-          "apikey",
-        ],
+        "credential": [],
         "auth": {
           "prefix": "Bearer",
         },

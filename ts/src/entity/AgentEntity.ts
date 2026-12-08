@@ -40,6 +40,7 @@ class AgentEntity extends EdgetierEntityBase<Agent> {
 
 
 
+
   async load(this: any, reqmatch?: AgentLoadMatch, ctrl?: Control): Promise<AgentEntity> {
 
     const utility = this._utility

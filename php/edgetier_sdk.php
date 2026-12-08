@@ -30,6 +30,10 @@ class EdgetierSDK implements \JsonSerializable
     public ?array $options;
 
     private $_utility;
+
+    // The active binary feature, set by its init; null without it.
+    public mixed $_binary = null;
+    private ?EdgetierBinaryMaker $_binaryMaker = null;
     private $_rootctx;
 
     public function __construct(array $options = [])
@@ -161,9 +165,9 @@ class EdgetierSDK implements \JsonSerializable
     }
 
     // Builds the file sources a binary field or a raw body takes.
-    public function binary(): EdgetierBinary
+    public function binary(): EdgetierBinaryMaker
     {
-        return new EdgetierBinary();
+        return $this->_binaryMaker ??= new EdgetierBinaryMaker($this);
     }
 
     public function prepare(array $fetchargs = []): mixed

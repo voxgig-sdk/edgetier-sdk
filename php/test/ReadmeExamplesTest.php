@@ -17,10 +17,12 @@ declare(strict_types=1);
 //      PHP-level error (undefined method, wrong-arg-count, TypeError, ...)
 //      REGARDLESS of exit code, so a bug a documented try/catch swallows and
 //      echoes cannot slip through. Expected not-found domain errors are
-//      tolerated.
+//      tolerated. Each runs in a directory of its own as the current one, as
+//      a file example writes there. A block that drives an upload session is
+//      syntax-checked only: the mock answers no session.
 //   3. COMPLETENESS — every block is partitioned into exactly one of
-//      {executed, syntaxchecked-nonrunnable, illustration}; the counts must sum
-//      to the total. A runnable-looking block that was not executed belongs to
+//      {executed, syntaxchecked-nonrunnable, syntaxchecked-session,
+//      illustration}; the counts must sum to the total. A runnable-looking block that was not executed belongs to
 //      no bucket and FAILS the gate.
 //
 // PHP is dynamically typed, so syntax + actually running every example is the
@@ -63,6 +65,21 @@ class ReadmeExamplesTest extends TestCase
         'tag' => 'tagId',
         'tag_group' => 'tagGroupId',
     ];
+
+    // Fixture key => the records a file example addresses, by id.
+    private const FILE_RECORDS = [];
+
+    // Fixture key => the slot content those records hold.
+    private const FILE_BINARY = [];
+
+    // The simulated network the seed adds, where a file example resumes a download.
+    private const FILE_NET = [];
+
+    // A block that drives an upload session, which the mock does not answer.
+    private const SESSION_CALL = null;
+
+    // The client options every seeded constructor adds.
+    private const SDK_OPTS = null;
 
     // Documented SDK method names — used only to recognise the NARROW
     // signature/method-table "illustration" class.
@@ -125,11 +142,19 @@ class ReadmeExamplesTest extends TestCase
      */
     private function isRunnable(string $b): bool
     {
+        if ($this->isSession($b)) {
+            return false;
+        }
         $cls = preg_quote(self::SDK_CLASS, '/');
         return preg_match('/new\s+' . $cls . '\b/', $b) === 1
             || preg_match('/' . $cls . '::test\b/', $b) === 1
             || preg_match('/\$client\s*->/', $b) === 1
             || preg_match('/->\s*(?:load|list|create|update|patch|remove)\s*\(/', $b) === 1;
+    }
+
+    private function isSession(string $b): bool
+    {
+        return null !== self::SESSION_CALL && preg_match(self::SESSION_CALL, $b) === 1;
     }
 
     /**
@@ -182,9 +207,12 @@ class ReadmeExamplesTest extends TestCase
         return false;
     }
 
-    /** Partition label for a block: exactly one of the four. */
+    /** Partition label for a block: exactly one of the five. */
     private function classify(string $b): string
     {
+        if ($this->isSession($b)) {
+            return 'syntaxchecked_session';
+        }
         if ($this->isRunnable($b)) {
             return 'executed';
         }
@@ -257,15 +285,23 @@ class ReadmeExamplesTest extends TestCase
         $refs = [];
         foreach (self::ENTITIES as $name => $storage) {
             if (preg_match('/\$client->' . preg_quote($name, '/') . '\b/', $block)) {
-                $refs[$storage] = ["test01" => self::seedRecord($storage)];
+                $refs[$storage] = ["test01" => self::seedRecord($storage)] + (self::FILE_RECORDS[$storage] ?? []);
             }
         }
         if (empty($refs)) {
             foreach (self::ENTITIES as $storage) {
-                $refs[$storage] = ["test01" => self::seedRecord($storage)];
+                $refs[$storage] = ["test01" => self::seedRecord($storage)] + (self::FILE_RECORDS[$storage] ?? []);
             }
         }
-        return ["entity" => $refs];
+        $seed = ["entity" => $refs];
+        $binary = array_intersect_key(self::FILE_BINARY, $refs);
+        if ([] !== $binary) {
+            $seed["binary"] = $binary;
+            if ([] !== self::FILE_NET) {
+                $seed["net"] = self::FILE_NET;
+            }
+        }
+        return $seed;
     }
 
     /**
@@ -279,7 +315,7 @@ class ReadmeExamplesTest extends TestCase
     private function toRunner(string $block, string $sdk): string
     {
         $cls = self::SDK_CLASS;
-        $fixtures = var_export($this->fixturesFor($block), true);
+        $fixtures = var_export($this->fixturesFor($block), true) . ', ' . var_export(self::SDK_OPTS, true);
         $body = preg_replace('/^\s*<\?php\s*/', '', $block);
         // Drop the doc's own require of the SDK file; we require it by absolute path.
         $body = preg_replace(
@@ -349,15 +385,17 @@ class ReadmeExamplesTest extends TestCase
             }
 
             $driver = $dir . '/_driver.php';
-            file_put_contents($driver, $this->batchDriver($paths));
-            [$text, $rc] = $this->runOutput('php ' . escapeshellarg($driver));
+            file_put_contents($driver, $this->batchDriver($paths, $dir));
+            [$text, $rc] = $this->runOutput('php ' . escapeshellarg($driver), $dir);
 
             foreach ($runnable as $i => $blk) {
                 $seg = $this->batchSegment($text, $i);
                 if ($seg === null) {
                     // No END marker: the batch died inside or before this
                     // snippet. Re-run it alone so the verdict is isolated.
-                    [$seg, $src] = $this->runOutput('php ' . escapeshellarg($paths[$i]));
+                    $alone = $dir . '/alone_' . $i;
+                    @mkdir($alone, 0700, true);
+                    [$seg, $src] = $this->runOutput('php ' . escapeshellarg($paths[$i]), $alone);
                     $rc = $src;
                 }
                 $uncaught = preg_match(self::UNCAUGHT, $seg, $raised) === 1 &&
@@ -367,9 +405,7 @@ class ReadmeExamplesTest extends TestCase
                 }
             }
 
-            foreach ($paths as $f) { @unlink($f); }
-            @unlink($driver);
-            @rmdir($dir);
+            self::removeTree($dir);
         }
         $this->assertGreaterThan(0, $ran, 'expected at least one runnable example to execute');
         $this->assertSame([], $failures, "docs php examples raised a real error when run offline:\n" . implode("\n\n", $failures));
@@ -382,11 +418,11 @@ class ReadmeExamplesTest extends TestCase
      * in flight, so the harness can tell "this one died" from "the batch
      * stopped before reaching it", and re-run only what it must.
      */
-    private function runOutput(string $command): array
+    private function runOutput(string $command, string $cwd): array
     {
         // A printed entity can include the client graph. Scan the stream;
         // retaining all output (and a second joined copy) exhausts PHP's heap.
-        $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+        $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $cwd);
         if (!is_resource($process)) throw new RuntimeException('Could not run README example');
         $summary = '';
         $tail = '';
@@ -412,7 +448,21 @@ class ReadmeExamplesTest extends TestCase
         return [$summary, proc_close($process)];
     }
 
-    private function batchDriver(array $paths): string
+    private static function removeTree(string $path): void
+    {
+        if (is_dir($path) && !is_link($path)) {
+            foreach (scandir($path) ?: [] as $name) {
+                if ('.' !== $name && '..' !== $name) {
+                    self::removeTree($path . '/' . $name);
+                }
+            }
+            @rmdir($path);
+        } else {
+            @unlink($path);
+        }
+    }
+
+    private function batchDriver(array $paths, string $dir): string
     {
         // NOWDOC, not heredoc. The driver is PHP source that must survive
         // being embedded verbatim: a heredoc interpolates it, and $e['message']
@@ -433,6 +483,10 @@ register_shutdown_function(function () use (&$__current) {
 });
 foreach ($__files as $__i => $__f) {
     $__current = $__i;
+    // A file example writes where it runs: a directory of its own.
+    $__run = __VOX_DIR__ . '/run_' . $__i;
+    @mkdir($__run, 0700, true);
+    chdir($__run);
     echo "\n@@VOXBEGIN " . $__i . "\n";
     try {
         (function ($__path) { include $__path; })($__f);
@@ -443,7 +497,7 @@ foreach ($__files as $__i => $__f) {
     $__current = null;
 }
 DRIVER;
-        return str_replace('__VOX_FILES__', var_export($paths, true), $tpl);
+        return str_replace(['__VOX_FILES__', '__VOX_DIR__'], [var_export($paths, true), var_export($dir, true)], $tpl);
     }
 
     /**
@@ -469,8 +523,8 @@ DRIVER;
 
     /**
      * COMPLETENESS GATE: every fenced php block is partitioned into exactly one
-     * of {executed, syntaxchecked-nonrunnable, illustration}. The three counts
-     * must sum to the total. A block that references the SDK but is neither
+     * of {executed, syntaxchecked-nonrunnable, syntaxchecked-session,
+     * illustration}. The counts must sum to the total. A block that references the SDK but is neither
      * runnable (so not executed) nor a narrow signature illustration is
      * "unclassified" — a runnable-looking example that would be silently skipped
      * — and fails the gate.
@@ -481,6 +535,7 @@ DRIVER;
         $buckets = [
             'executed' => [],
             'syntaxchecked_nonrunnable' => [],
+            'syntaxchecked_session' => [],
             'illustration' => [],
             'unclassified' => [],
         ];
@@ -490,18 +545,31 @@ DRIVER;
             $buckets[$cls][] = $blk;
             $doc = $blk['doc'];
             if (!isset($perDoc[$doc])) {
-                $perDoc[$doc] = ['total' => 0, 'executed' => 0, 'syntaxchecked_nonrunnable' => 0, 'illustration' => 0, 'unclassified' => 0];
+                $perDoc[$doc] = ['total' => 0, 'executed' => 0, 'syntaxchecked_nonrunnable' => 0,
+                    'syntaxchecked_session' => 0, 'illustration' => 0, 'unclassified' => 0,
+                    'ran' => [], 'session' => []];
             }
             $perDoc[$doc]['total']++;
             $perDoc[$doc][$cls]++;
+            if ('executed' === $cls) {
+                $perDoc[$doc]['ran'][] = $blk['n'];
+            } elseif ('syntaxchecked_session' === $cls) {
+                $perDoc[$doc]['session'][] = $blk['n'];
+            }
         }
 
         $summary = "ReadmeExamplesTest — php example coverage:\n";
         foreach ($perDoc as $doc => $c) {
             $summary .= sprintf(
                 "  %-14s total=%d executed=%d syntaxchecked=%d illustration=%d%s\n",
-                $doc, $c['total'], $c['executed'], $c['syntaxchecked_nonrunnable'], $c['illustration'],
-                $c['unclassified'] > 0 ? ' UNCLASSIFIED=' . $c['unclassified'] : ''
+                $doc, $c['total'], $c['executed'], $c['syntaxchecked_nonrunnable'] + $c['syntaxchecked_session'],
+                $c['illustration'], $c['unclassified'] > 0 ? ' UNCLASSIFIED=' . $c['unclassified'] : ''
+            );
+            $summary .= sprintf(
+                "  %-14s executed blocks %s%s\n",
+                $doc, [] === $c['ran'] ? 'none' : implode(', ', $c['ran']),
+                [] === $c['session'] ? '' : '; syntax-checked only, as the mock answers no upload session: ' .
+                    implode(', ', $c['session'])
             );
         }
         fwrite(STDERR, "\n" . $summary);
@@ -517,6 +585,7 @@ DRIVER;
         $total = count($blocks);
         $sum = count($buckets['executed'])
             + count($buckets['syntaxchecked_nonrunnable'])
+            + count($buckets['syntaxchecked_session'])
             + count($buckets['illustration']);
         $this->assertSame($total, $sum,
             "every php block must be executed, syntaxchecked-nonrunnable, or illustration.\n" . $summary);

@@ -8,7 +8,9 @@ declare class Control {
         slot: string;
         direction: 'read' | 'write';
         bytes?: Uint8Array;
+        [key: string]: any;
     };
+    progress?: (progress: Record<string, any>) => void;
     constructor(ctrlmap: Record<string, any>);
 }
 export { Control, };

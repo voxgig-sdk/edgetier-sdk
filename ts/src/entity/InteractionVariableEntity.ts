@@ -39,6 +39,7 @@ class InteractionVariableEntity extends EdgetierEntityBase<InteractionVariable> 
 
 
 
+
   async list(this: any, reqmatch?: InteractionVariableListMatch, ctrl?: Control): Promise<InteractionVariableEntity[]> {
 
     const utility = this._utility

@@ -50,7 +50,7 @@ class EdgetierMultipartCodec
         $filename = null;
         $type = null;
         if (EdgetierBinaryUtility::isSource($value)) {
-            $content = $value->data;
+            $content = $value instanceof EdgetierBinarySource ? $value->data : $value;
             $filename = self::baseName($value->name);
             $type = $value->type;
         }
@@ -62,7 +62,8 @@ class EdgetierMultipartCodec
             'name' => $name,
             'filename' => $filename,
             'type' => $type ?? $field['media'] ?? self::OCTET,
-            'content' => EdgetierBinaryUtility::toBytes($content),
+            'content' => EdgetierBinaryUtility::isSource($content) ? $content :
+                EdgetierBinaryUtility::toBytes($content),
         ];
     }
 
@@ -82,7 +83,7 @@ class EdgetierMultipartCodec
     {
         $body = \Voxgig\Struct\Struct::getprop($ctx->point, 'body');
         $boundary = (string)($ctx->utility->multipart_boundary)($ctx);
-        $out = '';
+        $out = [];
 
         foreach (EdgetierBinaryUtility::bodyItems($body, $data, $lifted) as $item) {
             $part = $item['binary']
@@ -95,15 +96,22 @@ class EdgetierMultipartCodec
                 return $ctx->make_error('binary_source_refused',
                     "The media type of the multipart field \"{$item['name']}\" contains a line break.");
             }
-            $out .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"" . self::quoted($part['name']) . '"' .
+            $out[] = "--{$boundary}\r\nContent-Disposition: form-data; name=\"" . self::quoted($part['name']) . '"' .
                 (null === $part['filename'] ? '' : '; filename="' . self::quoted($part['filename']) . '"') . "\r\n" .
-                (null === $part['type'] ? '' : "Content-Type: {$part['type']}\r\n") . "\r\n" .
-                $part['content'] . "\r\n";
+                (null === $part['type'] ? '' : "Content-Type: {$part['type']}\r\n") . "\r\n";
+            $out[] = $part['content'];
+            $out[] = "\r\n";
         }
-        $out .= "--{$boundary}--\r\n";
+        $out[] = "--{$boundary}--\r\n";
 
         $media = \Voxgig\Struct\Struct::getprop($body, 'media');
         $declared = is_string($media) ? trim(explode(';', $media)[0]) : '';
-        return ['type' => ('' === $declared ? self::MEDIA : $declared) . '; boundary=' . $boundary, 'body' => $out];
+        $type = ('' === $declared ? self::MEDIA : $declared) . '; boundary=' . $boundary;
+        foreach ($out as $chunk) {
+            if (EdgetierBinaryUtility::isSource($chunk)) {
+                return ['type' => $type, 'body' => new EdgetierBodyPlan($out, $type)];
+            }
+        }
+        return ['type' => $type, 'body' => implode('', $out)];
     }
 }

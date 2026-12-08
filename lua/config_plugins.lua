@@ -6,6 +6,8 @@
 -- a provider kind not listed here is unknown to this SDK - the four
 -- built-in kinds (env, memory, dotenv, file) come with the core and never
 -- appear here.
+-- The binary feature reads its plugins (stream, fs, digest) from the same
+-- table.
 
 
 local FEATURE_PLUGINS = {

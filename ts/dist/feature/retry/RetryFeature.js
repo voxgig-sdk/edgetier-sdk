@@ -2,6 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RetryFeature = void 0;
 const BaseFeature_1 = require("../base/BaseFeature");
+const MediaUtility_1 = require("../../utility/MediaUtility");
+const TransferUtility_1 = require("../../utility/TransferUtility");
 class RetryFeature extends BaseFeature_1.BaseFeature {
     version = '0.0.1';
     name = 'retry';
@@ -59,11 +61,33 @@ class RetryFeature extends BaseFeature_1.BaseFeature {
             if (true === signal?.aborted) {
                 throw signal.reason;
             }
+            // A stream body is sent again only from its reopen, and only where the
+            // method may be repeated; nothing buffers it to make it so.
+            const streamed = (0, MediaUtility_1.isStream)(fetchdef?.body);
+            if (streamed && !(0, TransferUtility_1.idempotent)(ctx, fetchdef)) {
+                if (threw) {
+                    throw res;
+                }
+                return res;
+            }
+            if (streamed && 'function' !== typeof fetchdef.reopen) {
+                return this._spent(ctx, res);
+            }
             const wait = this._backoff(res, attempt, minDelay, maxDelay, factor);
             this._track(ctx, attempt + 1, res, wait);
             await this._sleep(wait, signal);
             attempt++;
+            if (streamed) {
+                fetchdef = { ...fetchdef, body: (0, TransferUtility_1.resendBody)(fetchdef).body };
+            }
         }
+    }
+    _spent(ctx, res) {
+        const failed = res instanceof Error ? res.message : 'status ' + res?.status;
+        const err = ctx.error('binary_source_spent', 'The request failed (' + failed +
+            ') and is not retried: its body is a stream, which cannot be sent again.');
+        Object.defineProperty(err, 'cause', { value: res, writable: true, configurable: true });
+        return err;
     }
     _retryable(res) {
         if (null == res) {
