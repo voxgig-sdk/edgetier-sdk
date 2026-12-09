@@ -6,6 +6,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com) and
 
 ## [Unreleased]
 
+## [0.0.2]
+
 ### Changed
 
 - A client is created with or without its token. 0.0.1 refused, with the
@@ -34,6 +36,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com) and
 - Regenerated on `@voxgig/sdkgen` 4.63.1, from 4.61.0, with
   `@voxgig/apidef` 8.38.1, `@voxgig/docgen` 0.30.11 and `@voxgig/model`
   12.0.3, from the scaffold of `@voxgig/create-sdkgen` 0.35.3.
+- The Go SDK is tagged `go/v0.0.2`, and the CLI and the MCP server require
+  it at that version. `go get github.com/voxgig-sdk/edgetier-sdk/go@latest`
+  resolved `v0.0.1` until this release, which refuses a client made without
+  a token.
 
 ### Added
 

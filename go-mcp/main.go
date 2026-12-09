@@ -36,7 +36,7 @@ func main() {
 	server := mcp.NewServer(
 		&mcp.Implementation{
 			Name:    "edgetier",
-			Version: "0.0.1",
+			Version: "0.0.2",
 		},
 		nil,
 	)

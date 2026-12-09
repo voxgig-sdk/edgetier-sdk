@@ -226,12 +226,12 @@ printed.
 
 ### How the SDK is resolved
 
-`go.mod` requires `github.com/voxgig-sdk/edgetier-sdk/go` at `v0.0.1`, the SDK's own release
+`go.mod` requires `github.com/voxgig-sdk/edgetier-sdk/go` at `v0.0.2`, the SDK's own release
 tag, with no `replace`, so `go install` and the Go module proxy can resolve it.
 `make build` first writes a `go.work`, which git ignores, that replaces the SDK
 with the sibling Go SDK at `../go`, so a local build reads the SDK
 checkout instead of the release. The release tag of this module is cut
-only once the SDK's own `v0.0.1` tag is on the repository.
+only once the SDK's own `v0.0.2` tag is on the repository.
 
 ### Output format
 

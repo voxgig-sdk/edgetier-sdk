@@ -28,7 +28,7 @@ module EdgetierConfig
       "main" => {
         "name" => "Edgetier",
         "slug" => "edgetier",
-        "version" => "0.0.1",
+        "version" => "0.0.2",
         "target" => "rb",
       },
       "feature" => {

@@ -2,7 +2,7 @@ module github.com/voxgig-sdk/edgetier-sdk/go-cli
 
 go 1.24.7
 
-require github.com/voxgig-sdk/edgetier-sdk/go v0.0.1
+require github.com/voxgig-sdk/edgetier-sdk/go v0.0.2
 require github.com/boru-lang/boru/eng/go v0.0.2-0.20260804163932-0d66b55c5110
 
 require (

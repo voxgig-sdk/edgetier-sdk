@@ -80,15 +80,15 @@ deploy-dry-go-cli:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-go-cli
 
 tag-push-go-cli:
-	@set -e; tag="go-cli/v0.0.1"; \
+	@set -e; tag="go-cli/v0.0.2"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
-	  echo "[dry-run] boru filler token detected: would check that origin has go/v0.0.1, then create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
+	  echo "[dry-run] boru filler token detected: would check that origin has go/v0.0.2, then create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
 	if [ -z "$$token" ]; then echo "tag-push-go-cli: no GITHUB_TOKEN in env — run via make deploy-go-cli (boru vault exec)"; exit 1; fi; \
 	url=$$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#'); \
 	hdr="AUTHORIZATION: basic $$(printf 'x-access-token:%s' "$$token" | base64 | tr -d '\n')"; \
-	if [ -z "$$(git -c http.extraheader="$$hdr" ls-remote --tags "$$url" "refs/tags/go/v0.0.1")" ]; then \
-	  echo "tag-push-go-cli: go.mod requires the SDK at go/v0.0.1, which origin does not have yet: deploy that first."; exit 1; fi; \
+	if [ -z "$$(git -c http.extraheader="$$hdr" ls-remote --tags "$$url" "refs/tags/go/v0.0.2")" ]; then \
+	  echo "tag-push-go-cli: go.mod requires the SDK at go/v0.0.2, which origin does not have yet: deploy that first."; exit 1; fi; \
 	if git rev-parse -q --verify "refs/tags/$$tag" >/dev/null; then \
 	  echo "tag $$tag already exists — pushing existing tag"; \
 	else git tag -a "$$tag" -m "Release $$tag"; fi; \
@@ -103,15 +103,15 @@ deploy-dry-go-mcp:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-go-mcp
 
 tag-push-go-mcp:
-	@set -e; tag="go-mcp/v0.0.1"; \
+	@set -e; tag="go-mcp/v0.0.2"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
-	  echo "[dry-run] boru filler token detected: would check that origin has go/v0.0.1, then create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
+	  echo "[dry-run] boru filler token detected: would check that origin has go/v0.0.2, then create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
 	if [ -z "$$token" ]; then echo "tag-push-go-mcp: no GITHUB_TOKEN in env — run via make deploy-go-mcp (boru vault exec)"; exit 1; fi; \
 	url=$$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#'); \
 	hdr="AUTHORIZATION: basic $$(printf 'x-access-token:%s' "$$token" | base64 | tr -d '\n')"; \
-	if [ -z "$$(git -c http.extraheader="$$hdr" ls-remote --tags "$$url" "refs/tags/go/v0.0.1")" ]; then \
-	  echo "tag-push-go-mcp: go.mod requires the SDK at go/v0.0.1, which origin does not have yet: deploy that first."; exit 1; fi; \
+	if [ -z "$$(git -c http.extraheader="$$hdr" ls-remote --tags "$$url" "refs/tags/go/v0.0.2")" ]; then \
+	  echo "tag-push-go-mcp: go.mod requires the SDK at go/v0.0.2, which origin does not have yet: deploy that first."; exit 1; fi; \
 	if git rev-parse -q --verify "refs/tags/$$tag" >/dev/null; then \
 	  echo "tag $$tag already exists — pushing existing tag"; \
 	else git tag -a "$$tag" -m "Release $$tag"; fi; \
@@ -126,7 +126,7 @@ deploy-dry-lua:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-lua
 
 tag-push-lua:
-	@set -e; tag="lua/v0.0.1"; \
+	@set -e; tag="lua/v0.0.2"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
 	  echo "[dry-run] boru filler token detected: would create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
@@ -147,7 +147,7 @@ deploy-dry-php:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-php
 
 tag-push-php:
-	@set -e; tag="php/v0.0.1"; \
+	@set -e; tag="php/v0.0.2"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
 	  echo "[dry-run] boru filler token detected: would create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
@@ -168,7 +168,7 @@ deploy-dry-postman:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-postman
 
 tag-push-postman:
-	@set -e; tag="postman/v0.0.1"; \
+	@set -e; tag="postman/v0.0.2"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
 	  echo "[dry-run] boru filler token detected: would create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
@@ -189,7 +189,7 @@ deploy-dry-py:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-py
 
 tag-push-py:
-	@set -e; tag="py/v0.0.1"; \
+	@set -e; tag="py/v0.0.2"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
 	  echo "[dry-run] boru filler token detected: would create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
@@ -210,7 +210,7 @@ deploy-dry-rb:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-rb
 
 tag-push-rb:
-	@set -e; tag="rb/v0.0.1"; \
+	@set -e; tag="rb/v0.0.2"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
 	  echo "[dry-run] boru filler token detected: would create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \
@@ -231,7 +231,7 @@ deploy-dry-ts:
 	boru vault exec --dry-run --for=github=$(GITHUB_ALIAS) -- $(MAKE) tag-push-ts
 
 tag-push-ts:
-	@set -e; tag="v0.0.1"; \
+	@set -e; tag="v0.0.2"; \
 	token="$${GITHUB_TOKEN:-$$GH_TOKEN}"; \
 	if [ "$$token" = "$(BORU_DRY_RUN_FILLER)" ]; then \
 	  echo "[dry-run] boru filler token detected: would create (if missing) and push tag $$tag; nothing pushed."; exit 0; fi; \

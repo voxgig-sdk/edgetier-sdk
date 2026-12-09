@@ -12,7 +12,7 @@ func MakeConfig() map[string]any {
 		"main": map[string]any{
 			"name": "Edgetier",
 			"slug": "edgetier",
-			"version": "0.0.1",
+			"version": "0.0.2",
 			"target": "go",
 		},
 		"feature": map[string]any{

@@ -1,10 +1,10 @@
 package = "voxgig-sdk-edgetier-sdk"
-version = "0.0.1-1"
+version = "0.0.2-1"
 source = {
   -- git+https (GitHub dropped git:// in 2022), at the release tag
   -- `make publish` pushes when there is one, in the package's subdir.
   url = "git+https://github.com/voxgig-sdk/edgetier-sdk.git",
-  tag = "lua/v0.0.1",
+  tag = "lua/v0.0.2",
   dir = "edgetier-sdk/lua"
 }
 description = {
